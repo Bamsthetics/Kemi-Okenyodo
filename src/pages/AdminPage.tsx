@@ -260,7 +260,7 @@ export const AdminPage: React.FC = () => {
 
             <div className="pt-4 border-t border-ochre/25 flex items-center justify-between gap-3 text-xs text-slate-warm">
               <span>
-                Demo passcode: <code className="font-mono font-semibold text-charcoal">{DEMO_PASSCODE}</code>
+                Demo passcode: <code className="font-sans font-semibold text-charcoal">{DEMO_PASSCODE}</code>
               </span>
               <button
                 type="button"
@@ -492,17 +492,17 @@ export const AdminPage: React.FC = () => {
                                 {tx.copies} {tx.copies === 1 ? 'copy' : 'copies'}
                               </div>
                             </td>
-                            <td className="py-3.5 px-4 text-right font-mono font-semibold text-charcoal tabular-nums">
+                            <td className="py-3.5 px-4 text-right font-sans font-semibold text-charcoal tabular-nums">
                               {formatAmount(tx.amount, tx.currency)}
                             </td>
-                            <td className="py-3.5 px-4 font-mono text-xs font-semibold text-forest">
+                            <td className="py-3.5 px-4 font-sans text-xs font-semibold text-forest">
                               {tx.currency}
                             </td>
                             <td className="py-3.5 px-4">
                               <button
                                 type="button"
                                 onClick={() => handleCopyRef(tx.paystackRef)}
-                                className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-warm hover:text-forest transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 font-sans text-xs text-slate-warm hover:text-forest transition-colors cursor-pointer"
                                 title="Copy Paystack reference"
                               >
                                 <span>{tx.paystackRef}</span>
@@ -516,7 +516,7 @@ export const AdminPage: React.FC = () => {
                             <td className="py-3.5 px-4">
                               <div className="flex items-center gap-3">
                                 <span
-                                  className={`font-mono text-xs font-semibold tabular-nums ${
+                                  className={`font-sans text-xs font-semibold tabular-nums ${
                                     isAtLimit ? 'text-terracotta' : 'text-forest'
                                   }`}
                                 >
@@ -536,7 +536,7 @@ export const AdminPage: React.FC = () => {
                                 )}
                               </div>
                             </td>
-                            <td className="py-3.5 px-4 text-right font-mono text-xs text-slate-warm tabular-nums whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-right font-sans text-xs text-slate-warm tabular-nums whitespace-nowrap">
                               {tx.date}
                             </td>
                           </tr>

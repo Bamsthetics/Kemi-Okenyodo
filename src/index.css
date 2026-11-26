@@ -17,9 +17,10 @@
   --color-terracotta-active: #74381B;
   --color-ochre: #C58B64;
 
-  /* Typography */
+  /* Typography — Strict Two-Font System (EB Garamond + Open Sans only) */
   --font-serif: "EB Garamond", Georgia, Cambria, "Times New Roman", serif;
   --font-sans: "Open Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Open Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 :root {
@@ -68,6 +69,13 @@ html {
 body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
+  font-family: var(--font-body);
+}
+
+code,
+pre,
+kbd,
+samp {
   font-family: var(--font-body);
 }
 

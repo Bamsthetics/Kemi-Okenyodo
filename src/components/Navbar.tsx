@@ -19,7 +19,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const location = useLocation();
 
-  const isHomePage = location.pathname === '/';
   const isBookPage = location.pathname === '/builtwiththem';
 
   useEffect(() => {
@@ -39,14 +38,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
     }
   };
 
-  // Match the active page's hero section background by default, then shift on scroll
-  const defaultHeroBg = isHomePage ? 'bg-[#F9F6EF]' : 'bg-paper';
+  // Match the active page's hero section background by default, then shift to #FDFBF7 on scroll
+  const defaultHeroBg = isBookPage ? 'bg-[#FDFBF7]' : 'bg-[#F9F6EF]';
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow,color] duration-300 ease-out ${
+      className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 ease-out ${
         isScrolled
-          ? 'bg-forest/95 backdrop-blur-md border-ochre/30 shadow-[0_10px_28px_-12px_rgba(15,38,26,0.35)]'
+          ? 'bg-[#FDFBF7] border-ochre/30 shadow-[0_8px_24px_-12px_rgba(26,58,42,0.14)]'
           : `${defaultHeroBg} border-transparent`
       }`}
     >
@@ -55,11 +54,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
         <Link
           to="/"
           onClick={() => setMobileMenuOpen(false)}
-          className={`font-serif text-xl sm:text-2xl font-semibold tracking-tight transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 rounded-xs ${
-            isScrolled
-              ? 'text-paper hover:text-ochre focus-visible:ring-ochre'
-              : 'text-forest hover:text-forest-hover focus-visible:ring-forest'
-          }`}
+          className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-forest hover:text-forest-hover transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-xs"
         >
           Kemi Okenyodo
         </Link>
@@ -75,14 +70,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 focus-visible:outline-none focus-visible:ring-2 rounded-xs ${
-                  isScrolled
-                    ? isActive
-                      ? 'text-paper font-semibold border-ochre focus-visible:ring-ochre'
-                      : 'text-paper/80 font-medium border-transparent hover:text-paper hover:border-ochre/60 focus-visible:ring-ochre'
-                    : isActive
-                    ? 'text-forest font-semibold border-forest focus-visible:ring-forest'
-                    : 'text-slate-warm font-medium border-transparent hover:text-forest hover:border-ochre/60 focus-visible:ring-forest'
+                `py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-xs ${
+                  isActive
+                    ? 'text-forest font-semibold border-forest'
+                    : 'text-slate-warm font-medium border-transparent hover:text-forest hover:border-ochre/60'
                 }`
               }
             >
@@ -106,7 +97,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
             </Button>
           ) : (
             <Button
-              tone={isScrolled ? 'terracotta' : 'forest'}
+              tone="forest"
               variant="primary"
               size="sm"
               to="/builtwiththem"
@@ -123,11 +114,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className={`md:hidden inline-flex items-center justify-center w-10 h-10 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
-              isScrolled
-                ? 'text-paper hover:bg-forest-hover focus-visible:ring-ochre'
-                : 'text-forest hover:bg-sand focus-visible:ring-forest'
-            }`}
+            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-md text-forest hover:bg-sand transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -137,11 +124,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
         <div
-          className={`md:hidden border-t px-4 sm:px-6 py-4 space-y-3 transition-colors ${
-            isScrolled
-              ? 'border-ochre/25 bg-forest text-paper'
-              : `border-ochre/25 ${defaultHeroBg} text-charcoal`
-          }`}
+          className={`md:hidden border-t border-ochre/25 px-4 sm:px-6 py-4 space-y-3 transition-colors ${
+            isScrolled ? 'bg-[#FDFBF7]' : defaultHeroBg
+          } text-charcoal`}
         >
           <nav aria-label="Mobile Navigation" className="flex flex-col space-y-1">
             {NAV_ITEMS.map((item) => (
@@ -152,11 +137,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
                 onClick={() => setMobileMenuOpen(false)}
                 className={({ isActive }) =>
                   `px-3 py-2.5 rounded-md text-sm font-sans transition-colors ${
-                    isScrolled
-                      ? isActive
-                        ? 'bg-forest-hover text-paper font-semibold'
-                        : 'text-paper/85 hover:bg-forest-hover/60 font-medium'
-                      : isActive
+                    isActive
                       ? 'bg-sand text-forest font-semibold'
                       : 'text-charcoal hover:bg-sand/70 font-medium'
                   }`
@@ -181,7 +162,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
               </Button>
             ) : (
               <Button
-                tone={isScrolled ? 'terracotta' : 'forest'}
+                tone="forest"
                 variant="primary"
                 size="md"
                 to="/builtwiththem"

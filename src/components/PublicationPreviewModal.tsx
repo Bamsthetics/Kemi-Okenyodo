@@ -164,7 +164,7 @@ export const PublicationPreviewModal: React.FC<PublicationPreviewModalProps> = (
                 <div className="bg-paper border border-ochre/30 rounded-md p-6 sm:p-8 max-w-2xl mx-auto shadow-2xs space-y-4">
                   <div className="flex items-center justify-between text-[11px] font-sans text-slate-warm pb-3 border-b border-ochre/20">
                     <span className="truncate pr-4">{publication.institution}</span>
-                    <span className="font-mono tabular-nums shrink-0">{activePreview.pageNumber}</span>
+                    <span className="font-sans uppercase tracking-[0.06em] tabular-nums shrink-0">{activePreview.pageNumber}</span>
                   </div>
 
                   <h4 className="font-serif text-xl sm:text-2xl font-semibold text-charcoal leading-snug">

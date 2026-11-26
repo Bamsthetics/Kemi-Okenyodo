@@ -199,7 +199,7 @@ export const DesignSystemPage: React.FC = () => {
                         aria-label={`Copy ${swatch.name} hex code ${swatch.hex}`}
                       >
                         <span
-                          className={`font-mono text-xs font-semibold tabular-nums ${
+                          className={`font-sans text-xs font-semibold tabular-nums ${
                             swatch.darkText ? 'text-charcoal' : 'text-paper'
                           }`}
                         >
@@ -238,7 +238,7 @@ export const DesignSystemPage: React.FC = () => {
                           {swatch.usage}
                         </p>
 
-                        <div className="pt-2 border-t border-ochre/20 flex items-center justify-between text-[11px] font-mono text-slate-warm">
+                        <div className="pt-2 border-t border-ochre/20 flex items-center justify-between text-[11px] font-sans text-slate-warm">
                           <span>{swatch.token}</span>
                           <span>{swatch.tailwindClass}</span>
                         </div>
@@ -270,7 +270,7 @@ export const DesignSystemPage: React.FC = () => {
                         aria-label={`Copy ${swatch.name} hex code ${swatch.hex}`}
                       >
                         <span
-                          className={`font-mono text-xs font-semibold tabular-nums ${
+                          className={`font-sans text-xs font-semibold tabular-nums ${
                             swatch.darkText ? 'text-charcoal' : 'text-paper'
                           }`}
                         >
@@ -309,7 +309,7 @@ export const DesignSystemPage: React.FC = () => {
                           {swatch.usage}
                         </p>
 
-                        <div className="pt-2 border-t border-ochre/20 flex flex-col gap-0.5 text-[11px] font-mono text-slate-warm">
+                        <div className="pt-2 border-t border-ochre/20 flex flex-col gap-0.5 text-[11px] font-sans text-slate-warm">
                           <span>{swatch.token}</span>
                           <span>{swatch.tailwindClass}</span>
                         </div>
@@ -348,7 +348,7 @@ export const DesignSystemPage: React.FC = () => {
                   Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz — 0123456789
                 </p>
                 <p className="text-xs font-sans text-slate-warm pt-2 border-t border-ochre/20">
-                  Weights: Regular 400, Medium 500, SemiBold 600, Bold 700, Italic 400/600 · Token: <code className="font-mono">font-serif</code>
+                  Weights: Regular 400, Medium 500, SemiBold 600, Bold 700, Italic 400/600 · Token: <code className="font-sans">font-serif</code>
                 </p>
               </div>
 
@@ -363,7 +363,7 @@ export const DesignSystemPage: React.FC = () => {
                   Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz — 0123456789
                 </p>
                 <p className="text-xs font-sans text-slate-warm pt-2 border-t border-ochre/20">
-                  Weights: Regular 400, Medium 500, SemiBold 600, Bold 700 · Token: <code className="font-mono">font-sans</code>
+                  Weights: Regular 400, Medium 500, SemiBold 600, Bold 700 · Token: <code className="font-sans">font-sans</code>
                 </p>
               </div>
             </div>
@@ -371,7 +371,7 @@ export const DesignSystemPage: React.FC = () => {
             {/* Type Scale Rows */}
             <div className="bg-paper border border-ochre/35 rounded-lg divide-y divide-ochre/25">
               <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-4 items-baseline">
-                <div className="lg:col-span-3 space-y-1 text-xs font-mono text-slate-warm">
+                <div className="lg:col-span-3 space-y-1 text-xs font-sans text-slate-warm">
                   <div className="font-sans font-semibold text-forest">Heading 1 (H1)</div>
                   <div>EB Garamond · 48px / 1.12</div>
                   <div>SemiBold (600)</div>
@@ -384,7 +384,7 @@ export const DesignSystemPage: React.FC = () => {
               </div>
 
               <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-4 items-baseline">
-                <div className="lg:col-span-3 space-y-1 text-xs font-mono text-slate-warm">
+                <div className="lg:col-span-3 space-y-1 text-xs font-sans text-slate-warm">
                   <div className="font-sans font-semibold text-forest">Heading 2 (H2)</div>
                   <div>EB Garamond · 36px / 1.18</div>
                   <div>SemiBold (600) · Forest Green</div>
@@ -397,7 +397,7 @@ export const DesignSystemPage: React.FC = () => {
               </div>
 
               <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-4 items-baseline">
-                <div className="lg:col-span-3 space-y-1 text-xs font-mono text-slate-warm">
+                <div className="lg:col-span-3 space-y-1 text-xs font-sans text-slate-warm">
                   <div className="font-sans font-semibold text-forest">Heading 3 (H3)</div>
                   <div>EB Garamond · 24px / 1.28</div>
                   <div>SemiBold (600)</div>
@@ -410,7 +410,7 @@ export const DesignSystemPage: React.FC = () => {
               </div>
 
               <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-4 items-baseline">
-                <div className="lg:col-span-3 space-y-1 text-xs font-mono text-slate-warm">
+                <div className="lg:col-span-3 space-y-1 text-xs font-sans text-slate-warm">
                   <div className="font-sans font-semibold text-forest">Heading 4 (H4)</div>
                   <div>EB Garamond · 20px / 1.35</div>
                   <div>Medium (500)</div>
@@ -423,7 +423,7 @@ export const DesignSystemPage: React.FC = () => {
               </div>
 
               <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-4 items-baseline">
-                <div className="lg:col-span-3 space-y-1 text-xs font-mono text-slate-warm">
+                <div className="lg:col-span-3 space-y-1 text-xs font-sans text-slate-warm">
                   <div className="font-sans font-semibold text-forest">Body Prose</div>
                   <div>Open Sans · 16px / 1.65</div>
                   <div>Regular (400) · Max 68ch</div>
@@ -439,7 +439,7 @@ export const DesignSystemPage: React.FC = () => {
               </div>
 
               <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-4 items-baseline">
-                <div className="lg:col-span-3 space-y-1 text-xs font-mono text-slate-warm">
+                <div className="lg:col-span-3 space-y-1 text-xs font-sans text-slate-warm">
                   <div className="font-sans font-semibold text-forest">UI Labels &amp; Metadata</div>
                   <div>Open Sans · 12px–13px</div>
                   <div>Medium/SemiBold · Unboxed</div>
@@ -459,7 +459,7 @@ export const DesignSystemPage: React.FC = () => {
 
               {/* Book Excerpt Blockquote */}
               <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                <div className="lg:col-span-3 space-y-1 text-xs font-mono text-slate-warm">
+                <div className="lg:col-span-3 space-y-1 text-xs font-sans text-slate-warm">
                   <div className="font-sans font-semibold text-terracotta">Book Excerpt Blockquote</div>
                   <div>EB Garamond Italic · 24px</div>
                   <div>Hairline Ochre rules</div>
@@ -489,7 +489,7 @@ export const DesignSystemPage: React.FC = () => {
                   Button System
                 </h2>
                 <p className="text-sm sm:text-base text-slate-warm leading-relaxed">
-                  Primary buttons use Deep Forest Green for governance, biography, and institutional actions; Accent buttons use Terracotta Brown for book sales and conversion points on <code className="font-mono text-xs">/builtwiththem</code>. All buttons feature tactile lift, tinted elevation, and smooth press feedback.
+                  Primary buttons use Deep Forest Green for governance, biography, and institutional actions; Accent buttons use Terracotta Brown for book sales and conversion points on <code className="font-sans text-xs">/builtwiththem</code>. All buttons feature tactile lift, tinted elevation, and smooth press feedback.
                 </p>
               </div>
               <div
@@ -509,7 +509,7 @@ export const DesignSystemPage: React.FC = () => {
                     Primary Button — Deep Forest Green
                   </h3>
                   <p className="text-xs text-slate-warm">
-                    Primary Brand Color · Base <code className="font-mono">#1A3A2A</code> · Hover <code className="font-mono">#2C5E43</code>
+                    Primary Brand Color · Base <code className="font-sans">#1A3A2A</code> · Hover <code className="font-sans">#2C5E43</code>
                   </p>
                 </div>
 
@@ -577,7 +577,7 @@ export const DesignSystemPage: React.FC = () => {
                     Accent &amp; Book Button — Terracotta Brown
                   </h3>
                   <p className="text-xs text-slate-warm">
-                    Accent &amp; Book Page Color · Base <code className="font-mono">#A45630</code> · Hover <code className="font-mono">#8A4422</code>
+                    Accent &amp; Book Page Color · Base <code className="font-sans">#A45630</code> · Hover <code className="font-sans">#8A4422</code>
                   </p>
                 </div>
 

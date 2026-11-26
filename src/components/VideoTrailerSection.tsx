@@ -179,7 +179,7 @@ export const VideoTrailerSection: React.FC<VideoTrailerSectionProps> = ({
                     {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                   </button>
 
-                  <span className="font-mono text-[11px] text-paper/75 tabular-nums">
+                  <span className="font-sans text-[11px] text-paper/75 tabular-nums">
                     {formatTime(currentTime)} / {formatTime(duration || 45)}
                   </span>
                 </div>

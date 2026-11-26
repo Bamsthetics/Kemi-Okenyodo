@@ -1,9 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
+  CheckCircle2,
   GraduationCap,
   Library,
+  Mail,
+  Mic,
+  Newspaper,
+  Play,
   Scale,
   Shield,
   Users,
@@ -11,6 +17,7 @@ import {
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { Button } from '../components/ui/Button';
+import { BOOK_ASSETS } from '../data/bookContent';
 
 const HERO_STATS = [
   { value: '20+', label: 'Years in Reform' },
@@ -137,7 +144,94 @@ const SOCIAL_LINKS = [
   },
 ];
 
+type MediaCategory = 'All' | 'Press & Interviews' | 'Op-Eds & Briefings' | 'Keynotes & Panels';
+
+interface MediaItem {
+  id: string;
+  category: Exclude<MediaCategory, 'All'>;
+  outlet: string;
+  date: string;
+  title: string;
+  summary: string;
+  actionLabel: string;
+  to: string;
+  featured?: boolean;
+}
+
+const MEDIA_CATEGORIES: MediaCategory[] = [
+  'All',
+  'Press & Interviews',
+  'Op-Eds & Briefings',
+  'Keynotes & Panels',
+];
+
+const MEDIA_ITEMS: MediaItem[] = [
+  {
+    id: 'media-book-launch',
+    category: 'Press & Interviews',
+    outlet: 'Author Spotlight · Book Launch Feature',
+    date: '2026',
+    title: 'Why Participatory Governance Cannot Wait: Inside Kemi Okenyodo’s “Built With Them”',
+    summary:
+      'In a wide-ranging conversation ahead of the release of her new book, Kemi Okenyodo reflects on 20+ years working alongside communities, police leadership, and women reformers to turn top-down decrees into co-owned public safety.',
+    actionLabel: 'Explore the Book',
+    to: '/builtwiththem',
+    featured: true,
+  },
+  {
+    id: 'media-police-act',
+    category: 'Press & Interviews',
+    outlet: 'National Television & Civic Broadcast',
+    date: '2025',
+    title: 'Sustaining Nigeria’s Police Act Reforms Beyond Legislation',
+    summary:
+      'Discussing civilian oversight commissions, accountability benchmarks, and practical steps required to translate statutory policing reforms into everyday trust at community precincts.',
+    actionLabel: 'Read Related Research',
+    to: '/resources',
+  },
+  {
+    id: 'media-election-security',
+    category: 'Op-Eds & Briefings',
+    outlet: 'PWAN Policy Briefing',
+    date: '2024',
+    title: 'Addressing Gender-Based Security Threats in West African Elections',
+    summary:
+      'Key findings from PWAN’s multi-state election security threat assessments, highlighting early-warning partnerships and protective frameworks for women voters, candidates, and observers.',
+    actionLabel: 'View Security Assessments',
+    to: '/resources',
+  },
+  {
+    id: 'media-africa-security',
+    category: 'Op-Eds & Briefings',
+    outlet: 'Africa Center for Strategic Studies',
+    date: '2024',
+    title: 'Governance, Accountability, and Citizen-Centered Security Provisioning',
+    summary:
+      'Analyzing the evolving relationship between formal law enforcement, non-state security actors, and democratic oversight institutions across Nigeria and the West African sub-region.',
+    actionLabel: 'Open Policy Brief',
+    to: '/resources',
+  },
+  {
+    id: 'media-women-leadership',
+    category: 'Keynotes & Panels',
+    outlet: 'Abuja Forum on Democratic Institutions',
+    date: '2024',
+    title: 'Women at the Architecture Table: Shifting Security Policy Toward Resilience',
+    summary:
+      'Keynote address examining why elevating women’s leadership within justice, policing, and civic oversight institutions measurably strengthens community resilience and institutional legitimacy.',
+    actionLabel: 'Explore Focus Areas',
+    to: '/resources',
+  },
+];
+
 export const HomePage: React.FC = () => {
+  const [activeMediaCategory, setActiveMediaCategory] = useState<MediaCategory>('All');
+
+  const filteredMedia =
+    activeMediaCategory === 'All'
+      ? MEDIA_ITEMS
+      : MEDIA_ITEMS.filter((item) => item.category === activeMediaCategory);
+
   return (
     <div className="min-h-screen bg-paper text-charcoal flex flex-col font-sans">
       <Navbar />
@@ -175,7 +269,7 @@ export const HomePage: React.FC = () => {
                 {/* Editorial Content + CTA Buttons + Stats */}
                 <div className="flex-1 min-w-0 space-y-5 sm:space-y-6">
                   <p className="text-[11px] sm:text-xs font-sans font-semibold text-forest uppercase tracking-[0.14em]">
-                    Official Website · Governance, Rule of Law &amp; Public Safety
+                    Official Website · Governance · Rule of Law &amp; Public Safety
                   </p>
 
                   <h1 className="font-serif text-4xl sm:text-5xl lg:text-[4.25rem] font-semibold text-forest leading-[1.06] tracking-tight text-balance">
@@ -396,7 +490,7 @@ export const HomePage: React.FC = () => {
                     className="p-6 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-start"
                   >
                     <div className="md:col-span-3 space-y-1">
-                      <div className="text-xs font-mono font-semibold text-terracotta tabular-nums">
+                      <div className="text-[11px] font-sans font-semibold uppercase tracking-[0.08em] text-terracotta tabular-nums">
                         {item.period}
                       </div>
                       <div className="text-xs font-sans font-semibold text-forest">
@@ -419,11 +513,139 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
+        {/* Academic Credentials (directly after Career Highlights) */}
+        <section className="py-16 sm:py-20 bg-paper border-b border-ochre/25">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-2">
+                <p className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
+                  Scholarship &amp; Training
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-forest leading-tight">
+                  Academic Credentials
+                </h2>
+              </div>
+              <div className="inline-flex items-center gap-2 text-xs font-sans text-slate-warm">
+                <GraduationCap className="w-4 h-4 text-ochre shrink-0" />
+                <span>Law · Humanitarian Studies · Criminal Justice</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {ACADEMIC_CREDENTIALS.map((cred) => (
+                <div
+                  key={cred.degree}
+                  className="bg-sand border border-ochre/35 rounded-lg p-6 space-y-2.5 transition-[border-color,transform] duration-200 hover:border-ochre/80 hover:-translate-y-0.5"
+                >
+                  <p className="text-xs font-sans font-semibold text-terracotta">
+                    {cred.institution}
+                  </p>
+                  <h3 className="font-serif text-2xl font-semibold text-forest leading-snug">
+                    {cred.degree}
+                  </h3>
+                  <p className="font-sans text-xs sm:text-sm text-slate-warm leading-relaxed pt-1">
+                    {cred.focus}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Built With Them — Deep Forest Green Editorial Book Banner (before Core Focus Areas) */}
+        <section className="relative py-16 sm:py-24 bg-forest text-paper overflow-hidden border-b border-ochre/30">
+          {/* Subtle warm editorial illumination */}
+          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_65%_70%_at_82%_50%,rgba(197,139,100,0.16),transparent_68%)]" />
+          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_50%_60%_at_12%_18%,rgba(44,94,67,0.5),transparent_70%)]" />
+
+          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              {/* Left Column: Editorial Book Spotlight (7 cols) */}
+              <div className="lg:col-span-7 space-y-6">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-sans font-semibold text-ochre uppercase tracking-[0.14em]">
+                  <span>New Release</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Available to Order</span>
+                </div>
+
+                <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-paper leading-[1.1] tracking-tight text-balance">
+                  Built with them: A life in public safety, justice, and the leadership of women
+                </h2>
+
+                <p className="font-sans text-sm sm:text-base text-paper/80 leading-relaxed max-w-xl">
+                  Drawing on over two decades on the frontlines of policing accountability, rule of law, and civic coalitions, Kemi Okenyodo offers a candid narrative and practical playbook for building enduring reform alongside the communities most affected.
+                </p>
+
+                <blockquote className="py-4 border-y border-ochre/35 max-w-xl">
+                  <p className="font-serif italic text-lg sm:text-xl text-paper/95 leading-snug">
+                    “When we build <span className="text-ochre font-semibold not-italic">for</span> people, we generate resistance. When we build <span className="text-ochre font-semibold not-italic">with</span> them, policy becomes enduring reality.”
+                  </p>
+                </blockquote>
+
+                {/* Quiet Edition Highlights */}
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-sans text-paper/80">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-ochre shrink-0" />
+                    <span className="tabular-nums">Digital Edition · $14.99</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-ochre shrink-0" />
+                    <span className="tabular-nums">Signed Paperback · $24.99</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-ochre shrink-0" />
+                    <span className="tabular-nums">320 Pages · 6 Frameworks</span>
+                  </span>
+                </div>
+
+                {/* Actions */}
+                <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                  <Button
+                    tone="terracotta"
+                    variant="primary"
+                    size="lg"
+                    to="/builtwiththem"
+                    rightIcon={<ArrowRight className="w-4 h-4" />}
+                  >
+                    Order the Book
+                  </Button>
+                  <Link
+                    to="/builtwiththem#trailer"
+                    className="group inline-flex items-center gap-2 px-5 py-3 rounded-md border border-paper/30 bg-forest-hover/40 hover:bg-forest-hover hover:border-ochre text-sm font-sans font-semibold text-paper transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ochre"
+                  >
+                    <Play className="w-3.5 h-3.5 text-ochre fill-current" />
+                    <span>Watch Trailer &amp; Preview</span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Right Column: Clean Book Cover Mockup Showcase (5 cols) */}
+              <div className="lg:col-span-5 flex flex-col items-center">
+                <Link
+                  to="/builtwiththem"
+                  aria-label="Explore Built With Them book page"
+                  className="group relative w-full max-w-sm flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ochre rounded-xl"
+                >
+                  <img
+                    src={BOOK_ASSETS.mockups[0].url}
+                    alt="Built with them by Kemi Okenyodo — First Edition Book Cover"
+                    referrerPolicy="no-referrer"
+                    className="w-full max-w-[330px] sm:max-w-[370px] h-auto object-contain select-none drop-shadow-[0_28px_40px_rgba(0,0,0,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5 group-hover:scale-[1.02]"
+                  />
+                </Link>
+                <p className="mt-4 text-xs font-sans text-paper/65 text-center">
+                  First Edition · Available in DRM-Free Digital &amp; Trade Paperback
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Core Focus Areas (3-Column Grid) */}
         <section className="py-16 sm:py-24 bg-paper border-b border-ochre/25">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             <div className="max-w-2xl space-y-2">
-              <p className="text-xs font-sans font-semibold text-terracotta">
+              <p className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
                 Areas of Practice
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-forest leading-tight">
@@ -463,55 +685,126 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* Academic Credentials */}
-        <section className="py-16 sm:py-20 bg-sand/40 border-b border-ochre/25">
+        {/* News & Media Section */}
+        <section id="news-media" className="py-16 sm:py-24 bg-sand/45 border-b border-ochre/25">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-2">
-                <p className="text-xs font-sans font-semibold text-forest">
-                  Scholarship &amp; Training
+            {/* Header + Category Filter Controls */}
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div className="max-w-xl space-y-2">
+                <p className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
+                  News &amp; Media
                 </p>
                 <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-forest leading-tight">
-                  Academic Credentials
+                  Press, Commentary &amp; Public Appearances
                 </h2>
+                <p className="font-sans text-sm sm:text-base text-slate-warm leading-relaxed">
+                  Selected interviews, policy commentary, broadcast discussions, and keynote appearances across Nigeria and the international governance community.
+                </p>
               </div>
-              <div className="inline-flex items-center gap-2 text-xs font-sans text-slate-warm">
-                <GraduationCap className="w-4 h-4 text-ochre shrink-0" />
-                <span>Law · Humanitarian Studies · Criminal Justice</span>
+
+              {/* Filter Bar */}
+              <div
+                role="tablist"
+                aria-label="Filter news and media by category"
+                className="inline-flex flex-wrap items-center gap-1 p-1 bg-paper border border-ochre/35 rounded-md self-start md:self-end"
+              >
+                {MEDIA_CATEGORIES.map((category) => {
+                  const isActive = activeMediaCategory === category;
+                  return (
+                    <button
+                      key={category}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveMediaCategory(category)}
+                      className={`px-3 py-1.5 rounded-xs text-xs font-sans font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                        isActive
+                          ? 'bg-forest text-paper'
+                          : 'text-slate-warm hover:text-forest'
+                      }`}
+                    >
+                      {category}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {ACADEMIC_CREDENTIALS.map((cred) => (
-                <div
-                  key={cred.degree}
-                  className="bg-paper border border-ochre/35 rounded-lg p-6 space-y-2.5"
-                >
-                  <p className="text-xs font-sans font-semibold text-terracotta">
-                    {cred.institution}
-                  </p>
-                  <h3 className="font-serif text-2xl font-semibold text-forest leading-snug">
-                    {cred.degree}
-                  </h3>
-                  <p className="font-sans text-xs sm:text-sm text-slate-warm leading-relaxed pt-1">
-                    {cred.focus}
-                  </p>
-                </div>
-              ))}
+            {/* Editorial News & Media Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {filteredMedia.map((item) => {
+                const isLead = item.featured && activeMediaCategory === 'All';
+                return (
+                  <article
+                    key={item.id}
+                    className={`bg-paper border border-ochre/35 rounded-lg p-6 sm:p-7 flex flex-col justify-between gap-5 transition-[border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ochre/80 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-12px_rgba(26,58,42,0.14)] ${
+                      isLead ? 'md:col-span-2 bg-paper border-ochre/50' : ''
+                    }`}
+                  >
+                    <div className="space-y-3">
+                      {/* Unboxed Metadata with Middots */}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-terracotta">
+                          {item.category === 'Keynotes & Panels' ? (
+                            <Mic className="w-3.5 h-3.5 text-ochre shrink-0" />
+                          ) : (
+                            <Newspaper className="w-3.5 h-3.5 text-ochre shrink-0" />
+                          )}
+                          <span>{item.category}</span>
+                        </span>
+                        <span aria-hidden="true" className="text-ochre">·</span>
+                        <span className="font-medium text-forest">{item.outlet}</span>
+                        <span aria-hidden="true" className="text-ochre">·</span>
+                        <span className="font-sans text-xs uppercase tracking-[0.06em] text-slate-warm tabular-nums">{item.date}</span>
+                      </div>
+
+                      <h3
+                        className={`font-serif font-semibold text-charcoal leading-snug text-balance ${
+                          isLead ? 'text-2xl sm:text-3xl text-forest' : 'text-xl sm:text-2xl'
+                        }`}
+                      >
+                        {item.title}
+                      </h3>
+
+                      <p className="font-sans text-sm text-slate-warm leading-relaxed">
+                        {item.summary}
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-ochre/20 flex items-center justify-between gap-4">
+                      <Link
+                        to={item.to}
+                        className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-sans font-semibold text-forest hover:text-terracotta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-xs"
+                      >
+                        <span>{item.actionLabel}</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
 
-            {/* Closing Editorial CTA */}
-            <div className="pt-6 border-t border-ochre/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+            {/* Media, Press & Research Footer Bar */}
+            <div className="pt-8 border-t border-ochre/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
               <div className="space-y-1">
                 <h3 className="font-serif text-2xl font-semibold text-charcoal">
-                  Explore Published Research or Order the New Book
+                  Media Inquiries, Speaking &amp; Published Archive
                 </h3>
                 <p className="text-sm text-slate-warm">
-                  Access twelve open-access papers and reports, or explore{' '}
-                  <em className="font-serif text-base text-charcoal">Built With Them</em>.
+                  For interview requests, panels, or institutional commentary, reach the press desk directly or browse all twelve publications.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <Button
+                  tone="forest"
+                  variant="outline"
+                  size="sm"
+                  href="mailto:press@builtwiththem.com"
+                  leftIcon={<Mail className="w-3.5 h-3.5" />}
+                >
+                  Press Inquiries
+                </Button>
                 <Button
                   tone="forest"
                   variant="primary"
@@ -520,15 +813,6 @@ export const HomePage: React.FC = () => {
                   leftIcon={<Library className="w-3.5 h-3.5" />}
                 >
                   View 12 Publications
-                </Button>
-                <Button
-                  tone="terracotta"
-                  variant="primary"
-                  size="sm"
-                  to="/builtwiththem"
-                  rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                >
-                  Built With Them
                 </Button>
               </div>
             </div>

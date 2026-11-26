@@ -51,7 +51,7 @@ export const InsideTheBookSection: React.FC<InsideTheBookSectionProps> = ({
                 }`}
               >
                 <span
-                  className={`font-mono text-xs font-semibold mt-0.5 px-2 py-0.5 rounded-sm tabular-nums transition-colors ${
+                  className={`font-sans text-xs font-semibold mt-0.5 px-2 py-0.5 rounded-sm tabular-nums transition-colors ${
                     activeChapterIdx === idx
                       ? 'bg-terracotta text-white'
                       : 'bg-sand text-forest'
@@ -65,7 +65,7 @@ export const InsideTheBookSection: React.FC<InsideTheBookSectionProps> = ({
                     <span className="font-semibold text-[11px] text-terracotta">
                       {chap.part}
                     </span>
-                    <span className="flex items-center gap-1 font-mono text-[11px] tabular-nums">
+                    <span className="flex items-center gap-1 font-sans text-[11px] tabular-nums">
                       <Clock className="w-3 h-3 text-ochre" />
                       {chap.readTime}
                     </span>
@@ -100,7 +100,7 @@ export const InsideTheBookSection: React.FC<InsideTheBookSectionProps> = ({
                   {currentChapter.title}
                 </h3>
               </div>
-              <span className="text-xs font-mono text-slate-warm tabular-nums">
+              <span className="text-xs font-sans text-slate-warm tabular-nums">
                 {currentChapter.readTime}
               </span>
             </div>

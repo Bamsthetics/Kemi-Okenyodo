@@ -145,7 +145,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyOrder}
-                  className="font-mono font-semibold text-terracotta hover:underline flex items-center gap-1.5 cursor-pointer"
+                  className="font-sans font-semibold text-terracotta hover:underline flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>{confirmedOrder.orderId}</span>
                   {copiedOrderId ? (
@@ -266,7 +266,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                 >
                   -
                 </button>
-                <span className="font-mono text-sm font-semibold text-charcoal w-6 text-center tabular-nums">
+                <span className="font-sans text-sm font-semibold text-charcoal w-6 text-center tabular-nums">
                   {quantity}
                 </span>
                 <button
@@ -380,7 +380,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                   placeholder="EARLYBIRD"
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value)}
-                  className="flex-1 px-3 py-1.5 text-xs bg-paper border border-ochre/45 rounded-md uppercase font-mono tracking-wider text-charcoal focus:outline-none focus:ring-2 focus:ring-forest"
+                  className="flex-1 px-3 py-1.5 text-xs bg-paper border border-ochre/45 rounded-md uppercase font-sans tracking-wider text-charcoal focus:outline-none focus:ring-2 focus:ring-forest"
                 />
                 <Button
                   tone="forest"
@@ -402,19 +402,19 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
             <div className="border-t border-ochre/25 pt-3.5 space-y-1.5 text-xs text-slate-warm">
               <div className="flex justify-between">
                 <span>Items Subtotal ({quantity} × ${unitPrice.toFixed(2)})</span>
-                <span className="font-mono text-charcoal tabular-nums">${subtotal.toFixed(2)}</span>
+                <span className="font-sans text-charcoal tabular-nums">${subtotal.toFixed(2)}</span>
               </div>
 
               {discountPercent > 0 && (
                 <div className="flex justify-between text-forest font-medium">
                   <span>Early Bird Discount ({discountPercent}%)</span>
-                  <span className="font-mono tabular-nums">-${discountAmount.toFixed(2)}</span>
+                  <span className="font-sans tabular-nums">-${discountAmount.toFixed(2)}</span>
                 </div>
               )}
 
               <div className="flex justify-between">
                 <span>Shipping &amp; Handling</span>
-                <span className="font-mono text-charcoal tabular-nums">
+                <span className="font-sans text-charcoal tabular-nums">
                   {shippingAmount === 0 ? 'Free' : `$${shippingAmount.toFixed(2)}`}
                 </span>
               </div>
