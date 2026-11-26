@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (desc && desc.get && !desc.set && desc.configurable) {
+            Object.defineProperty(window, 'fetch', {
+              get: desc.get,
+              set: function () {},
+              configurable: true,
+              enumerable: desc.enumerable,
+            });
+          }
+        } catch (e) {}
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (
+              event &&
+              typeof event.filename === 'string' &&
+              event.filename.indexOf('chrome-extension://') === 0
+            ) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>Built with them: A life in public safety, justice, and the leadership of women</title>
+    <meta name="description" content="Official book launch page for 'Built with them: A life in public safety, justice, and the leadership of women' by Kemi Okenyodo. Explore book mockups, order in digital or paperback, watch the trailer, and read chapter excerpts." />
+    <meta property="og:title" content="Built with them: A life in public safety, justice, and the leadership of women" />
+    <meta property="og:description" content="Official book launch page for 'Built with them: A life in public safety, justice, and the leadership of women' by Kemi Okenyodo." />
+    <meta property="og:type" content="book" />
+    <meta property="og:image" content="https://res.cloudinary.com/driutxwdh/image/upload/v1794058437/1_jpmhef.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-paper text-charcoal antialiased selection:bg-[#C58B64]/25 selection:text-charcoal font-sans">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

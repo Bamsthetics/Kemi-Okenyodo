@@ -1,0 +1,6 @@
+{
+  "name": "Built With Them — Book Launch & Pre-Order",
+  "description": "Official book launch landing page for 'Built With Them' by Kemi Okenyodo. Explore book mockups, pre-order in digital or paperback, watch the trailer, read chapter excerpts, and subscribe for early updates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

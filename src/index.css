@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+@theme {
+  /* Palette & Semantic Color Tokens */
+  --color-paper: #FDFBF7;
+  --color-sand: #F5F0E6;
+  --color-charcoal: #2B2B2B;
+  --color-slate-warm: #5C5852;
+
+  /* Primary Brand Color (Governance & Biography) */
+  --color-forest: #1A3A2A;
+  --color-forest-hover: #2C5E43;
+
+  /* Book & Conversion Accent (Built With Them) */
+  --color-terracotta: #A45630;
+  --color-terracotta-hover: #8A4422;
+  --color-terracotta-active: #74381B;
+  --color-ochre: #C58B64;
+
+  /* Typography */
+  --font-serif: "EB Garamond", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Open Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  /* Core Surfaces & Text */
+  --bg-primary: #FDFBF7;
+  --bg-secondary: #F5F0E6;
+  --text-primary: #2B2B2B;
+  --text-muted: #5C5852;
+
+  /* Brand & Conversion Accents */
+  --brand-forest: #1A3A2A;
+  --brand-forest-hover: #2C5E43;
+  --accent-terracotta: #A45630;
+  --accent-terracotta-hover: #8A4422;
+  --accent-terracotta-active: #74381B;
+  --accent-ochre: #C58B64;
+
+  /* Borders & Hairlines */
+  --border-subtle: rgba(197, 139, 100, 0.32);
+  --border-neutral: rgba(43, 43, 43, 0.12);
+
+  /* Typography Variables */
+  --font-heading: "EB Garamond", Georgia, Cambria, "Times New Roman", serif;
+  --font-body: "Open Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Legacy aliases mapped to new design tokens for existing book landing components */
+  --font-serif: var(--font-heading);
+  --font-sans: var(--font-body);
+  --color-book-brown: var(--accent-terracotta);
+  --color-book-brown-hover: var(--accent-terracotta-hover);
+  --color-book-brown-active: var(--accent-terracotta-active);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+}
+
+/* Book Accent Utility Aliases (compatible with existing book landing components) */
+.bg-book-brown {
+  background-color: var(--accent-terracotta);
+}
+
+.hover\:bg-book-brown-hover:hover {
+  background-color: var(--accent-terracotta-hover);
+}
+
+.active\:bg-book-brown-active:active {
+  background-color: var(--accent-terracotta-active);
+}
+
+.text-book-brown {
+  color: var(--accent-terracotta);
+}
+
+.border-book-brown {
+  border-color: var(--accent-terracotta);
+}
+
+.font-serif {
+  font-family: var(--font-heading);
+}
+
+.font-sans {
+  font-family: var(--font-body);
+}
+
+/* Custom subtle scrollbar aligned to Warm Alabaster & Warm Ochre */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(92, 88, 82, 0.32);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(92, 88, 82, 0.52);
+}
+
+/* Smooth compositor-only horizontal marquee for partner organizations */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+  will-change: transform;
+}
+
+.marquee-wrapper:hover .animate-marquee,
+.marquee-wrapper:focus-within .animate-marquee {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+/* Smooth editorial bottom dissolve so the hero portrait emerges organically from the canvas */
+.hero-portrait-fade {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000000 0%,
+    #000000 66%,
+    rgba(0, 0, 0, 0.82) 78%,
+    rgba(0, 0, 0, 0.36) 90%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000000 0%,
+    #000000 66%,
+    rgba(0, 0, 0, 0.82) 78%,
+    rgba(0, 0, 0, 0.36) 90%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+

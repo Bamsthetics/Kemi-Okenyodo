@@ -1,0 +1,33 @@
+import React, { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { HomePage } from './pages/HomePage';
+import { BuiltWithThemPage } from './pages/BuiltWithThemPage';
+import { ResourcesPage } from './pages/ResourcesPage';
+import { AdminPage } from './pages/AdminPage';
+import { DesignSystemPage } from './pages/DesignSystemPage';
+
+const ScrollToTop: React.FC = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname]);
+
+  return null;
+};
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/builtwiththem" element={<BuiltWithThemPage />} />
+        <Route path="/resources" element={<ResourcesPage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/design-system" element={<DesignSystemPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
