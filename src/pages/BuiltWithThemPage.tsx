@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Navbar } from '../components/Navbar';
 import { Hero } from '../components/Hero';
-import { MockupGallery } from '../components/MockupGallery';
+import { InsideTheBookSection } from '../components/InsideTheBookSection';
 import { VideoTrailerSection } from '../components/VideoTrailerSection';
 import { FormatComparisonSection } from '../components/FormatComparisonSection';
-import { InsideTheBookSection } from '../components/InsideTheBookSection';
 import { AuthorSection } from '../components/AuthorSection';
 import { PraiseSection } from '../components/PraiseSection';
 import { FaqSection } from '../components/FaqSection';
@@ -16,7 +15,7 @@ import { BookFormat, OrderConfirmation } from '../types/book';
 
 export const BuiltWithThemPage: React.FC = () => {
   const [isPreOrderOpen, setIsPreOrderOpen] = useState(false);
-  const [preOrderFormat, setPreOrderFormat] = useState<BookFormat>('paperback');
+  const [preOrderFormat, setPreOrderFormat] = useState<BookFormat>('digital');
   const [isExcerptOpen, setIsExcerptOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -27,7 +26,7 @@ export const BuiltWithThemPage: React.FC = () => {
     }, 4500);
   };
 
-  const handleOpenPreOrder = (format: BookFormat = 'paperback') => {
+  const handleOpenPreOrder = (format: BookFormat = 'digital') => {
     setPreOrderFormat(format);
     setIsPreOrderOpen(true);
   };
@@ -73,25 +72,22 @@ export const BuiltWithThemPage: React.FC = () => {
           onOpenExcerpt={handleOpenExcerpt}
         />
 
-        {/* 2. Mockup Gallery & Tactile Showcase */}
-        <MockupGallery onOpenPreOrder={handleOpenPreOrder} />
-
-        {/* 3. Cinematic Video Trailer Player */}
-        <VideoTrailerSection
-          onOpenPreOrder={handleOpenPreOrder}
-          onOpenExcerpt={handleOpenExcerpt}
-        />
-
-        {/* 4. Format Comparison (Digital vs Paperback) */}
-        <FormatComparisonSection onOpenPreOrder={handleOpenPreOrder} />
-
-        {/* 5. Inside the Book & Excerpt Spotlight */}
+        {/* 2. Inside "Built With Them" (directly beneath Hero) */}
         <InsideTheBookSection
           onOpenExcerpt={handleOpenExcerpt}
           onOpenPreOrder={handleOpenPreOrder}
         />
 
-        {/* 6. Author Spotlight: Kemi Okenyodo */}
+        {/* 3. Edition Architecture & Craft + Book Video Showcase */}
+        <VideoTrailerSection
+          onOpenPreOrder={handleOpenPreOrder}
+          onOpenExcerpt={handleOpenExcerpt}
+        />
+
+        {/* 4. Order Editions & Pricing (Digital PDF vs Paperback) */}
+        <FormatComparisonSection onOpenPreOrder={handleOpenPreOrder} />
+
+        {/* 5. Author Spotlight: Kemi Okenyodo */}
         <AuthorSection onOpenPreOrder={handleOpenPreOrder} />
 
         {/* 7. Early Praise & Endorsements */}

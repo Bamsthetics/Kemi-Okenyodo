@@ -1,5 +1,13 @@
 import React from 'react';
-import { Check, BookOpen, Smartphone, ShieldCheck, ArrowRight, Layers } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  ExternalLink,
+  Mail,
+  Phone,
+  Smartphone,
+} from 'lucide-react';
 import { FORMAT_OPTIONS } from '../data/bookContent';
 import { BookFormat } from '../types/book';
 import { Button } from './ui/Button';
@@ -8,32 +16,29 @@ interface FormatComparisonSectionProps {
   onOpenPreOrder: (format: BookFormat) => void;
 }
 
-export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = ({ onOpenPreOrder }) => {
+export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = ({
+  onOpenPreOrder,
+}) => {
   return (
     <section id="formats" className="py-16 md:py-24 bg-paper border-b border-ochre/25">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="max-w-3xl mx-auto text-center mb-12 space-y-2.5">
-          <div className="text-xs font-sans font-semibold text-terracotta">
+          <div className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
             Order Editions &amp; Pricing
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-forest text-balance">
-            Choose Your Reading Experience
+            Choose Your Reading Edition
           </h2>
           <p className="text-slate-warm text-base sm:text-lg leading-relaxed">
-            Select your preferred edition below. Every order includes instant access to the Chapter 1 Preview PDF and private author launch invitations.
-          </p>
-          <p className="pt-1 text-xs font-sans font-semibold text-terracotta">
-            Paperback orders include the complete Digital Bundle at no extra cost.
+            Instant digital PDF edition via Paystack, or print paperback fulfilled exclusively via Amazon KDP.
           </p>
         </div>
 
-        {/* Edition Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-7 items-stretch">
+        {/* Simplified Two-Option Pricing Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto items-stretch">
           {FORMAT_OPTIONS.map((format) => {
-            const isPaperback = format.id === 'paperback';
             const isDigital = format.id === 'digital';
-            const isDuo = format.id === 'duo';
 
             return (
               <div
@@ -47,59 +52,78 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                 <div>
                   {/* Quiet editorial edition kicker */}
                   <div className="text-xs font-sans font-semibold mb-4 flex items-center justify-between gap-2">
-                    <span className={isDigital ? 'text-terracotta' : 'text-forest'}>
-                      {isDigital ? 'Primary Pick' : format.badge ?? 'Edition'}
+                    <span
+                      className={`uppercase tracking-[0.08em] ${
+                        isDigital ? 'text-terracotta' : 'text-forest'
+                      }`}
+                    >
+                      {format.badge ?? 'Edition'}
                     </span>
                     <span className="text-forest tabular-nums">
-                      Save ${(format.originalPrice - format.price).toFixed(2)}
+                      {isDigital ? 'Paystack · ₦ / $' : 'Amazon KDP'}
                     </span>
                   </div>
 
                   {/* Format icon & pricing */}
                   <div className="flex items-center justify-between gap-4 mb-4">
                     <div className="p-2.5 rounded-lg bg-sand border border-ochre/30 text-terracotta">
-                      {isDigital && <Smartphone className="w-5 h-5" />}
-                      {isPaperback && <BookOpen className="w-5 h-5" />}
-                      {isDuo && <Layers className="w-5 h-5" />}
+                      {isDigital ? (
+                        <Smartphone className="w-5 h-5" />
+                      ) : (
+                        <BookOpen className="w-5 h-5" />
+                      )}
                     </div>
                     <div className="text-right">
                       <div className="flex items-baseline gap-2 justify-end">
                         <span className="font-serif text-3xl font-semibold text-charcoal tabular-nums">
                           ${format.price.toFixed(2)}
                         </span>
-                        <span className="text-xs text-slate-warm/70 line-through tabular-nums">
-                          ${format.originalPrice.toFixed(2)}
-                        </span>
+                        {format.priceNgn && (
+                          <span className="text-xs font-sans font-semibold text-forest tabular-nums">
+                            / ₦{format.priceNgn.toLocaleString()}
+                          </span>
+                        )}
                       </div>
+                      <span className="text-[11px] font-sans text-slate-warm">
+                        {isDigital
+                          ? 'Nigeria (₦) & International ($)'
+                          : 'International print via Amazon KDP'}
+                      </span>
                     </div>
                   </div>
 
-                  <h3 className="font-serif text-2xl font-semibold text-charcoal">
+                  <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-charcoal">
                     {format.title}
                   </h3>
-                  <p className="mt-1.5 text-xs sm:text-sm text-slate-warm leading-relaxed min-h-[42px]">
+                  <p className="mt-2 text-xs sm:text-sm text-slate-warm leading-relaxed">
                     {format.tagline}
                   </p>
 
                   {/* Specs Block */}
-                  <div className="mt-5 p-3.5 bg-paper rounded-lg border border-ochre/25 text-xs space-y-2 text-slate-warm">
+                  <div className="mt-5 p-4 bg-paper rounded-lg border border-ochre/25 text-xs space-y-2 text-slate-warm">
                     <div className="flex justify-between gap-3">
                       <span className="font-medium">Fulfillment</span>
-                      <span className="font-semibold text-charcoal text-right">{format.specs.delivery}</span>
+                      <span className="font-semibold text-charcoal text-right">
+                        {format.specs.delivery}
+                      </span>
                     </div>
                     <div className="flex justify-between gap-3">
                       <span className="font-medium">Format</span>
-                      <span className="font-semibold text-charcoal text-right">{format.specs.format}</span>
+                      <span className="font-semibold text-charcoal text-right">
+                        {format.specs.format}
+                      </span>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <span className="font-medium">Perks</span>
-                      <span className="font-semibold text-terracotta text-right">{format.specs.extras}</span>
+                      <span className="font-medium">Details</span>
+                      <span className="font-semibold text-terracotta text-right">
+                        {format.specs.extras}
+                      </span>
                     </div>
                   </div>
 
                   {/* Features list */}
                   <div className="mt-6 space-y-3">
-                    <div className="text-xs font-semibold text-forest">
+                    <div className="text-xs font-semibold text-forest uppercase tracking-[0.08em]">
                       What’s Included
                     </div>
                     <ul className="space-y-2.5 text-xs sm:text-sm text-charcoal/90">
@@ -113,46 +137,69 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                   </div>
                 </div>
 
-                {/* Pre-order Action Button */}
-                <div className="mt-8 pt-6 border-t border-ochre/25">
-                  <Button
-                    tone="terracotta"
-                    variant={isDigital ? 'primary' : 'outline'}
-                    size="md"
-                    rightIcon={<ArrowRight className="w-4 h-4" />}
-                    onClick={() => onOpenPreOrder(format.id)}
-                    className="w-full"
-                  >
-                    Order {format.id === 'digital' ? 'Digital' : format.id === 'paperback' ? 'Paperback' : 'Duo'}
-                  </Button>
-                  <p className="mt-2.5 text-center text-[11px] text-slate-warm flex items-center justify-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-ochre" />
-                    <span>Price-lock guarantee · Instant Chapter 1 bonus</span>
-                  </p>
+                {/* Action Area */}
+                <div className="mt-8 pt-6 border-t border-ochre/25 space-y-3">
+                  {isDigital ? (
+                    <Button
+                      tone="terracotta"
+                      variant="primary"
+                      size="md"
+                      rightIcon={<ArrowRight className="w-4 h-4" />}
+                      onClick={() => onOpenPreOrder('digital')}
+                      className="w-full"
+                    >
+                      Order Digital Edition (PDF)
+                    </Button>
+                  ) : (
+                    <Button
+                      tone="forest"
+                      variant="primary"
+                      size="md"
+                      href={format.amazonUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      rightIcon={<ExternalLink className="w-4 h-4" />}
+                      className="w-full"
+                    >
+                      Order Paperback on Amazon KDP
+                    </Button>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* Bulk purchase note */}
-        <div className="mt-12 p-6 sm:p-8 rounded-xl bg-sand border border-ochre/35 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-1.5 text-center md:text-left">
-            <h4 className="font-serif text-xl font-semibold text-forest">
+        {/* Bulk / Institutional Inquiry Note */}
+        <div className="mt-12 max-w-5xl mx-auto p-6 sm:p-8 rounded-xl bg-sand border border-ochre/35 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="space-y-1.5">
+            <h4 className="font-serif text-xl sm:text-2xl font-semibold text-forest">
               Ordering for an Organization, Civic Taskforce, or University Class?
             </h4>
             <p className="text-xs sm:text-sm text-slate-warm max-w-2xl leading-relaxed">
-              Special tiered discounts (up to 35% off), bulk physical shipping consignments, and customized virtual keynote sessions with author Kemi Okenyodo are available for orders of 10+ copies.
+              For institutional orders of 10+ copies, academic adoptions, or speaking engagements with ‘Kemi Okenyodo, contact our Abuja desk directly.
             </p>
           </div>
-          <Button
-            tone="forest"
-            variant="primary"
-            size="md"
-            onClick={() => onOpenPreOrder('duo')}
-          >
-            Request Institutional Order
-          </Button>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Button
+              tone="forest"
+              variant="primary"
+              size="md"
+              href="mailto:info@partnersnigeria.org?subject=Institutional%20Order%20Inquiry%20-%20Built%20With%20Them"
+              leftIcon={<Mail className="w-4 h-4" />}
+            >
+              Request Institutional Order
+            </Button>
+            <Button
+              tone="forest"
+              variant="outline"
+              size="md"
+              href="tel:+2348091257245"
+              leftIcon={<Phone className="w-4 h-4" />}
+            >
+              +234 809 125 7245
+            </Button>
+          </div>
         </div>
       </div>
     </section>

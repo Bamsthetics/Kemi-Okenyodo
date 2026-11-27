@@ -5,10 +5,10 @@ import { TESTIMONIALS } from '../data/bookContent';
 export const PraiseSection: React.FC = () => {
   return (
     <section id="reviews" className="py-16 md:py-24 bg-sand/50 border-b border-ochre/25">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="max-w-3xl mx-auto text-center mb-12 space-y-2.5">
-          <div className="text-xs font-sans font-semibold text-terracotta">
+          <div className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
             Early Acclaim &amp; Endorsements
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-forest text-balance">
@@ -51,55 +51,6 @@ export const PraiseSection: React.FC = () => {
               </div>
             </div>
           ))}
-        </div>
-
-        {/* Reader Audience Taxonomy */}
-        <div className="mt-16 pt-12 border-t border-ochre/25">
-          <div className="text-center max-w-2xl mx-auto mb-8">
-            <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-forest">
-              Essential Reading For
-            </h3>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-left">
-            {[
-              {
-                num: '01',
-                title: 'Policymakers & Reformers',
-                desc: 'Tired of white papers that gather dust without adoption.',
-              },
-              {
-                num: '02',
-                title: 'Civic & NGO Leaders',
-                desc: 'Seeking frameworks to turn community anger into durable power.',
-              },
-              {
-                num: '03',
-                title: 'Institutional Executives',
-                desc: 'Navigating transparency, public trust, and systemic change.',
-              },
-              {
-                num: '04',
-                title: 'Researchers & Students',
-                desc: 'Studying public administration, human rights, and rule of law.',
-              },
-            ].map((item) => (
-              <div
-                key={item.num}
-                className="p-5 bg-paper rounded-lg border border-ochre/35 space-y-1.5"
-              >
-                <span className="text-terracotta font-serif font-semibold text-lg block tabular-nums">
-                  {item.num}
-                </span>
-                <h5 className="font-serif font-semibold text-forest text-lg leading-snug">
-                  {item.title}
-                </h5>
-                <p className="text-xs text-slate-warm leading-relaxed">
-                  {item.desc}
-                </p>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
     </section>

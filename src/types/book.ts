@@ -1,4 +1,4 @@
-export type BookFormat = 'digital' | 'paperback' | 'duo';
+export type BookFormat = 'digital' | 'paperback';
 
 export interface FormatOption {
   id: BookFormat;
@@ -6,7 +6,9 @@ export interface FormatOption {
   tagline: string;
   price: number;
   originalPrice: number;
+  priceNgn?: number;
   badge?: string;
+  amazonUrl?: string;
   features: string[];
   specs: {
     delivery: string;
@@ -22,7 +24,13 @@ export interface Chapter {
   title: string;
   description: string;
   keyTakeaway: string;
+  takeawayCitation: string;
   readTime: string;
+  pageRange: string;
+  excerptPullLine: string;
+  excerptPullCitation: string;
+  excerptBody: string;
+  excerptBodyCitation: string;
 }
 
 export interface Testimonial {

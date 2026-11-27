@@ -4,14 +4,6 @@ import { FAQS } from '../data/bookContent';
 
 export const FaqSection: React.FC = () => {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
-  const [activeCategory, setActiveCategory] = useState<string>('All');
-
-  const categories = ['All', 'Orders', 'Formats', 'Shipping'];
-
-  const filteredFaqs =
-    activeCategory === 'All'
-      ? FAQS
-      : FAQS.filter((f) => f.category === activeCategory);
 
   const toggleFaq = (idx: number) => {
     setOpenIdx(openIdx === idx ? null : idx);
@@ -22,41 +14,20 @@ export const FaqSection: React.FC = () => {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="text-center mb-10 space-y-2">
-          <div className="text-xs font-sans font-semibold text-terracotta">
+          <div className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
             Got Questions?
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-forest">
             Frequently Asked Questions
           </h2>
           <p className="text-slate-warm text-sm sm:text-base">
-            Everything you need to know about the launch, order perks, and fulfillment.
+            Everything you need to know about ordering, formats, and fulfillment.
           </p>
-
-          {/* Category Filter Tabs */}
-          <div className="inline-flex flex-wrap items-center justify-center gap-1.5 mt-6 p-1 bg-sand border border-ochre/30 rounded-md">
-            {categories.map((cat) => (
-              <button
-                type="button"
-                key={cat}
-                onClick={() => {
-                  setActiveCategory(cat);
-                  setOpenIdx(null);
-                }}
-                className={`px-3.5 py-1.5 rounded-xs text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                  activeCategory === cat
-                    ? 'bg-forest text-paper'
-                    : 'text-slate-warm hover:text-forest'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* FAQ Accordion */}
         <div className="space-y-3">
-          {filteredFaqs.map((faq, i) => {
+          {FAQS.map((faq, i) => {
             const isOpen = openIdx === i;
             return (
               <div

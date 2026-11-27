@@ -61,118 +61,121 @@ export const BOOK_ASSETS = {
 export const FORMAT_OPTIONS: FormatOption[] = [
   {
     id: 'digital',
-    title: 'Digital Edition (eBook)',
-    tagline: 'Instant reading across all your devices, anytime, anywhere.',
+    title: 'Digital Edition (PDF)',
+    tagline:
+      'Instant Paystack checkout (₦ in Nigeria / $ International) for immediate access to the complete PDF edition.',
     price: 14.99,
     originalPrice: 19.99,
+    priceNgn: 15000,
+    badge: 'Instant Digital Access',
     features: [
-      'Delivered immediately to your inbox on launch morning',
-      'DRM-free ePub, Kindle (.kfx/.mobi), and high-res PDF formats',
-      'Instant access to Chapter 1 sample PDF right after order',
-      'Interactive digital worksheets, checklists, and framework templates',
-      'Invitation to the private live virtual Author Q&A & Book Launch'
+      'Instant Paystack checkout supporting Naira (₦) cards, bank transfer, and international cards ($)',
+      'Immediate access to your personal digital copy right after payment confirmation',
+      'High-resolution, print-matched PDF edition of all 16 chapters for laptop, tablet, and mobile',
+      'Readable offline across your devices with crisp, annotatable typography',
     ],
     specs: {
-      delivery: 'Instant digital delivery upon launch',
-      format: 'ePub, PDF, Send-to-Kindle',
-      pages: '312 equivalent pages with hyperlinks',
-      extras: 'Interactive Framework Toolkit (PDF/Notion)'
-    }
+      delivery: 'Instant Digital Access',
+      format: 'High-resolution PDF',
+      pages: 'All 16 chapters · Complete Edition',
+      extras: 'Paystack receipt + Chapter 1 preview',
+    },
   },
   {
     id: 'paperback',
     title: 'Paperback Edition',
-    tagline: 'Archival quality print with custom cover tactile finish & signed bookplate.',
+    tagline:
+      'Print-on-demand trade paperback fulfilled exclusively through Amazon KDP.',
     price: 24.99,
     originalPrice: 29.99,
-    badge: 'Most Popular',
+    badge: 'Print Edition',
+    amazonUrl: 'https://www.amazon.com/s?k=Built+With+Them+Kemi+Okenyodo',
     features: [
-      'Numbered first-edition print run with premium soft-touch cover',
-      'Exclusive author-signed bookplate insert for early orders',
-      'Free Digital Edition bundle included (ePub + Kindle + PDF)',
-      'Free worldwide tracked shipping on orders over $35',
-      'Instant Chapter 1 PDF download while you wait for delivery',
-      'VIP ticket to the virtual Author Q&A and community keynote'
+      'Order directly through Amazon KDP with regional printing and tracked doorstep delivery',
+      'Archival 6" × 9" trade paperback designed for study, annotation, and fieldwork',
+      'Complete 16-chapter print edition with durable matte-laminated cover finish',
+      'Fulfillment, shipping, and tracking handled directly by Amazon KDP',
     ],
     specs: {
-      delivery: 'Priority first-run tracked shipping on launch week',
-      format: '6" x 9" Trade Paperback, 80gsm acid-free cream paper',
-      pages: '320 pages with archival diagrams',
-      extras: 'Author-signed bookplate + Complete Digital Bundle'
-    }
+      delivery: 'Amazon KDP',
+      format: '6" × 9" Trade Paperback',
+      pages: 'All 16 chapters · Print Edition',
+      extras: 'Exclusively fulfilled via Amazon KDP',
+    },
   },
-  {
-    id: 'duo',
-    title: 'Collector & Leadership Duo',
-    tagline: '1 Physical Copy + 1 Digital License + The Complete Facilitator Toolkit.',
-    price: 38.00,
-    originalPrice: 48.00,
-    badge: 'Best Value for Teams',
-    features: [
-      '1 Signed First-Edition Paperback with custom embossed sleeve',
-      'Full Digital Edition license for offline mobile/tablet study',
-      'The "Built With Them" Civic Facilitator & Policy Workshop Slides',
-      '30-minute community breakout recording access with Kemi Okenyodo',
-      'Direct priority access to author webinar seating'
-    ],
-    specs: {
-      delivery: 'Courier priority shipping + instant toolkit access',
-      format: 'Paperback + All Digital Formats + Workshop Slides',
-      pages: '320 pages + 45-slide workshop deck',
-      extras: 'Facilitator Guide, Audio commentary excerpts'
-    }
-  }
 ];
 
 export const CHAPTERS: Chapter[] = [
   {
     number: '01',
-    part: 'Foundations',
-    title: 'The Solitary Reformer Fallacy',
-    description: 'Why visionary decree and top-down institutional mandates routinely crumble without co-design at the ground level.',
-    keyTakeaway: 'Sustainable reform is never an individual heroics exercise; it is an infrastructure of shared ownership.',
-    readTime: '18 min read'
-  },
-  {
-    number: '02',
-    part: 'Diagnostic',
-    title: 'Mapping the Unwritten Social Contract',
-    description: 'Diagnosing entrenched suspicion, historical grievances, and informal power dynamics before drafting policy.',
-    keyTakeaway: 'You cannot fix what you do not sit with. Frontline trust is measured in listened hours, not published reports.',
-    readTime: '22 min read'
+    part: 'Origins & Leadership',
+    title: 'Gender Never Left Me',
+    description:
+      'How a young lawyer who entered civil society in 2003 moved beyond isolated gender desks into the core machinery of policing, justice reform, and institutional power.',
+    keyTakeaway:
+      "Gender had never purely been a women's issue but an institutional one. It was about how organisations are built and how they behave, about the assumptions baked into their everyday decisions.",
+    takeawayCitation: 'Verbatim Quote, p. 11',
+    readTime: '16 min read',
+    pageRange: '13 pages: pp. 6–18',
+    excerptPullLine: '“I never set out to build an organisation.”',
+    excerptPullCitation: 'p. 6',
+    excerptBody:
+      'When I resigned from the Center for Law Enforcement Education in Nigeria (CLEEN Foundation) in August 2015, after thirteen years there, my plan was small and, I thought, quite sensible. I wanted to consult and do my own work as an individual by taking on as much as I could carry, and then, when I felt like it, take a break and move on to whatever came next. I did not want a board, staff, and the payroll keeping me awake. After thirteen years inside one institution, the idea of answering only to myself felt like the most reasonable thing in the world.',
+    excerptBodyCitation: 'p. 6',
   },
   {
     number: '03',
-    part: 'Co-Creation',
-    title: 'The Architecture of Inclusive Dialogue',
-    description: 'Structured methodologies for bringing frontline communities, law enforcement, and civil leaders into the same room as equals.',
-    keyTakeaway: 'Conflict is raw material for innovation when facilitated with rigorous neutrality and psychological safety.',
-    readTime: '25 min read'
+    part: 'Trust & Systems Translation',
+    title: 'Victims of the Same System',
+    description:
+      'Why police officers, civil society advocates, and citizens often walk into reform rooms braced for a fight—and how systems translation turns blame into shared ownership.',
+    keyTakeaway:
+      'You build trust by helping people see that the problem belongs to all of them, and that the solution will therefore have to belong to all of them too. A room full of people who have stopped assigning blame can build almost anything.',
+    takeawayCitation: 'Verbatim Quote, p. 36',
+    readTime: '11 min read',
+    pageRange: '8 pages: pp. 29–36',
+    excerptPullLine: '“Where you are seated determines what you can see.”',
+    excerptPullCitation: 'p. 30',
+    excerptBody:
+      'A great deal of my work has involved putting people in the same room who do not trust one another, and asking them to build something together anyway. Government officials and civil society. International partners and rank-and-file officers. Communities and the institutions that are supposed to serve them. On paper these groups are all working towards the same goal, but in practice they often walk into the room already braced for a fight.',
+    excerptBodyCitation: 'p. 29',
   },
   {
-    number: '04',
-    part: 'Execution',
-    title: 'Turning Grievance Into Actionable Metrics',
-    description: 'How to translate visceral human frustration into verifiable institutional KPIs and policy roadmaps that stick.',
-    keyTakeaway: 'If the community cannot independently measure progress, progress does not exist.',
-    readTime: '20 min read'
+    number: '08',
+    part: 'Legislative & Policy Reform',
+    title: 'Who Bears the Cost?',
+    description:
+      'Inside the sixteen-year journey to pass the Nigeria Police Act—and how reformers distinguish strategic compromise from surrendering the citizens they serve.',
+    keyTakeaway:
+      'Delivering an activity and delivering change are not the same thing, and the gap between the two is exactly where reforms go to die.',
+    takeawayCitation: 'Verbatim Quote, p. 78',
+    readTime: '12 min read',
+    pageRange: '9 pages: pp. 72–80',
+    excerptPullLine:
+      '“Does this compromise change the pathway, or does it change the principle?”',
+    excerptPullCitation: 'p. 72',
+    excerptBody:
+      'The review began in 2004, and the bill was not signed into law until 2020. Sixteen years, and I was there for the whole journey, watching draft after draft, sitting through clause-by-clause reviews with the leadership of the Nigeria Police Force and the leadership of the National Assembly, arguing back and forth over why one provision belonged and another did not.',
+    excerptBodyCitation: 'p. 73',
   },
   {
-    number: '05',
-    part: 'Resilience',
-    title: 'Navigating Entrenched Gatekeepers',
-    description: 'Navigating bureaucratic inertia, political transition cycles, and hostile vested interests without burning the house down.',
-    keyTakeaway: 'Aligning reform with internal self-interest is how fragile agreements survive political elections.',
-    readTime: '24 min read'
+    number: '16',
+    part: 'Principles & Future',
+    title: 'Know Your Onions',
+    description:
+      'Four hard-won rules for the next generation of justice and governance reformers—and why institutional capacity without accountability only strengthens a broken system.',
+    keyTakeaway:
+      'Security cannot be sustainably delivered to people. It has to be built with them.',
+    takeawayCitation: 'Verbatim Quote, p. 144',
+    readTime: '11 min read',
+    pageRange: '8 pages: pp. 137–144',
+    excerptPullLine:
+      '“Passion will get you into the room, but it is competence that decides whether you are allowed to stay in it.”',
+    excerptPullCitation: 'p. 138',
+    excerptBody:
+      'Our security and justice challenges will not be solved by stronger security institutions alone. They will be solved by stronger, more accountable relationships between institutions and the people those institutions exist to serve. We have spent decades asking how to make the police stronger, the courts more efficient, the security agencies better equipped, the government more capable. Those are real questions and they matter. But institutional capacity without accountability simply makes an abusive institution more efficient at abusing its power.',
+    excerptBodyCitation: 'p. 142',
   },
-  {
-    number: '06',
-    part: 'Legacy',
-    title: 'Institutions That Outlive Their Founders',
-    description: 'Codifying informal civic partnerships into formal charters, sustainable budgets, and statutory frameworks.',
-    keyTakeaway: 'The ultimate victory of collaborative reform is becoming so normal that nobody remembers it was once impossible.',
-    readTime: '19 min read'
-  }
 ];
 
 export const TESTIMONIALS: Testimonial[] = [
@@ -208,47 +211,43 @@ export const TESTIMONIALS: Testimonial[] = [
 export const FAQS: FaqItem[] = [
   {
     category: 'Orders',
-    question: 'When will the book officially be released?',
-    answer: 'Order customers receive priority fulfillment: Digital copies arrive instantly in your inbox at midnight on launch day, and Paperback editions ship 5 days prior to ensure launch-week doorstep arrival.'
+    question: 'How does the Digital Edition (PDF) checkout work?',
+    answer:
+      'Digital orders are processed instantly via Paystack—supporting Nigerian Naira (₦) cards and bank transfers as well as international USD ($) cards. Right after payment confirmation, you receive immediate access to your high-resolution PDF copy.',
   },
   {
     category: 'Formats',
-    question: 'What is included in the Digital Edition?',
-    answer: 'The Digital Edition includes universal DRM-free files compatible with Kindle (Amazon .kfx and .mobi), Apple Books, Kobo, and reMarkable (.epub), as well as an editorial-grade, beautifully formatted PDF optimized for tablets and laptops. Plus, you get our interactive Notion & PDF Framework Toolkit.'
-  },
-  {
-    category: 'Formats',
-    question: 'Does the Paperback edition include digital access?',
-    answer: 'Yes! Every Paperback order includes complimentary access to the full Digital Edition bundle so you can start reading on your devices immediately while awaiting your physical copy.'
-  },
-  {
-    category: 'Orders',
-    question: 'How do I access my order bonus materials?',
-    answer: 'Immediately upon completing your order on this page, you will receive a secure download link for the Chapter 1 Preview PDF, along with a calendar invite to the private live virtual Author Q&A.'
+    question: 'What format is the Digital Edition delivered in?',
+    answer:
+      'The Digital Edition is delivered as a clean, high-resolution, print-matched PDF containing all 16 chapters, optimized for smooth reading and annotation across laptops, tablets, and mobile devices.',
   },
   {
     category: 'Shipping',
-    question: 'Do you offer international shipping for physical books?',
-    answer: 'Yes, we ship globally across Africa, Europe, North America, and worldwide via tracked international courier. Shipping rates and delivery estimates are calculated automatically at checkout.'
+    question: 'Where can I order the physical Paperback Edition?',
+    answer:
+      'The physical Paperback Edition is printed and fulfilled exclusively through Amazon KDP. Order directly on Amazon for regional printing and tracked doorstep delivery.',
   },
   {
     category: 'Orders',
-    question: 'Can I place bulk orders for my organization or university class?',
-    answer: 'Absolutely. For bulk orders of 10 or more copies, we provide custom institutional discounts, bulk physical shipping, and options for tailored virtual workshop sessions with author Kemi Okenyodo. You can select the Duo option, email info@partnersnigeria.org, or call +234 809 125 7245.'
-  }
+    question: 'What is the best option for readers in Nigeria?',
+    answer:
+      'Readers in Nigeria can purchase the Digital Edition (PDF) in Naira (₦) via Paystack for instant digital access. Physical paperback copies are available exclusively through Amazon KDP.',
+  },
+  {
+    category: 'Orders',
+    question: 'Can I place bulk institutional orders for an organization or university class?',
+    answer:
+      'Yes. For bulk orders of 10 or more copies, email info@partnersnigeria.org or call +234 809 125 7245 to arrange institutional pricing and delivery coordination.',
+  },
 ];
 
 export const SAMPLE_CHAPTER_TEXT = {
-  chapterTitle: 'Chapter 1: The Solitary Reformer Fallacy',
-  part: 'Part I — Foundations of Co-Creation',
-  epigraph: '“Nothing crafted about us, without us, has ever withstood the weight of reality.”',
+  chapterTitle: 'Chapter 01: Gender Never Left Me',
+  part: 'Origins & Leadership · pp. 6–18',
+  epigraph: '“I never set out to build an organisation.”',
   content: [
-    `In the quiet conference rooms of capital cities, policy is often born as a pristine mathematical equation. Expert consultants arrange indices on glossy projection screens; legal draftsmen refine statutory clauses; ministers nod with the earnest conviction that an institutional problem has finally met its intellectual match.`,
-    `Then the policy travels forty miles down the road, crosses a municipal border, and collides with the dust of a police precinct where three officers share one working patrol vehicle and a town whose residents have not received an answer to an emergency dispatch in four years.`,
-    `Within six months, the glossy directive is reduced to a binder accumulating mildew on a shelf. The consultants report that implementation failed due to "cultural resistance." The citizens conclude that the state remains indifferent. Both retreat into their fortified positions of mutual cynicism.`,
-    `This is the Solitary Reformer Fallacy: the intoxicating, persistent illusion that durable institutional transformation can be designed from the stratosphere and parachuted into the trenches of human friction.`,
-    `Over twenty-five years navigating the collision points between vulnerable communities and security agencies, I have witnessed brilliant blueprints wither and fragile, imperfect covenants endure. The difference was never the eloquence of the statutory text or the volume of foreign donor funding. The difference was who held the pen during the drafting.`,
-    `When we build *for* people, we generate compliance at best and hostility at worst. But when we build *with* them—when the skepticism of the street vendor, the exasperation of the precinct commander, and the lived trauma of youth organizers are treated not as obstacles to be managed, but as foundational architectural requirements—something profoundly different occurs.`,
-    `The reform stops being an external imposition. It becomes their own.`
-  ]
+    'When I resigned from the Center for Law Enforcement Education in Nigeria (CLEEN Foundation) in August 2015, after thirteen years there, my plan was small and, I thought, quite sensible. I wanted to consult and do my own work as an individual by taking on as much as I could carry, and then, when I felt like it, take a break and move on to whatever came next. I did not want a board, staff, and the payroll keeping me awake. After thirteen years inside one institution, the idea of answering only to myself felt like the most reasonable thing in the world.',
+    "Gender had never purely been a women's issue but an institutional one. It was about how organisations are built and how they behave, about the assumptions baked into their everyday decisions.",
+    'From entering civil society in 2003 as a young lawyer to navigating the core machinery of policing, judicial reform, and legislative advocacy, every room revealed the same enduring lesson: security cannot be sustainably delivered to people. It has to be built with them.',
+  ],
 };

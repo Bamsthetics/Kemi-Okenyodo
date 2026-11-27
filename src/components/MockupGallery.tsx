@@ -26,10 +26,10 @@ export const MockupGallery: React.FC<MockupGalleryProps> = ({ onOpenPreOrder }) 
 
   return (
     <section className="py-16 md:py-24 bg-sand/55 border-b border-ochre/25">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="max-w-3xl mx-auto text-center mb-12 space-y-2.5">
-          <div className="text-xs font-sans font-semibold text-terracotta">
+          <div className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
             Edition Architecture &amp; Craft
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-forest tracking-tight text-balance">

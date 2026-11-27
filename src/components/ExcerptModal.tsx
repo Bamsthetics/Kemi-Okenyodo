@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, BookOpen, Download, ArrowRight } from 'lucide-react';
+import { X, BookOpen, ArrowRight } from 'lucide-react';
 import { SAMPLE_CHAPTER_TEXT } from '../data/bookContent';
 import { BookFormat } from '../types/book';
 import { Button } from './ui/Button';
@@ -17,7 +17,6 @@ export const ExcerptModal: React.FC<ExcerptModalProps> = ({
 }) => {
   const [fontSize, setFontSize] = useState<'sm' | 'base' | 'lg'>('base');
   const [readerTheme, setReaderTheme] = useState<'paper' | 'sand' | 'forest'>('paper');
-  const [downloadSuccess, setDownloadSuccess] = useState(false);
 
   if (!isOpen) return null;
 
@@ -31,26 +30,6 @@ export const ExcerptModal: React.FC<ExcerptModalProps> = ({
     sm: 'text-base leading-relaxed',
     base: 'text-lg sm:text-xl leading-relaxed',
     lg: 'text-xl sm:text-2xl leading-loose',
-  };
-
-  const handleDownloadSample = () => {
-    const element = document.createElement('a');
-    const file = new Blob(
-      [
-        `BUILT WITH THEM by Kemi Okenyodo\nOfficial Chapter 1 Preview Excerpt\n\n${SAMPLE_CHAPTER_TEXT.chapterTitle}\n${SAMPLE_CHAPTER_TEXT.epigraph}\n\n` +
-          SAMPLE_CHAPTER_TEXT.content.join('\n\n') +
-          `\n\n---\nOrder the complete book at: Built With Them Official Launch`,
-      ],
-      { type: 'text/plain' }
-    );
-    element.href = URL.createObjectURL(file);
-    element.download = 'Built_With_Them_Chapter1_Preview.txt';
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-
-    setDownloadSuccess(true);
-    setTimeout(() => setDownloadSuccess(false), 3000);
   };
 
   const isDarkTheme = readerTheme === 'forest';
@@ -202,10 +181,10 @@ export const ExcerptModal: React.FC<ExcerptModalProps> = ({
               Enjoyed this opening excerpt?
             </h4>
             <p className={`text-xs sm:text-sm max-w-md mx-auto leading-relaxed ${isDarkTheme ? 'text-paper/80' : 'text-slate-warm'}`}>
-              Order the full book to uncover all six parts, including step-by-step facilitation frameworks, institutional charters, and frontline case studies.
+              Order the full book to read all sixteen candid chapters spanning policing accountability, judicial reform, and women’s leadership in Nigeria.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <div className="flex items-center justify-center pt-2">
               <Button
                 tone="terracotta"
                 variant="primary"
@@ -213,20 +192,10 @@ export const ExcerptModal: React.FC<ExcerptModalProps> = ({
                 rightIcon={<ArrowRight className="w-4 h-4" />}
                 onClick={() => {
                   onClose();
-                  onOpenPreOrder('paperback');
+                  onOpenPreOrder('digital');
                 }}
               >
                 Order Full Book
-              </Button>
-
-              <Button
-                tone="forest"
-                variant={isDarkTheme ? 'secondary' : 'outline'}
-                size="sm"
-                leftIcon={<Download className="w-3.5 h-3.5" />}
-                onClick={handleDownloadSample}
-              >
-                {downloadSuccess ? 'Downloaded!' : 'Download Sample Text'}
               </Button>
             </div>
           </div>

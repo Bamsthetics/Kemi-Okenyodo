@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, CheckCircle2, ShieldCheck, Play, BookOpen } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { BOOK_ASSETS } from '../data/bookContent';
 import { BookFormat } from '../types/book';
 import { Button } from './ui/Button';
@@ -10,52 +10,52 @@ interface HeroProps {
   onOpenExcerpt?: () => void;
 }
 
+const HERO_MOCKUPS = BOOK_ASSETS.mockups.filter(
+  (m) => m.id !== 'mockup-editorial' && !m.isVideo
+);
+
 export const Hero: React.FC<HeroProps> = ({
   onOpenPreOrder,
-  onOpenExcerpt,
 }) => {
   const [activeMockupIdx, setActiveMockupIdx] = useState(0);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setActiveMockupIdx((prev) => (prev + 1) % BOOK_ASSETS.mockups.length);
+      setActiveMockupIdx((prev) => (prev + 1) % HERO_MOCKUPS.length);
     }, 5000);
 
     return () => clearInterval(timer);
   }, []);
 
-  const activeMockup = BOOK_ASSETS.mockups[activeMockupIdx];
+  const activeMockup = HERO_MOCKUPS[activeMockupIdx];
 
   return (
     <section id="overview" className="relative pt-8 pb-16 md:pt-14 md:pb-24 overflow-hidden border-b border-ochre/25 bg-paper">
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_80%_60%_at_50%_-15%,rgba(164,86,48,0.08),rgba(253,251,247,0))]" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* Left Column: Editorial Headline & Actions (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-warm">
-              <span className="font-semibold text-terracotta">New Release</span>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-sans font-semibold uppercase tracking-[0.12em] text-slate-warm">
+              <span className="text-terracotta">New Release</span>
               <span aria-hidden="true" className="text-ochre">·</span>
-              <span className="text-charcoal">By Kemi Okenyodo</span>
+              <span className="text-charcoal">By ‘Kemi Okenyodo</span>
             </div>
 
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.35rem] font-semibold tracking-tight text-charcoal leading-[1.12] text-balance">
-              Built with them: A life in public safety, justice, and the leadership of women
+              Built With Them: A Life in Public Safety, Justice and the Leadership of Women
             </h1>
 
             <p className="text-sm sm:text-base text-slate-warm leading-relaxed font-sans max-w-xl text-balance">
-              A definitive practical playbook for participatory governance, community-led reform, and institutional transformation that endures.
+              In this groundbreaking work, ‘Kemi Okenyodo draws on over two decades in public safety, policing accountability, and governance across Nigeria and West Africa to show how lasting institutional change is only possible when built from the ground up.
             </p>
 
-            {/* Key Quote / Excerpt */}
+            {/* Key Quote / Verbatim Thesis */}
             <blockquote className="py-4 px-5 rounded-lg bg-sand border border-ochre/35 max-w-xl">
               <p className="font-serif italic text-base sm:text-lg text-charcoal leading-snug">
-                “When we build <span className="font-semibold text-terracotta">for</span> people, we generate resistance. When we build <span className="font-semibold text-terracotta">with</span> them, policy becomes enduring reality.”
+                “Security cannot be sustainably delivered to people. It has to be built with them.”
               </p>
-              <footer className="mt-2 text-xs font-sans font-medium text-slate-warm">
-                — Excerpt from the Introduction
-              </footer>
             </blockquote>
 
             {/* Book Conversion Buttons (Terracotta Accent) */}
@@ -81,40 +81,28 @@ export const Hero: React.FC<HeroProps> = ({
                 </Button>
               </div>
 
-              {onOpenExcerpt && (
-                <div>
-                  <button
-                    type="button"
-                    onClick={onOpenExcerpt}
-                    className="group inline-flex items-center gap-2 text-sm font-semibold text-forest hover:text-forest-hover underline underline-offset-4 decoration-ochre/60 hover:decoration-forest transition-colors cursor-pointer"
-                  >
-                    <BookOpen className="w-4 h-4 text-ochre transition-transform duration-200 group-hover:scale-105" />
-                    <span>Read Chapter 1 Preview</span>
-                  </button>
-                </div>
-              )}
-
               {/* Trust signals */}
               <div className="flex flex-wrap items-center gap-y-2 gap-x-5 text-xs text-slate-warm pt-1">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-forest shrink-0" />
-                  <span>Instant eBook download on launch day</span>
+                  <span>Instant Paystack checkout (₦ / $)</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-terracotta shrink-0" />
-                  <span>Author-signed bookplate for paperback</span>
+                  <span>Instant Digital PDF access</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-forest shrink-0" />
-                  <span>DRM-free Kindle, ePub &amp; PDF</span>
+                  <span>Paperback exclusively via Amazon KDP</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Hero Mockup / Video Slideshow */}
-          <div className="lg:col-span-5 flex flex-col items-center">
-            <div className="relative w-full max-w-md aspect-[4/5] flex items-center justify-center">
+          {/* Right Column: Hero Mockup / Video Slideshow (right-aligned to match Navbar CTA rail) */}
+          <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
+            <div className="w-full max-w-md flex flex-col items-center">
+              <div className="relative w-full aspect-[4/5] flex items-center justify-center">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeMockup.id}
@@ -124,35 +112,20 @@ export const Hero: React.FC<HeroProps> = ({
                   transition={{ duration: 0.35, ease: 'easeOut' }}
                   className="relative w-full h-full flex items-center justify-center"
                 >
-                  {activeMockup.isVideo ? (
-                    <div className="relative w-full h-full max-h-[96%] flex items-center justify-center rounded-xl overflow-hidden bg-black">
-                      <video
-                        src={activeMockup.url}
-                        poster={activeMockup.poster}
-                        playsInline
-                        autoPlay
-                        muted
-                        loop
-                        controls
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                  ) : (
-                    <img
-                      src={activeMockup.url}
-                      alt={activeMockup.title}
-                      referrerPolicy="no-referrer"
-                      className="max-h-[96%] w-auto object-contain select-none"
-                      loading="eager"
-                    />
-                  )}
+                  <img
+                    src={activeMockup.url}
+                    alt={activeMockup.title}
+                    referrerPolicy="no-referrer"
+                    className="max-h-[96%] w-auto object-contain select-none"
+                    loading="eager"
+                  />
                 </motion.div>
               </AnimatePresence>
             </div>
 
-            {/* Thumbnail Switcher Buttons */}
-            <div className="mt-4 flex flex-wrap items-center gap-2 w-full max-w-md justify-center">
-              {BOOK_ASSETS.mockups.map((m, idx) => (
+            {/* Thumbnail Switcher Buttons (3 clean views in a single row) */}
+            <div className="mt-4 grid grid-cols-3 gap-2 w-full max-w-md">
+              {HERO_MOCKUPS.map((m, idx) => (
                 <button
                   type="button"
                   key={m.id}
@@ -164,28 +137,22 @@ export const Hero: React.FC<HeroProps> = ({
                   }`}
                   title={m.title}
                 >
-                  {m.isVideo ? (
-                    <div className="w-10 h-12 bg-forest rounded-sm flex items-center justify-center text-white shrink-0">
-                      <Play className="w-4 h-4 fill-current text-ochre" />
-                    </div>
-                  ) : (
-                    <img
-                      src={m.url}
-                      alt={m.title}
-                      className="w-10 h-12 object-cover bg-sand rounded-sm shrink-0"
-                      referrerPolicy="no-referrer"
-                    />
-                  )}
-                  <div className="hidden sm:block pr-1.5">
+                  <img
+                    src={m.url}
+                    alt={m.title}
+                    className="w-9 h-11 object-cover bg-sand rounded-sm shrink-0"
+                    referrerPolicy="no-referrer"
+                  />
+                  <div className="min-w-0 pr-1">
                     <p
-                      className={`text-[11px] font-semibold leading-tight whitespace-nowrap ${
+                      className={`text-[11px] font-semibold leading-tight truncate ${
                         activeMockupIdx === idx ? 'text-terracotta' : 'text-charcoal'
                       }`}
                     >
                       {m.tag}
                     </p>
                     <p className="text-[10px] text-slate-warm whitespace-nowrap">
-                      {m.isVideo ? 'Play Video' : `View 0${idx + 1}`}
+                      View 0{idx + 1}
                     </p>
                   </div>
                 </button>
@@ -194,7 +161,7 @@ export const Hero: React.FC<HeroProps> = ({
 
             {/* Slide indicator dots */}
             <div className="mt-3 flex items-center gap-2">
-              {BOOK_ASSETS.mockups.map((_, dotIdx) => (
+              {HERO_MOCKUPS.map((_, dotIdx) => (
                 <button
                   type="button"
                   key={dotIdx}
@@ -217,7 +184,7 @@ export const Hero: React.FC<HeroProps> = ({
                 onClick={() => onOpenPreOrder('digital')}
                 className="text-charcoal hover:text-terracotta underline underline-offset-2 transition-colors font-medium cursor-pointer"
               >
-                eBook / Kindle ($14.99)
+                Digital PDF (Paystack)
               </button>
               <span aria-hidden="true" className="text-ochre">·</span>
               <button
@@ -225,8 +192,9 @@ export const Hero: React.FC<HeroProps> = ({
                 onClick={() => onOpenPreOrder('paperback')}
                 className="text-charcoal hover:text-terracotta underline underline-offset-2 transition-colors cursor-pointer"
               >
-                Paperback ($24.99)
+                Paperback (Amazon KDP)
               </button>
+            </div>
             </div>
           </div>
         </div>
