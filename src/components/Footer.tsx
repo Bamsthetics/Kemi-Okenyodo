@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp, Mail } from 'lucide-react';
+import { ArrowUp, Mail, Phone } from 'lucide-react';
 import { BookFormat } from '../types/book';
 
 interface FooterProps {
@@ -15,7 +15,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPreOrder, onOpenExcerpt })
 
   return (
     <footer className="bg-forest text-paper/85 py-12 md:py-16 border-t border-ochre/30">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start pb-12 border-b border-paper/15">
           {/* Brand Info (5 cols) */}
           <div className="md:col-span-5 space-y-3">
@@ -32,13 +32,20 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPreOrder, onOpenExcerpt })
               </em>
               .
             </p>
-            <div className="pt-2">
+            <div className="pt-2 flex flex-col items-start gap-2">
               <a
-                href="mailto:contact@kemiokenyodo.com"
+                href="mailto:info@partnersnigeria.org"
                 className="inline-flex items-center gap-2 text-sm font-sans font-medium text-ochre hover:text-paper transition-colors underline underline-offset-4 decoration-ochre/60 hover:decoration-paper"
               >
                 <Mail className="w-4 h-4 shrink-0" />
-                <span>contact@kemiokenyodo.com</span>
+                <span>info@partnersnigeria.org</span>
+              </a>
+              <a
+                href="tel:+2348091257245"
+                className="inline-flex items-center gap-2 text-sm font-sans font-medium text-paper/85 hover:text-ochre transition-colors tabular-nums"
+              >
+                <Phone className="w-4 h-4 text-ochre shrink-0" />
+                <span>+234 809 125 7245</span>
               </a>
             </div>
           </div>
@@ -88,18 +95,18 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPreOrder, onOpenExcerpt })
                 )}
                 <li>
                   <a
-                    href="mailto:press@builtwiththem.com"
+                    href="mailto:info@partnersnigeria.org"
                     className="hover:text-paper transition-colors"
                   >
-                    press@builtwiththem.com
+                    info@partnersnigeria.org
                   </a>
                 </li>
                 <li>
                   <a
-                    href="mailto:contact@kemiokenyodo.com"
-                    className="hover:text-paper transition-colors"
+                    href="tel:+2348091257245"
+                    className="hover:text-paper transition-colors tabular-nums"
                   >
-                    General Inquiries
+                    +234 809 125 7245
                   </a>
                 </li>
               </ul>

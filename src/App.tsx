@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { HomePage } from './pages/HomePage';
 import { BuiltWithThemPage } from './pages/BuiltWithThemPage';
 import { ResourcesPage } from './pages/ResourcesPage';
+import { ResourceReaderPage } from './pages/ResourceReaderPage';
 import { AdminPage } from './pages/AdminPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
 
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/builtwiththem" element={<BuiltWithThemPage />} />
         <Route path="/resources" element={<ResourcesPage />} />
+        <Route path="/resources/:slug" element={<ResourceReaderPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/design-system" element={<DesignSystemPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

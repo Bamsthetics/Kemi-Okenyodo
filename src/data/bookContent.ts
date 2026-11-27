@@ -234,7 +234,7 @@ export const FAQS: FaqItem[] = [
   {
     category: 'Orders',
     question: 'Can I place bulk orders for my organization or university class?',
-    answer: 'Absolutely. For bulk orders of 10 or more copies, we provide custom institutional discounts, bulk physical shipping, and options for tailored virtual workshop sessions with author Kemi Okenyodo. You can select the Duo option or email bulk@builtwiththem.com.'
+    answer: 'Absolutely. For bulk orders of 10 or more copies, we provide custom institutional discounts, bulk physical shipping, and options for tailored virtual workshop sessions with author Kemi Okenyodo. You can select the Duo option, email info@partnersnigeria.org, or call +234 809 125 7245.'
   }
 ];
 

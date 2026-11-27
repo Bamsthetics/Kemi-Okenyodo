@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
+  ExternalLink,
   GraduationCap,
   Library,
   Mail,
   Mic,
   Newspaper,
+  Phone,
   Scale,
   Shield,
   Users,
@@ -16,6 +18,11 @@ import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { Button } from '../components/ui/Button';
 import { BOOK_ASSETS } from '../data/bookContent';
+import {
+  FEATURED_BOOK_SPOTLIGHT,
+  MediaCategory,
+  PRESS_ARTICLES,
+} from '../data/pressData';
 
 const HERO_STATS = [
   { value: '20+', label: 'Years in Reform' },
@@ -38,30 +45,30 @@ const CAREER_HIGHLIGHTS = [
   {
     period: '2016 — Present',
     role: 'Founder & Executive Director',
-    organization: 'Partners West Africa Nigeria (PWAN — Rule of Law and Empowerment Initiative)',
+    organization: 'Partners West Africa – Nigeria (PWAN — Rule of Law and Empowerment Initiative)',
     description:
       'Leads pioneering citizen-centered governance, judicial accountability, election security threat assessments, and women’s security leadership initiatives across Nigeria and the West African sub-region.',
   },
   {
-    period: '2003 — 2015',
-    role: 'Former Executive Director (13-Year Tenure)',
+    period: 'Jan 2008 — Jul 2015',
+    role: 'Executive Director (Feb 2013 – Jul 2015) · Deputy Executive Director (Jan 2008 – Jan 2013)',
     organization: 'CLEEN Foundation',
     description:
-      'Steered institutional growth and national research programs promoting public safety, empirical crime victimization surveys, police accountability, and accessible criminal justice administration.',
+      'Steered institutional growth and national research programs across a 7+ year executive tenure promoting public safety, empirical crime victimization surveys, police accountability, and accessible criminal justice administration.',
   },
   {
-    period: 'Justice Sector Reform',
+    period: 'Aug 2015 — Mar 2020',
     role: 'Team Lead, Police Accountability',
-    organization: 'DFID-Funded Justice for All (J4A) Programme',
+    organization: 'Justice 4 All (J4A) Programme (DFID-Funded · Implemented by the British Council)',
     description:
       'Directed strategic police accountability reforms, bridging statutory oversight mechanisms, internal police professionalism, and community safety partnerships across priority states.',
   },
   {
-    period: 'Legislative Advocacy',
-    role: 'Key Advocate, Nigeria Police Act Reforms',
-    organization: 'Civil Society & Statutory Reform Coalitions',
+    period: 'Mar 2020 — Jul 2023',
+    role: 'Secretary General',
+    organization: 'Africa Center for Strategic Studies Alumni Nigeria Chapter',
     description:
-      'Championed multi-year legislative advocacy and technical drafting coalitions that culminated in the modernization of Nigeria’s statutory policing framework and strengthened human rights safeguards.',
+      'Coordinated strategic security governance dialogues, alumni policy engagement, and cross-sector leadership initiatives strengthening democratic accountability across Nigeria’s security landscape.',
   },
 ];
 
@@ -113,7 +120,7 @@ const ACADEMIC_CREDENTIALS = [
 const SOCIAL_LINKS = [
   {
     name: 'LinkedIn',
-    href: 'https://www.linkedin.com',
+    href: 'https://www.linkedin.com/in/kemiokenyodo/',
     icon: (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
@@ -122,7 +129,7 @@ const SOCIAL_LINKS = [
   },
   {
     name: 'Facebook',
-    href: 'https://www.facebook.com',
+    href: 'https://www.facebook.com/kemi.okenyodo',
     icon: (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z" />
@@ -131,7 +138,7 @@ const SOCIAL_LINKS = [
   },
   {
     name: 'Instagram',
-    href: 'https://www.instagram.com',
+    href: 'https://www.instagram.com/kemiokenyodo/',
     icon: (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
@@ -142,23 +149,6 @@ const SOCIAL_LINKS = [
   },
 ];
 
-type MediaCategory = 'All' | 'Press & Interviews' | 'Op-Eds & Briefings' | 'Keynotes & Panels';
-
-interface MediaItem {
-  id: string;
-  category: Exclude<MediaCategory, 'All'>;
-  outlet: string;
-  date: string;
-  title: string;
-  summary: string;
-  actionLabel: string;
-  to: string;
-  image: string;
-  imageAlt: string;
-  imageFit?: 'cover' | 'contain';
-  featured?: boolean;
-}
-
 const MEDIA_CATEGORIES: MediaCategory[] = [
   'All',
   'Press & Interviews',
@@ -166,95 +156,25 @@ const MEDIA_CATEGORIES: MediaCategory[] = [
   'Keynotes & Panels',
 ];
 
-const MEDIA_ITEMS: MediaItem[] = [
-  {
-    id: 'media-book-launch',
-    category: 'Press & Interviews',
-    outlet: 'Author Spotlight · Book Launch Feature',
-    date: '2026',
-    title: 'Why Participatory Governance Cannot Wait: Inside Kemi Okenyodo’s “Built With Them”',
-    summary:
-      'In a wide-ranging conversation ahead of the release of her new book, Kemi Okenyodo reflects on 20+ years working alongside communities, police leadership, and women reformers to turn top-down decrees into co-owned public safety.',
-    actionLabel: 'Explore the Book',
-    to: '/builtwiththem',
-    image: 'https://assets.kemiokenyodo.com/images/woman%20reading%20built%20with%20them%20full%20width.jpg',
-    imageAlt: 'Reader holding and reading Built With Them by Kemi Okenyodo',
-    featured: true,
-  },
-  {
-    id: 'media-police-act',
-    category: 'Press & Interviews',
-    outlet: 'National Television & Civic Broadcast',
-    date: '2025',
-    title: 'Sustaining Nigeria’s Police Act Reforms Beyond Legislation',
-    summary:
-      'Discussing civilian oversight commissions, accountability benchmarks, and practical steps required to translate statutory policing reforms into everyday trust at community precincts.',
-    actionLabel: 'Read Related Research',
-    to: '/resources',
-    image: '/images/media-police-reform.jpg',
-    imageAlt: 'Civic governance broadcast roundtable discussion in Abuja studio',
-  },
-  {
-    id: 'media-election-security',
-    category: 'Op-Eds & Briefings',
-    outlet: 'PWAN Policy Briefing',
-    date: '2024',
-    title: 'Addressing Gender-Based Security Threats in West African Elections',
-    summary:
-      'Key findings from PWAN’s multi-state election security threat assessments, highlighting early-warning partnerships and protective frameworks for women voters, candidates, and observers.',
-    actionLabel: 'View Security Assessments',
-    to: '/resources',
-    image: '/images/media-election-briefing.jpg',
-    imageAlt: 'Policy briefing conference room with bound security assessment dossiers',
-  },
-  {
-    id: 'media-africa-security',
-    category: 'Op-Eds & Briefings',
-    outlet: 'Africa Center for Strategic Studies',
-    date: '2024',
-    title: 'Governance, Accountability, and Citizen-Centered Security Provisioning',
-    summary:
-      'Analyzing the evolving relationship between formal law enforcement, non-state security actors, and democratic oversight institutions across Nigeria and the West African sub-region.',
-    actionLabel: 'Open Policy Brief',
-    to: '/resources',
-    image: '/images/media-security-governance.jpg',
-    imageAlt: 'Modern civic courthouse and governance institution in Abuja at golden hour',
-  },
-  {
-    id: 'media-women-leadership',
-    category: 'Keynotes & Panels',
-    outlet: 'Abuja Forum on Democratic Institutions',
-    date: '2024',
-    title: 'Women at the Architecture Table: Shifting Security Policy Toward Resilience',
-    summary:
-      'Keynote address examining why elevating women’s leadership within justice, policing, and civic oversight institutions measurably strengthens community resilience and institutional legitimacy.',
-    actionLabel: 'Explore Focus Areas',
-    to: '/resources',
-    image: '/images/media-women-keynote.jpg',
-    imageAlt: 'West African women leaders seated in a sunlit governance forum auditorium',
-  },
-];
-
 export const HomePage: React.FC = () => {
   const [activeMediaCategory, setActiveMediaCategory] = useState<MediaCategory>('All');
 
-  const filteredMedia =
+  const showFeaturedSpotlight =
+    activeMediaCategory === 'All' || activeMediaCategory === 'Press & Interviews';
+
+  const filteredArticles =
     activeMediaCategory === 'All'
-      ? MEDIA_ITEMS
-      : MEDIA_ITEMS.filter((item) => item.category === activeMediaCategory);
+      ? PRESS_ARTICLES
+      : PRESS_ARTICLES.filter((item) => item.category === activeMediaCategory);
 
   return (
     <div className="min-h-screen bg-paper text-charcoal flex flex-col font-sans">
       <Navbar />
 
       <main className="flex-1">
-        {/* Warm Sand Editorial Hero (matching Executive Biography background) */}
-        <section className="relative bg-sand/45 text-charcoal overflow-hidden border-b border-ochre/25">
-          {/* Subtle editorial radial warmth */}
-          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_75%_65%_at_80%_30%,rgba(26,58,42,0.06),transparent_70%)]" />
-          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_55%_60%_at_12%_88%,rgba(197,139,100,0.1),transparent_65%)]" />
-
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 lg:pt-16 pb-0">
+        {/* Warm Sand Editorial Hero (solid #F9F6EF matching Navbar default state & portrait bottom blend) */}
+        <section className="relative bg-[#F9F6EF] text-charcoal overflow-hidden border-b border-ochre/25">
+          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 lg:pt-16 pb-0">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center lg:items-end">
               {/* Left Block: Vertical Social Rail + Editorial Hero Content (stays side-by-side on all screens) */}
               <div className="lg:col-span-7 flex items-start gap-3.5 sm:gap-6 lg:gap-8 pb-4 lg:pb-16">
@@ -329,13 +249,20 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Column: Background-Free Editorial Portrait Cutout (5 cols) */}
+              {/* Right Column: Background-Free Editorial Portrait Cutout with solid hero-color bottom blend */}
               <div className="lg:col-span-5 flex justify-center lg:justify-end self-end">
-                <img
-                  src="/images/kemi-okenyodo-hero.png"
-                  alt="Oluwakemi ('Kemi) Okenyodo"
-                  className="hero-portrait-fade w-full max-w-[300px] sm:max-w-[370px] lg:max-w-[430px] h-auto object-contain object-bottom block select-none"
-                />
+                <div className="relative w-full max-w-[300px] sm:max-w-[370px] lg:max-w-[430px]">
+                  <img
+                    src="/images/kemi-okenyodo-hero.png"
+                    alt="Oluwakemi ('Kemi) Okenyodo"
+                    className="w-full h-auto object-contain object-bottom block select-none"
+                  />
+                  {/* Crisp, exact-color hero background blend at the bottom edge */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 -bottom-px h-[22%] bg-[linear-gradient(to_top,#F9F6EF_0%,#F9F6EF_16%,rgba(249,246,239,0)_100%)]"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -345,12 +272,6 @@ export const HomePage: React.FC = () => {
             aria-label="Organizations and institutions Kemi Okenyodo has worked with publicly"
             className="relative z-10 border-t border-ochre/25 bg-sand/75 py-5"
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-3 flex items-center justify-between">
-              <span className="text-[11px] font-sans font-semibold text-slate-warm">
-                Institutions, Programs &amp; Coalitions
-              </span>
-            </div>
-
             <div className="marquee-wrapper relative overflow-hidden">
               {/* Soft edge fades matching Soft Sand */}
               <div className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 z-10 bg-gradient-to-r from-[#F6F2E9] to-transparent" />
@@ -449,7 +370,7 @@ export const HomePage: React.FC = () => {
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
               <div className="lg:col-span-5 space-y-3">
-                <p className="text-xs font-sans font-semibold text-terracotta">
+                <p className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
                   Executive Biography
                 </p>
                 <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-forest leading-tight text-balance">
@@ -475,10 +396,10 @@ export const HomePage: React.FC = () => {
                   <strong className="font-semibold text-forest">Partners West Africa Nigeria (PWAN)</strong>—the Rule of Law and Empowerment Initiative—she directs multi-state programs strengthening judicial integrity, electoral security monitoring, citizen oversight of security agencies, and women’s leadership across Nigeria and West Africa.
                 </p>
                 <p>
-                  Prior to founding PWAN, Kemi built a distinguished 13-year tenure at the{' '}
-                  <strong className="font-semibold text-charcoal">CLEEN Foundation (2003–2015)</strong>, where she rose to serve as Executive Director, and led police accountability reforms as Team Lead on the DFID-funded{' '}
-                  <strong className="font-semibold text-charcoal">Justice for All</strong> program. Her sustained advocacy was instrumental in shaping Nigeria’s landmark{' '}
-                  <strong className="font-semibold text-charcoal">Police Act reforms</strong>.
+                  Prior to founding PWAN in March 2016, Kemi served in senior executive leadership at the{' '}
+                  <strong className="font-semibold text-charcoal">CLEEN Foundation (Jan 2008 – Jul 2015)</strong>—as Deputy Executive Director (2008–2013) and Executive Director (2013–2015)—and served as Team Lead for Police Accountability on the DFID-funded{' '}
+                  <strong className="font-semibold text-charcoal">Justice 4 All (J4A) Programme (Aug 2015 – Mar 2020)</strong>, implemented by the British Council. She also served as Secretary General of the{' '}
+                  <strong className="font-semibold text-charcoal">Africa Center for Strategic Studies Alumni Nigeria Chapter (Mar 2020 – Jul 2023)</strong>, while championing Nigeria’s landmark Police Act reforms.
                 </p>
               </div>
             </div>
@@ -486,7 +407,7 @@ export const HomePage: React.FC = () => {
             {/* Career Highlights & Leadership Timeline */}
             <div className="space-y-6 pt-10 border-t border-ochre/30">
               <div className="space-y-1.5">
-                <p className="text-xs font-sans font-semibold text-ochre">
+                <p className="text-xs font-sans font-semibold text-ochre uppercase tracking-[0.12em]">
                   Leadership Record
                 </p>
                 <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-forest">
@@ -563,33 +484,33 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* Built With Them — Deep Forest Green Editorial Book Banner (before Core Focus Areas) */}
-        <section className="relative py-16 sm:py-24 bg-forest text-paper overflow-hidden border-b border-ochre/30">
+        {/* Built With Them — Deep Forest Green Editorial Book Banner */}
+        <section className="relative py-[44px] sm:py-[60px] lg:py-[76px] bg-forest text-paper overflow-hidden border-b border-ochre/30">
           {/* Subtle warm editorial illumination */}
           <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_65%_70%_at_82%_50%,rgba(197,139,100,0.16),transparent_68%)]" />
           <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_50%_60%_at_12%_18%,rgba(44,94,67,0.5),transparent_70%)]" />
 
-          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               {/* Left Column: Editorial Book Spotlight (7 cols) */}
-              <div className="lg:col-span-7 space-y-6">
+              <div className="lg:col-span-7 space-y-5 sm:space-y-6">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-sans font-semibold text-ochre uppercase tracking-[0.14em]">
                   <span>New Release</span>
                   <span aria-hidden="true">·</span>
                   <span>Available to Order</span>
                 </div>
 
-                <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-paper leading-[1.1] tracking-tight text-balance">
-                  Built with them: A life in public safety, justice, and the leadership of women
+                <h2 className="font-serif text-3xl sm:text-4xl lg:text-[2.95rem] font-semibold text-paper leading-[1.08] tracking-tight text-balance">
+                  Built With Them: A Life in Public Safety, Justice and the Leadership of Women
                 </h2>
 
-                <p className="font-sans text-sm sm:text-base text-paper/80 leading-relaxed max-w-xl">
-                  Drawing on over two decades on the frontlines of policing accountability, rule of law, and civic coalitions, Kemi Okenyodo offers a candid narrative and practical playbook for building enduring reform alongside the communities most affected.
+                <p className="font-sans text-sm sm:text-base text-paper/85 leading-relaxed max-w-xl">
+                  In this groundbreaking work, ‘Kemi Okenyodo draws on over two decades in public safety, policing accountability, and governance across Nigeria and West Africa to show how lasting institutional change is only possible when built from the ground up.
                 </p>
 
                 <blockquote className="py-4 border-y border-ochre/35 max-w-xl">
                   <p className="font-serif italic text-lg sm:text-xl text-paper/95 leading-snug">
-                    “When we build <span className="text-ochre font-semibold not-italic">for</span> people, we generate resistance. When we build <span className="text-ochre font-semibold not-italic">with</span> them, policy becomes enduring reality.”
+                    “Security cannot be sustainably delivered to people. It has to be built with them.”
                   </p>
                 </blockquote>
 
@@ -607,23 +528,25 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Column: Clean Book Cover Mockup Showcase (5 cols) */}
-              <div className="lg:col-span-5 flex flex-col items-center">
-                <Link
-                  to="/builtwiththem"
-                  aria-label="Explore Built With Them book page"
-                  className="group relative w-full max-w-sm flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ochre rounded-xl"
-                >
-                  <img
-                    src={BOOK_ASSETS.mockups[0].url}
-                    alt="Built with them by Kemi Okenyodo — Isometric Book Edition"
-                    referrerPolicy="no-referrer"
-                    className="w-full max-w-[330px] sm:max-w-[370px] h-auto object-contain rounded-lg select-none drop-shadow-[0_28px_40px_rgba(0,0,0,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5 group-hover:scale-[1.02]"
-                  />
-                </Link>
-                <p className="mt-4 text-xs font-sans text-paper/65 text-center">
-                  First Edition · Available in DRM-Free Digital &amp; Trade Paperback
-                </p>
+              {/* Right Column: Clean Book Cover Mockup Showcase (5 cols — right-aligned to match Navbar CTA rail) */}
+              <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
+                <div className="w-full max-w-[340px] sm:max-w-[400px] lg:max-w-[430px] flex flex-col items-center">
+                  <Link
+                    to="/builtwiththem"
+                    aria-label="Explore Built With Them book page"
+                    className="group relative w-full flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ochre rounded-xl"
+                  >
+                    <img
+                      src={BOOK_ASSETS.mockups[0].url}
+                      alt="Built With Them by Kemi Okenyodo — Isometric Book Edition"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-auto object-contain rounded-lg select-none drop-shadow-[0_28px_40px_rgba(0,0,0,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5 group-hover:scale-[1.02]"
+                    />
+                  </Link>
+                  <p className="mt-4 text-xs font-sans text-paper/65 text-center">
+                    First Edition · Available in DRM-Free Digital &amp; Trade Paperback
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -675,7 +598,7 @@ export const HomePage: React.FC = () => {
 
         {/* News & Media Section */}
         <section id="news-media" className="py-16 sm:py-24 bg-sand/45 border-b border-ochre/25">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             {/* Header + Single-Line Category Filter Controls */}
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div className="max-w-lg space-y-2">
@@ -683,7 +606,7 @@ export const HomePage: React.FC = () => {
                   News &amp; Media
                 </p>
                 <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-forest leading-tight">
-                  Press, Commentary &amp; Public Appearances
+                  Selected Press &amp; Appearances
                 </h2>
                 <p className="font-sans text-sm sm:text-base text-slate-warm leading-relaxed">
                   Selected interviews, policy commentary, broadcast discussions, and keynote appearances across Nigeria and the international governance community.
@@ -719,114 +642,192 @@ export const HomePage: React.FC = () => {
             </div>
 
             {/* Editorial News & Media Grid with Imagery */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {filteredMedia.map((item) => {
-                const isLead = item.featured && activeMediaCategory === 'All';
-                const isContain = item.imageFit === 'contain';
-                return (
-                  <article
-                    key={item.id}
-                    className={`group bg-paper border border-ochre/35 rounded-lg overflow-hidden transition-[border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ochre/80 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-12px_rgba(26,58,42,0.14)] ${
-                      isLead
-                        ? 'md:col-span-2 border-ochre/50 grid grid-cols-1 md:grid-cols-12'
-                        : 'flex flex-col'
-                    }`}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
+              {/* Wide Featured Card (Top — Book Spotlight) */}
+              {showFeaturedSpotlight && (
+                <article className="group md:col-span-2 bg-paper border border-ochre/50 rounded-lg overflow-hidden grid grid-cols-1 md:grid-cols-12 transition-[border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ochre/85 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-12px_rgba(26,58,42,0.14)]">
+                  <Link
+                    to={FEATURED_BOOK_SPOTLIGHT.to}
+                    aria-label={FEATURED_BOOK_SPOTLIGHT.title}
+                    className="block relative overflow-hidden bg-sand/70 md:col-span-5 aspect-[16/10] md:aspect-auto md:min-h-[260px] border-b md:border-b-0 md:border-r border-ochre/20"
                   >
-                    {/* Editorial Image Frame */}
-                    <Link
-                      to={item.to}
-                      aria-label={item.title}
-                      className={`block relative overflow-hidden bg-sand/70 ${
-                        isLead
-                          ? 'md:col-span-5 aspect-[16/10] md:aspect-auto md:min-h-[260px] border-b md:border-b-0 md:border-r border-ochre/20'
-                          : 'aspect-[16/9] w-full border-b border-ochre/20'
-                      } ${isContain ? 'p-6 flex items-center justify-center' : ''}`}
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.imageAlt}
-                        referrerPolicy="no-referrer"
-                        loading="lazy"
-                        className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03] ${
-                          isContain
-                            ? 'max-h-[220px] w-auto object-contain drop-shadow-[0_14px_24px_rgba(26,58,42,0.18)]'
-                            : 'w-full h-full object-cover'
-                        }`}
-                      />
-                    </Link>
+                    <img
+                      src={FEATURED_BOOK_SPOTLIGHT.image}
+                      alt={FEATURED_BOOK_SPOTLIGHT.imageAlt}
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                    />
+                  </Link>
 
-                    {/* Editorial Body */}
-                    <div
-                      className={`p-6 sm:p-7 flex flex-col justify-between gap-5 ${
-                        isLead ? 'md:col-span-7' : 'flex-1'
-                      }`}
-                    >
-                      <div className="space-y-3">
-                        {/* Unboxed Metadata with Middots */}
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-terracotta">
-                            {item.category === 'Keynotes & Panels' ? (
-                              <Mic className="w-3.5 h-3.5 text-ochre shrink-0" />
-                            ) : (
-                              <Newspaper className="w-3.5 h-3.5 text-ochre shrink-0" />
-                            )}
-                            <span>{item.category}</span>
-                          </span>
-                          <span aria-hidden="true" className="text-ochre">·</span>
-                          <span className="font-medium text-forest">{item.outlet}</span>
-                          <span aria-hidden="true" className="text-ochre">·</span>
-                          <span className="font-sans text-xs uppercase tracking-[0.06em] text-slate-warm tabular-nums">
-                            {item.date}
-                          </span>
-                        </div>
+                  <div className="md:col-span-7 p-6 sm:p-7 flex flex-col justify-between gap-5">
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-terracotta">
+                          <BookOpen className="w-3.5 h-3.5 text-ochre shrink-0" />
+                          <span>{FEATURED_BOOK_SPOTLIGHT.tag}</span>
+                        </span>
+                      </div>
 
-                        <h3
-                          className={`font-serif font-semibold text-charcoal leading-snug text-balance ${
-                            isLead ? 'text-2xl sm:text-3xl text-forest' : 'text-xl sm:text-2xl'
-                          }`}
+                      <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-forest leading-snug text-balance">
+                        <Link
+                          to={FEATURED_BOOK_SPOTLIGHT.to}
+                          className="group-hover:text-terracotta transition-colors"
+                        >
+                          {FEATURED_BOOK_SPOTLIGHT.title}
+                        </Link>
+                      </h3>
+
+                      <p className="font-sans text-sm text-slate-warm leading-relaxed">
+                        {FEATURED_BOOK_SPOTLIGHT.summary}
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-ochre/20 flex items-center justify-between gap-4">
+                      <Link
+                        to={FEATURED_BOOK_SPOTLIGHT.to}
+                        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-sans font-semibold text-forest group-hover:text-terracotta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-xs"
+                      >
+                        <span>{FEATURED_BOOK_SPOTLIGHT.actionLabel}</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              )}
+
+              {/* 4 Press, Programme, Policy Forum & Research Cards */}
+              {filteredArticles.map((item) => (
+                <article
+                  key={item.id}
+                  className="group bg-paper border border-ochre/35 rounded-lg overflow-hidden flex flex-col transition-[border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ochre/85 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-12px_rgba(26,58,42,0.14)]"
+                >
+                  {/* Editorial Image Frame */}
+                  <Link
+                    to={`/resources/${item.slug}`}
+                    aria-label={item.title}
+                    className="block relative overflow-hidden bg-sand/70 aspect-[16/9] w-full border-b border-ochre/20"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.imageAlt}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                    />
+                  </Link>
+
+                  {/* Editorial Body */}
+                  <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-5">
+                    <div className="space-y-3">
+                      {/* Unboxed Metadata with Middots */}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-terracotta">
+                          {item.category === 'Keynotes & Panels' ? (
+                            <Mic className="w-3.5 h-3.5 text-ochre shrink-0" />
+                          ) : (
+                            <Newspaper className="w-3.5 h-3.5 text-ochre shrink-0" />
+                          )}
+                          <span>{item.tag}</span>
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans">
+                        <span className="font-semibold text-forest">{item.outlet}</span>
+                        <span aria-hidden="true" className="text-ochre">·</span>
+                        <span className="uppercase tracking-[0.06em] text-slate-warm tabular-nums">
+                          {item.date}
+                        </span>
+                      </div>
+
+                      <h3 className="font-serif text-xl sm:text-2xl font-semibold text-charcoal leading-snug text-balance">
+                        <Link
+                          to={`/resources/${item.slug}`}
+                          className="group-hover:text-terracotta transition-colors"
                         >
                           {item.title}
-                        </h3>
-
-                        <p className="font-sans text-sm text-slate-warm leading-relaxed">
-                          {item.summary}
-                        </p>
-                      </div>
-
-                      <div className="pt-4 border-t border-ochre/20 flex items-center justify-between gap-4">
-                        <Link
-                          to={item.to}
-                          className="group/link inline-flex items-center gap-1.5 text-xs sm:text-sm font-sans font-semibold text-forest hover:text-terracotta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-xs"
-                        >
-                          <span>{item.actionLabel}</span>
-                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/link:translate-x-1" />
                         </Link>
-                      </div>
+                      </h3>
+
+                      <p className="font-sans text-sm text-slate-warm leading-relaxed line-clamp-2">
+                        {item.summary}
+                      </p>
                     </div>
-                  </article>
-                );
-              })}
+
+                    <div className="pt-4 border-t border-ochre/20 flex flex-wrap items-center justify-between gap-3">
+                      <Link
+                        to={`/resources/${item.slug}`}
+                        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-sans font-semibold text-forest group-hover:text-terracotta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-xs"
+                      >
+                        <span>Read Resource</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                      </Link>
+
+                      {item.externalUrl && (
+                        <a
+                          href={item.externalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-sans font-medium text-slate-warm group-hover:text-terracotta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-xs"
+                        >
+                          <span>{item.externalLabel || 'Original Source'}</span>
+                          <ExternalLink className="w-3.5 h-3.5 text-ochre group-hover:text-terracotta transition-colors shrink-0" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
 
-            {/* Media Inquiries Footer Bar */}
-            <div className="pt-8 border-t border-ochre/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-              <div className="space-y-1">
-                <h3 className="font-serif text-2xl font-semibold text-charcoal">
+            {/* View All Resources CTA */}
+            <div className="pt-4 flex justify-center">
+              <Button
+                tone="forest"
+                variant="primary"
+                size="md"
+                to="/resources"
+                leftIcon={<Library className="w-4 h-4" />}
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+              >
+                View All Resources
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* Dedicated Media Inquiries Section (pushed down with clear visual separation) */}
+        <section className="py-16 sm:py-24 bg-paper border-b border-ochre/25">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="bg-sand/55 border border-ochre/35 rounded-lg p-7 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-xl">
+                <p className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
+                  Press &amp; Speaking Desk
+                </p>
+                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-forest leading-tight">
                   Media Inquiries
-                </h3>
-                <p className="text-sm text-slate-warm">
+                </h2>
+                <p className="font-sans text-sm sm:text-base text-slate-warm leading-relaxed">
                   For interview requests, panels, or institutional commentary, reach the press desk directly.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <Button
                   tone="forest"
-                  variant="outline"
-                  size="sm"
-                  href="mailto:press@builtwiththem.com"
-                  leftIcon={<Mail className="w-3.5 h-3.5" />}
+                  variant="primary"
+                  size="md"
+                  href="mailto:info@partnersnigeria.org"
+                  leftIcon={<Mail className="w-4 h-4" />}
                 >
                   Press Inquiries
+                </Button>
+                <Button
+                  tone="forest"
+                  variant="outline"
+                  size="md"
+                  href="tel:+2348091257245"
+                  leftIcon={<Phone className="w-4 h-4" />}
+                >
+                  +234 809 125 7245
                 </Button>
               </div>
             </div>

@@ -49,7 +49,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
           : `${defaultHeroBg} border-transparent`
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-8">
         {/* Zone 1: Brand Wordmark */}
         <Link
           to="/"
@@ -93,7 +93,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
               onClick={handleBookModalCta}
               className="hidden sm:inline-flex"
             >
-              Order Book
+              Order The New Book
             </Button>
           ) : (
             <Button
@@ -105,7 +105,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
               onClick={() => setMobileMenuOpen(false)}
               className="hidden sm:inline-flex"
             >
-              The New Book
+              Order The New Book
             </Button>
           )}
 
@@ -158,7 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
                 onClick={handleBookModalCta}
                 className="w-full"
               >
-                Order Book
+                Order The New Book
               </Button>
             ) : (
               <Button
@@ -170,7 +170,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full"
               >
-                The New Book
+                Order The New Book
               </Button>
             )}
           </div>

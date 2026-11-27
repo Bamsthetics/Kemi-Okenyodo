@@ -154,24 +154,3 @@ samp {
     animation: none;
   }
 }
-
-/* Smooth editorial bottom dissolve so the hero portrait emerges organically from the canvas */
-.hero-portrait-fade {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000000 0%,
-    #000000 66%,
-    rgba(0, 0, 0, 0.82) 78%,
-    rgba(0, 0, 0, 0.36) 90%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    #000000 0%,
-    #000000 66%,
-    rgba(0, 0, 0, 0.82) 78%,
-    rgba(0, 0, 0, 0.36) 90%,
-    rgba(0, 0, 0, 0) 100%
-  );
-}
-
