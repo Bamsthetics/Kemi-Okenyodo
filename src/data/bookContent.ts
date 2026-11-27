@@ -9,36 +9,52 @@ export const BOOK_ASSETS = {
   preOrderBadge: 'Order Open Now',
   mockups: [
     {
-      id: 'mockup-1',
-      title: 'Hardcover & Paperback Display',
-      description: 'Full perspective showing the striking embossed cover and clean spine typography.',
-      url: 'https://res.cloudinary.com/driutxwdh/image/upload/v1794058437/1_jpmhef.png',
-      tag: 'Primary Edition',
+      id: 'mockup-isometric',
+      title: 'Isometric Edition Display',
+      description: 'Dimensional isometric view showcasing the embossed cover design and clean spine typography.',
+      url: 'https://assets.kemiokenyodo.com/images/isometric%20mockup.png',
+      tag: 'Isometric View',
       isVideo: false
     },
     {
-      id: 'mockup-2',
-      title: 'Interior Spread & Dimensional View',
-      description: 'Elegant dual angle highlight illustrating chapter layouts, diagrams, and tactile quality.',
-      url: 'https://res.cloudinary.com/driutxwdh/image/upload/v1794058438/2_ctkca0.png',
-      tag: 'Interior Layout',
+      id: 'mockup-flat',
+      title: 'Flat Layout Edition Spread',
+      description: 'Top-down flat layout highlighting the refined print architecture and cover finish.',
+      url: 'https://assets.kemiokenyodo.com/images/flat%20layout%20mockup.png',
+      tag: 'Flat Layout',
+      isVideo: false
+    },
+    {
+      id: 'mockup-reader',
+      title: 'In-Hand Reader Edition',
+      description: 'Designed for comfortable annotation, study, and practical reference in the field.',
+      url: 'https://assets.kemiokenyodo.com/images/woman%20reading%20mockup.png',
+      tag: 'In Hand',
+      isVideo: false
+    },
+    {
+      id: 'mockup-editorial',
+      title: 'Editorial Reading Scene',
+      description: 'Full-width editorial presentation of Built With Them in everyday reading and leadership practice.',
+      url: 'https://assets.kemiokenyodo.com/images/woman%20reading%20built%20with%20them%20full%20width.jpg',
+      tag: 'Editorial View',
       isVideo: false
     },
     {
       id: 'mockup-video',
       title: 'Cinematic Book Video',
       description: 'Official video introduction highlighting the journey and core message.',
-      url: 'https://res.cloudinary.com/driutxwdh/video/upload/v1794058437/Kemi_Okenyodo_Built_With_Them_1080_x_1350_px_wmbumk.mp4',
-      poster: 'https://res.cloudinary.com/driutxwdh/image/upload/v1794058437/1_jpmhef.png',
+      url: 'https://assets.kemiokenyodo.com/video/Kemi%20Okenyodo%20Built%20With%20THem%20(1080%20x%201350%20px).mp4',
+      poster: 'https://assets.kemiokenyodo.com/images/isometric%20mockup.png',
       tag: 'Book Video',
       isVideo: true
     }
   ],
   videoTrailer: {
-    url: 'https://res.cloudinary.com/driutxwdh/video/upload/v1794058437/Kemi_Okenyodo_Built_With_Them_1080_x_1350_px_wmbumk.mp4',
+    url: 'https://assets.kemiokenyodo.com/video/Kemi%20Okenyodo%20Built%20With%20THem%20(1080%20x%201350%20px).mp4',
     title: 'Built With Them — Official Book Cinematic Trailer',
     duration: '0:45',
-    poster: 'https://res.cloudinary.com/driutxwdh/image/upload/v1794058437/1_jpmhef.png'
+    poster: 'https://assets.kemiokenyodo.com/images/woman%20reading%20built%20with%20them%20full%20width.jpg'
   }
 };
 

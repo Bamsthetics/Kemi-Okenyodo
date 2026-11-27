@@ -98,20 +98,20 @@ export const MockupGallery: React.FC<MockupGalleryProps> = ({ onOpenPreOrder }) 
             </div>
 
             {/* Angle Selectors */}
-            <div className="grid grid-cols-3 gap-3 w-full mt-4">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 w-full mt-4">
               {BOOK_ASSETS.mockups.map((m, idx) => (
                 <button
                   type="button"
                   key={m.id}
                   onClick={() => setSelectedIdx(idx)}
-                  className={`p-3 rounded-lg border text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 flex items-center gap-3 cursor-pointer ${
+                  className={`p-2.5 rounded-lg border text-center transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 flex flex-col items-center gap-2 cursor-pointer ${
                     selectedIdx === idx
                       ? 'border-terracotta bg-paper ring-1 ring-terracotta/30'
                       : 'border-ochre/30 bg-paper/70 hover:bg-paper hover:border-ochre'
                   }`}
                 >
                   {m.isVideo ? (
-                    <div className="w-12 h-12 bg-forest rounded-md flex items-center justify-center text-ochre shrink-0">
+                    <div className="w-full aspect-[4/3] bg-forest rounded-md flex items-center justify-center text-ochre shrink-0">
                       <BookOpen className="w-5 h-5" />
                     </div>
                   ) : (
@@ -119,19 +119,19 @@ export const MockupGallery: React.FC<MockupGalleryProps> = ({ onOpenPreOrder }) 
                       src={m.url}
                       alt={m.title}
                       referrerPolicy="no-referrer"
-                      className="w-12 h-12 object-contain bg-sand rounded-md shrink-0"
+                      className="w-full aspect-[4/3] object-cover bg-sand rounded-md shrink-0"
                     />
                   )}
-                  <div className="min-w-0">
+                  <div className="min-w-0 w-full">
                     <p
-                      className={`text-xs font-semibold truncate ${
+                      className={`text-[11px] font-semibold truncate ${
                         selectedIdx === idx ? 'text-terracotta' : 'text-charcoal'
                       }`}
                     >
                       {m.tag}
                     </p>
-                    <p className="text-[11px] text-slate-warm truncate">
-                      {m.isVideo ? 'Trailer Video' : `Angle 0${idx + 1}`}
+                    <p className="text-[10px] text-slate-warm truncate">
+                      {m.isVideo ? 'Trailer' : `Angle 0${idx + 1}`}
                     </p>
                   </div>
                 </button>

@@ -3,13 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
   GraduationCap,
   Library,
   Mail,
   Mic,
   Newspaper,
-  Play,
   Scale,
   Shield,
   Users,
@@ -155,6 +153,9 @@ interface MediaItem {
   summary: string;
   actionLabel: string;
   to: string;
+  image: string;
+  imageAlt: string;
+  imageFit?: 'cover' | 'contain';
   featured?: boolean;
 }
 
@@ -176,6 +177,8 @@ const MEDIA_ITEMS: MediaItem[] = [
       'In a wide-ranging conversation ahead of the release of her new book, Kemi Okenyodo reflects on 20+ years working alongside communities, police leadership, and women reformers to turn top-down decrees into co-owned public safety.',
     actionLabel: 'Explore the Book',
     to: '/builtwiththem',
+    image: 'https://assets.kemiokenyodo.com/images/woman%20reading%20built%20with%20them%20full%20width.jpg',
+    imageAlt: 'Reader holding and reading Built With Them by Kemi Okenyodo',
     featured: true,
   },
   {
@@ -188,6 +191,8 @@ const MEDIA_ITEMS: MediaItem[] = [
       'Discussing civilian oversight commissions, accountability benchmarks, and practical steps required to translate statutory policing reforms into everyday trust at community precincts.',
     actionLabel: 'Read Related Research',
     to: '/resources',
+    image: '/images/media-police-reform.jpg',
+    imageAlt: 'Civic governance broadcast roundtable discussion in Abuja studio',
   },
   {
     id: 'media-election-security',
@@ -199,6 +204,8 @@ const MEDIA_ITEMS: MediaItem[] = [
       'Key findings from PWAN’s multi-state election security threat assessments, highlighting early-warning partnerships and protective frameworks for women voters, candidates, and observers.',
     actionLabel: 'View Security Assessments',
     to: '/resources',
+    image: '/images/media-election-briefing.jpg',
+    imageAlt: 'Policy briefing conference room with bound security assessment dossiers',
   },
   {
     id: 'media-africa-security',
@@ -210,6 +217,8 @@ const MEDIA_ITEMS: MediaItem[] = [
       'Analyzing the evolving relationship between formal law enforcement, non-state security actors, and democratic oversight institutions across Nigeria and the West African sub-region.',
     actionLabel: 'Open Policy Brief',
     to: '/resources',
+    image: '/images/media-security-governance.jpg',
+    imageAlt: 'Modern civic courthouse and governance institution in Abuja at golden hour',
   },
   {
     id: 'media-women-leadership',
@@ -221,6 +230,8 @@ const MEDIA_ITEMS: MediaItem[] = [
       'Keynote address examining why elevating women’s leadership within justice, policing, and civic oversight institutions measurably strengthens community resilience and institutional legitimacy.',
     actionLabel: 'Explore Focus Areas',
     to: '/resources',
+    image: '/images/media-women-keynote.jpg',
+    imageAlt: 'West African women leaders seated in a sunlit governance forum auditorium',
   },
 ];
 
@@ -582,23 +593,7 @@ export const HomePage: React.FC = () => {
                   </p>
                 </blockquote>
 
-                {/* Quiet Edition Highlights */}
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-sans text-paper/80">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-ochre shrink-0" />
-                    <span className="tabular-nums">Digital Edition · $14.99</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-ochre shrink-0" />
-                    <span className="tabular-nums">Signed Paperback · $24.99</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-ochre shrink-0" />
-                    <span className="tabular-nums">320 Pages · 6 Frameworks</span>
-                  </span>
-                </div>
-
-                {/* Actions */}
+                {/* Action */}
                 <div className="flex flex-wrap items-center gap-3.5 pt-2">
                   <Button
                     tone="terracotta"
@@ -609,13 +604,6 @@ export const HomePage: React.FC = () => {
                   >
                     Order the Book
                   </Button>
-                  <Link
-                    to="/builtwiththem#trailer"
-                    className="group inline-flex items-center gap-2 px-5 py-3 rounded-md border border-paper/30 bg-forest-hover/40 hover:bg-forest-hover hover:border-ochre text-sm font-sans font-semibold text-paper transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ochre"
-                  >
-                    <Play className="w-3.5 h-3.5 text-ochre fill-current" />
-                    <span>Watch Trailer &amp; Preview</span>
-                  </Link>
                 </div>
               </div>
 
@@ -628,9 +616,9 @@ export const HomePage: React.FC = () => {
                 >
                   <img
                     src={BOOK_ASSETS.mockups[0].url}
-                    alt="Built with them by Kemi Okenyodo — First Edition Book Cover"
+                    alt="Built with them by Kemi Okenyodo — Isometric Book Edition"
                     referrerPolicy="no-referrer"
-                    className="w-full max-w-[330px] sm:max-w-[370px] h-auto object-contain select-none drop-shadow-[0_28px_40px_rgba(0,0,0,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5 group-hover:scale-[1.02]"
+                    className="w-full max-w-[330px] sm:max-w-[370px] h-auto object-contain rounded-lg select-none drop-shadow-[0_28px_40px_rgba(0,0,0,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5 group-hover:scale-[1.02]"
                   />
                 </Link>
                 <p className="mt-4 text-xs font-sans text-paper/65 text-center">
@@ -687,10 +675,10 @@ export const HomePage: React.FC = () => {
 
         {/* News & Media Section */}
         <section id="news-media" className="py-16 sm:py-24 bg-sand/45 border-b border-ochre/25">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            {/* Header + Category Filter Controls */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-              <div className="max-w-xl space-y-2">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            {/* Header + Single-Line Category Filter Controls */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-lg space-y-2">
                 <p className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
                   News &amp; Media
                 </p>
@@ -702,11 +690,11 @@ export const HomePage: React.FC = () => {
                 </p>
               </div>
 
-              {/* Filter Bar */}
+              {/* Single-Line Filter Bar */}
               <div
                 role="tablist"
                 aria-label="Filter news and media by category"
-                className="inline-flex flex-wrap items-center gap-1 p-1 bg-paper border border-ochre/35 rounded-md self-start md:self-end"
+                className="inline-flex flex-nowrap items-center gap-1 p-1 bg-paper border border-ochre/35 rounded-md self-start lg:self-end shrink-0 overflow-x-auto max-w-full"
               >
                 {MEDIA_CATEGORIES.map((category) => {
                   const isActive = activeMediaCategory === category;
@@ -717,7 +705,7 @@ export const HomePage: React.FC = () => {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveMediaCategory(category)}
-                      className={`px-3 py-1.5 rounded-xs text-xs font-sans font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-xs text-xs font-sans font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         isActive
                           ? 'bg-forest text-paper'
                           : 'text-slate-warm hover:text-forest'
@@ -730,69 +718,104 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Editorial News & Media Grid */}
+            {/* Editorial News & Media Grid with Imagery */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {filteredMedia.map((item) => {
                 const isLead = item.featured && activeMediaCategory === 'All';
+                const isContain = item.imageFit === 'contain';
                 return (
                   <article
                     key={item.id}
-                    className={`bg-paper border border-ochre/35 rounded-lg p-6 sm:p-7 flex flex-col justify-between gap-5 transition-[border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ochre/80 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-12px_rgba(26,58,42,0.14)] ${
-                      isLead ? 'md:col-span-2 bg-paper border-ochre/50' : ''
+                    className={`group bg-paper border border-ochre/35 rounded-lg overflow-hidden transition-[border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ochre/80 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-12px_rgba(26,58,42,0.14)] ${
+                      isLead
+                        ? 'md:col-span-2 border-ochre/50 grid grid-cols-1 md:grid-cols-12'
+                        : 'flex flex-col'
                     }`}
                   >
-                    <div className="space-y-3">
-                      {/* Unboxed Metadata with Middots */}
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-terracotta">
-                          {item.category === 'Keynotes & Panels' ? (
-                            <Mic className="w-3.5 h-3.5 text-ochre shrink-0" />
-                          ) : (
-                            <Newspaper className="w-3.5 h-3.5 text-ochre shrink-0" />
-                          )}
-                          <span>{item.category}</span>
-                        </span>
-                        <span aria-hidden="true" className="text-ochre">·</span>
-                        <span className="font-medium text-forest">{item.outlet}</span>
-                        <span aria-hidden="true" className="text-ochre">·</span>
-                        <span className="font-sans text-xs uppercase tracking-[0.06em] text-slate-warm tabular-nums">{item.date}</span>
+                    {/* Editorial Image Frame */}
+                    <Link
+                      to={item.to}
+                      aria-label={item.title}
+                      className={`block relative overflow-hidden bg-sand/70 ${
+                        isLead
+                          ? 'md:col-span-5 aspect-[16/10] md:aspect-auto md:min-h-[260px] border-b md:border-b-0 md:border-r border-ochre/20'
+                          : 'aspect-[16/9] w-full border-b border-ochre/20'
+                      } ${isContain ? 'p-6 flex items-center justify-center' : ''}`}
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.imageAlt}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        className={`transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03] ${
+                          isContain
+                            ? 'max-h-[220px] w-auto object-contain drop-shadow-[0_14px_24px_rgba(26,58,42,0.18)]'
+                            : 'w-full h-full object-cover'
+                        }`}
+                      />
+                    </Link>
+
+                    {/* Editorial Body */}
+                    <div
+                      className={`p-6 sm:p-7 flex flex-col justify-between gap-5 ${
+                        isLead ? 'md:col-span-7' : 'flex-1'
+                      }`}
+                    >
+                      <div className="space-y-3">
+                        {/* Unboxed Metadata with Middots */}
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-terracotta">
+                            {item.category === 'Keynotes & Panels' ? (
+                              <Mic className="w-3.5 h-3.5 text-ochre shrink-0" />
+                            ) : (
+                              <Newspaper className="w-3.5 h-3.5 text-ochre shrink-0" />
+                            )}
+                            <span>{item.category}</span>
+                          </span>
+                          <span aria-hidden="true" className="text-ochre">·</span>
+                          <span className="font-medium text-forest">{item.outlet}</span>
+                          <span aria-hidden="true" className="text-ochre">·</span>
+                          <span className="font-sans text-xs uppercase tracking-[0.06em] text-slate-warm tabular-nums">
+                            {item.date}
+                          </span>
+                        </div>
+
+                        <h3
+                          className={`font-serif font-semibold text-charcoal leading-snug text-balance ${
+                            isLead ? 'text-2xl sm:text-3xl text-forest' : 'text-xl sm:text-2xl'
+                          }`}
+                        >
+                          {item.title}
+                        </h3>
+
+                        <p className="font-sans text-sm text-slate-warm leading-relaxed">
+                          {item.summary}
+                        </p>
                       </div>
 
-                      <h3
-                        className={`font-serif font-semibold text-charcoal leading-snug text-balance ${
-                          isLead ? 'text-2xl sm:text-3xl text-forest' : 'text-xl sm:text-2xl'
-                        }`}
-                      >
-                        {item.title}
-                      </h3>
-
-                      <p className="font-sans text-sm text-slate-warm leading-relaxed">
-                        {item.summary}
-                      </p>
-                    </div>
-
-                    <div className="pt-4 border-t border-ochre/20 flex items-center justify-between gap-4">
-                      <Link
-                        to={item.to}
-                        className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-sans font-semibold text-forest hover:text-terracotta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-xs"
-                      >
-                        <span>{item.actionLabel}</span>
-                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-                      </Link>
+                      <div className="pt-4 border-t border-ochre/20 flex items-center justify-between gap-4">
+                        <Link
+                          to={item.to}
+                          className="group/link inline-flex items-center gap-1.5 text-xs sm:text-sm font-sans font-semibold text-forest hover:text-terracotta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-xs"
+                        >
+                          <span>{item.actionLabel}</span>
+                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/link:translate-x-1" />
+                        </Link>
+                      </div>
                     </div>
                   </article>
                 );
               })}
             </div>
 
-            {/* Media, Press & Research Footer Bar */}
+            {/* Media Inquiries Footer Bar */}
             <div className="pt-8 border-t border-ochre/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
               <div className="space-y-1">
                 <h3 className="font-serif text-2xl font-semibold text-charcoal">
-                  Media Inquiries, Speaking &amp; Published Archive
+                  Media Inquiries
                 </h3>
                 <p className="text-sm text-slate-warm">
-                  For interview requests, panels, or institutional commentary, reach the press desk directly or browse all twelve publications.
+                  For interview requests, panels, or institutional commentary, reach the press desk directly.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -804,15 +827,6 @@ export const HomePage: React.FC = () => {
                   leftIcon={<Mail className="w-3.5 h-3.5" />}
                 >
                   Press Inquiries
-                </Button>
-                <Button
-                  tone="forest"
-                  variant="primary"
-                  size="sm"
-                  to="/resources"
-                  leftIcon={<Library className="w-3.5 h-3.5" />}
-                >
-                  View 12 Publications
                 </Button>
               </div>
             </div>

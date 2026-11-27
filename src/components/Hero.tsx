@@ -151,13 +151,13 @@ export const Hero: React.FC<HeroProps> = ({
             </div>
 
             {/* Thumbnail Switcher Buttons */}
-            <div className="mt-4 flex items-center gap-3 w-full max-w-md justify-center">
+            <div className="mt-4 flex flex-wrap items-center gap-2 w-full max-w-md justify-center">
               {BOOK_ASSETS.mockups.map((m, idx) => (
                 <button
                   type="button"
                   key={m.id}
                   onClick={() => setActiveMockupIdx(idx)}
-                  className={`group relative flex items-center gap-2 p-1.5 rounded-lg border text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 cursor-pointer ${
+                  className={`group relative flex items-center gap-1.5 p-1.5 rounded-lg border text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 cursor-pointer ${
                     activeMockupIdx === idx
                       ? 'border-terracotta bg-sand shadow-2xs ring-1 ring-terracotta'
                       : 'border-ochre/30 bg-paper hover:border-ochre'
@@ -172,19 +172,19 @@ export const Hero: React.FC<HeroProps> = ({
                     <img
                       src={m.url}
                       alt={m.title}
-                      className="w-10 h-12 object-contain bg-sand rounded-sm"
+                      className="w-10 h-12 object-cover bg-sand rounded-sm shrink-0"
                       referrerPolicy="no-referrer"
                     />
                   )}
-                  <div className="hidden sm:block pr-2">
+                  <div className="hidden sm:block pr-1.5">
                     <p
-                      className={`text-[11px] font-semibold leading-tight ${
+                      className={`text-[11px] font-semibold leading-tight whitespace-nowrap ${
                         activeMockupIdx === idx ? 'text-terracotta' : 'text-charcoal'
                       }`}
                     >
                       {m.tag}
                     </p>
-                    <p className="text-[10px] text-slate-warm truncate max-w-[85px]">
+                    <p className="text-[10px] text-slate-warm whitespace-nowrap">
                       {m.isVideo ? 'Play Video' : `View 0${idx + 1}`}
                     </p>
                   </div>
