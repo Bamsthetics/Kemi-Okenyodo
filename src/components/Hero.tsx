@@ -3,11 +3,13 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { BOOK_ASSETS } from '../data/bookContent';
 import { BookFormat } from '../types/book';
+import { BOOK_PRICING, BookPriceTier } from '../config/pricing';
 import { Button } from './ui/Button';
 
 interface HeroProps {
   onOpenPreOrder: (format?: BookFormat) => void;
   onOpenExcerpt?: () => void;
+  price?: BookPriceTier;
 }
 
 const HERO_MOCKUPS = BOOK_ASSETS.mockups.filter(
@@ -16,6 +18,7 @@ const HERO_MOCKUPS = BOOK_ASSETS.mockups.filter(
 
 export const Hero: React.FC<HeroProps> = ({
   onOpenPreOrder,
+  price = BOOK_PRICING.NGN,
 }) => {
   const [activeMockupIdx, setActiveMockupIdx] = useState(0);
 
@@ -68,7 +71,7 @@ export const Hero: React.FC<HeroProps> = ({
                   rightIcon={<ArrowRight className="w-4 h-4" />}
                   onClick={() => onOpenPreOrder('digital')}
                 >
-                  Order Digital — $14.99
+                  Order Digital — {price.digitalFormatted}
                 </Button>
 
                 <Button
@@ -77,7 +80,7 @@ export const Hero: React.FC<HeroProps> = ({
                   size="lg"
                   onClick={() => onOpenPreOrder('paperback')}
                 >
-                  Order Paperback — $24.99
+                  Order Paperback — {price.paperbackFormatted}
                 </Button>
               </div>
 

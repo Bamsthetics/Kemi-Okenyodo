@@ -12,8 +12,10 @@ import { PreOrderModal } from '../components/PreOrderModal';
 import { ExcerptModal } from '../components/ExcerptModal';
 import { MobileStickyBar } from '../components/MobileStickyBar';
 import { BookFormat, OrderConfirmation } from '../types/book';
+import { useGeoPricing } from '../hooks/useGeoPricing';
 
 export const BuiltWithThemPage: React.FC = () => {
+  const { currency, price } = useGeoPricing();
   const [isPreOrderOpen, setIsPreOrderOpen] = useState(false);
   const [preOrderFormat, setPreOrderFormat] = useState<BookFormat>('digital');
   const [isExcerptOpen, setIsExcerptOpen] = useState(false);
@@ -70,6 +72,7 @@ export const BuiltWithThemPage: React.FC = () => {
         <Hero
           onOpenPreOrder={handleOpenPreOrder}
           onOpenExcerpt={handleOpenExcerpt}
+          price={price}
         />
 
         {/* 2. Inside "Built With Them" (directly beneath Hero) */}
@@ -85,7 +88,11 @@ export const BuiltWithThemPage: React.FC = () => {
         />
 
         {/* 4. Order Editions & Pricing (Digital PDF vs Paperback) */}
-        <FormatComparisonSection onOpenPreOrder={handleOpenPreOrder} />
+        <FormatComparisonSection
+          onOpenPreOrder={handleOpenPreOrder}
+          currency={currency}
+          price={price}
+        />
 
         {/* 5. Author Spotlight: Kemi Okenyodo */}
         <AuthorSection onOpenPreOrder={handleOpenPreOrder} />
@@ -100,14 +107,16 @@ export const BuiltWithThemPage: React.FC = () => {
       <Footer
         onOpenPreOrder={handleOpenPreOrder}
         onOpenExcerpt={handleOpenExcerpt}
+        price={price}
       />
 
-      <MobileStickyBar onOpenPreOrder={handleOpenPreOrder} />
+      <MobileStickyBar onOpenPreOrder={handleOpenPreOrder} price={price} />
 
       <PreOrderModal
         isOpen={isPreOrderOpen}
         onClose={() => setIsPreOrderOpen(false)}
         initialFormat={preOrderFormat}
+        currency={currency}
         onOrderComplete={handleOrderComplete}
       />
 

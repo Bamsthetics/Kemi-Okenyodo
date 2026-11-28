@@ -2,13 +2,19 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp, Mail, Phone } from 'lucide-react';
 import { BookFormat } from '../types/book';
+import { BOOK_PRICING, BookPriceTier } from '../config/pricing';
 
 interface FooterProps {
   onOpenPreOrder?: (format?: BookFormat) => void;
   onOpenExcerpt?: () => void;
+  price?: BookPriceTier;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onOpenPreOrder, onOpenExcerpt }) => {
+export const Footer: React.FC<FooterProps> = ({
+  onOpenPreOrder,
+  onOpenExcerpt,
+  price = BOOK_PRICING.NGN,
+}) => {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -127,14 +133,14 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPreOrder, onOpenExcerpt })
                     onClick={() => onOpenPreOrder('digital')}
                     className="w-full py-2.5 px-4 bg-terracotta hover:bg-terracotta-hover active:bg-terracotta-active text-white rounded-md text-xs sm:text-sm font-semibold flex items-center justify-center transition-[transform,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_-6px_rgba(0,0,0,0.35)] active:translate-y-0 active:scale-[0.985] cursor-pointer"
                   >
-                    Order Digital ($14.99)
+                    Order Digital ({price.digitalFormatted})
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenPreOrder('paperback')}
                     className="w-full py-2.5 px-4 bg-forest-hover/65 hover:bg-forest-hover text-paper rounded-md text-xs sm:text-sm font-medium flex items-center justify-center transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-ochre border border-ochre/45 active:translate-y-0 active:scale-[0.985] cursor-pointer"
                   >
-                    Paperback ($24.99)
+                    Paperback ({price.paperbackFormatted})
                   </button>
                 </>
               ) : (

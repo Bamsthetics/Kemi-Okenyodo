@@ -10,14 +10,19 @@ import {
 } from 'lucide-react';
 import { FORMAT_OPTIONS } from '../data/bookContent';
 import { BookFormat } from '../types/book';
+import { BOOK_PRICING, BookPriceTier, CurrencyCode } from '../config/pricing';
 import { Button } from './ui/Button';
 
 interface FormatComparisonSectionProps {
   onOpenPreOrder: (format: BookFormat) => void;
+  currency?: CurrencyCode;
+  price?: BookPriceTier;
 }
 
 export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = ({
   onOpenPreOrder,
+  currency = 'NGN',
+  price = BOOK_PRICING[currency],
 }) => {
   return (
     <section id="formats" className="py-16 md:py-24 bg-paper border-b border-ochre/25">
@@ -28,7 +33,7 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
             Order Editions &amp; Pricing
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-forest text-balance">
-            Choose Your Reading Edition
+            Choose Your Reading Experience
           </h2>
           <p className="text-slate-warm text-base sm:text-lg leading-relaxed">
             Instant digital PDF edition via Paystack, or print paperback fulfilled exclusively via Amazon KDP.
@@ -60,7 +65,11 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                       {format.badge ?? 'Edition'}
                     </span>
                     <span className="text-forest tabular-nums">
-                      {isDigital ? 'Paystack · ₦ / $' : 'Amazon KDP'}
+                      {isDigital
+                        ? currency === 'NGN'
+                          ? 'Paystack · NGN (₦)'
+                          : 'Paystack · USD ($)'
+                        : 'Amazon KDP'}
                     </span>
                   </div>
 
@@ -76,18 +85,15 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                     <div className="text-right">
                       <div className="flex items-baseline gap-2 justify-end">
                         <span className="font-serif text-3xl font-semibold text-charcoal tabular-nums">
-                          ${format.price.toFixed(2)}
+                          {isDigital ? price.digitalFormatted : price.paperbackFormatted}
                         </span>
-                        {format.priceNgn && (
-                          <span className="text-xs font-sans font-semibold text-forest tabular-nums">
-                            / ₦{format.priceNgn.toLocaleString()}
-                          </span>
-                        )}
                       </div>
                       <span className="text-[11px] font-sans text-slate-warm">
                         {isDigital
-                          ? 'Nigeria (₦) & International ($)'
-                          : 'International print via Amazon KDP'}
+                          ? currency === 'NGN'
+                            ? 'Nigerian Naira (₦) via Paystack'
+                            : 'US Dollars ($) via Paystack'
+                          : 'Print edition via Amazon KDP'}
                       </span>
                     </div>
                   </div>

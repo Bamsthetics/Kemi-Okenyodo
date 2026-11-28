@@ -1,4 +1,5 @@
 import { FormatOption, Chapter, Testimonial, FaqItem } from '../types/book';
+import { BOOK_PRICING } from '../config/pricing';
 
 export const BOOK_ASSETS = {
   title: 'Built with them: A life in public safety, justice, and the leadership of women',
@@ -64,9 +65,9 @@ export const FORMAT_OPTIONS: FormatOption[] = [
     title: 'Digital Edition (PDF)',
     tagline:
       'Instant Paystack checkout (₦ in Nigeria / $ International) for immediate access to the complete PDF edition.',
-    price: 14.99,
+    price: BOOK_PRICING.USD.digital,
     originalPrice: 19.99,
-    priceNgn: 15000,
+    priceNgn: BOOK_PRICING.NGN.digital,
     badge: 'Instant Digital Access',
     features: [
       'Instant Paystack checkout supporting Naira (₦) cards, bank transfer, and international cards ($)',
@@ -86,8 +87,9 @@ export const FORMAT_OPTIONS: FormatOption[] = [
     title: 'Paperback Edition',
     tagline:
       'Print-on-demand trade paperback fulfilled exclusively through Amazon KDP.',
-    price: 24.99,
+    price: BOOK_PRICING.USD.paperback,
     originalPrice: 29.99,
+    priceNgn: BOOK_PRICING.NGN.paperback,
     badge: 'Print Edition',
     amazonUrl: 'https://www.amazon.com/s?k=Built+With+Them+Kemi+Okenyodo',
     features: [

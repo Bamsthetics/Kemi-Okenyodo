@@ -181,7 +181,7 @@ export const InsideTheBookSection: React.FC<InsideTheBookSectionProps> = ({
 
         {/* Essential Reading For — moved directly beneath Inside Built With Them */}
         <div className="mt-16 pt-12 border-t border-ochre/25">
-          <h3 className="font-serif text-xl sm:text-2xl font-semibold text-forest text-center mb-8">
+          <h3 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-forest text-center mb-8">
             Essential Reading For
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
@@ -209,15 +209,15 @@ export const InsideTheBookSection: React.FC<InsideTheBookSectionProps> = ({
             ].map((item) => (
               <div
                 key={item.index}
-                className="p-5 bg-paper rounded-lg border border-ochre/35 space-y-2 transition-colors hover:border-ochre"
+                className="p-6 bg-paper rounded-lg border border-ochre/35 space-y-2.5 transition-colors hover:border-ochre"
               >
-                <span className="font-sans text-xs font-semibold text-terracotta tracking-[0.08em] tabular-nums block">
+                <span className="font-sans text-sm font-semibold text-terracotta tracking-[0.08em] tabular-nums block">
                   {item.index}
                 </span>
-                <h4 className="font-serif text-base font-semibold text-charcoal leading-snug">
+                <h4 className="font-serif text-lg sm:text-xl font-semibold text-charcoal leading-snug">
                   {item.title}
                 </h4>
-                <p className="text-xs text-slate-warm leading-relaxed">{item.desc}</p>
+                <p className="text-sm text-slate-warm leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>

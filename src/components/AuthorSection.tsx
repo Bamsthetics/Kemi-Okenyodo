@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Quote } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { BookFormat } from '../types/book';
 import { Button } from './ui/Button';
 
@@ -14,15 +14,19 @@ export const AuthorSection: React.FC<AuthorSectionProps> = ({ onOpenPreOrder }) 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left Column: Author Presentation (5 cols) */}
           <div className="lg:col-span-5 flex flex-col items-center lg:items-start">
-            <div className="relative w-full max-w-sm">
-              <img
-                src="/images/kemi-okenyodo-author.png"
-                alt="Oluwakemi (‘Kemi) Okenyodo"
-                className="w-full h-auto object-contain block select-none"
+            <div className="relative w-full max-w-sm aspect-[4/5] rounded-xl overflow-hidden bg-forest border border-ochre/40 shadow-lg flex items-end justify-center pt-6 px-2">
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#11261C] via-forest/80 to-forest-hover/40"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 -bottom-px h-[12%] bg-[linear-gradient(to_top,#FDFBF7_0%,rgba(253,251,247,0)_100%)]"
+                className="absolute inset-0 opacity-10 bg-[radial-gradient(#C58B64_1px,transparent_1px)] [background-size:18px_18px]"
+              />
+              <img
+                src="/images/kemi-okenyodo-author.png"
+                alt="Oluwakemi (‘Kemi) Okenyodo"
+                className="relative z-10 w-full h-full object-contain object-bottom block select-none"
               />
             </div>
 
@@ -68,17 +72,6 @@ export const AuthorSection: React.FC<AuthorSectionProps> = ({ onOpenPreOrder }) 
                 In <em className="font-serif text-lg">Built With Them</em>, Kemi synthesizes these hard-won frontline lessons into a candid, practical roadmap—demonstrating how durable institutional transformation emerges when reform is built alongside the people it is meant to serve.
               </p>
             </div>
-
-            {/* Author Pull Quote */}
-            <blockquote className="py-5 px-6 bg-sand rounded-lg border border-ochre/40 space-y-2.5 max-w-2xl">
-              <div className="flex items-center gap-2 text-terracotta text-xs font-semibold uppercase tracking-[0.08em]">
-                <Quote className="w-4 h-4 text-ochre" />
-                <span>Core Thesis</span>
-              </div>
-              <p className="font-serif italic text-lg sm:text-xl text-charcoal leading-relaxed">
-                “Security cannot be sustainably delivered to people. It has to be built with them.”
-              </p>
-            </blockquote>
 
             {/* Author Action */}
             <div className="pt-2 flex flex-wrap items-center gap-3.5">

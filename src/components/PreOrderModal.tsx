@@ -13,25 +13,25 @@ import {
 } from 'lucide-react';
 import { FORMAT_OPTIONS } from '../data/bookContent';
 import { BookFormat, OrderConfirmation } from '../types/book';
+import { BOOK_PRICING, CurrencyCode } from '../config/pricing';
 import { Button } from './ui/Button';
 
 interface PreOrderModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialFormat?: BookFormat;
+  currency?: CurrencyCode;
   onOrderComplete?: (order: OrderConfirmation) => void;
 }
-
-type CurrencyCode = 'NGN' | 'USD';
 
 export const PreOrderModal: React.FC<PreOrderModalProps> = ({
   isOpen,
   onClose,
   initialFormat = 'digital',
+  currency = 'NGN',
   onOrderComplete,
 }) => {
   const [selectedFormat, setSelectedFormat] = useState<BookFormat>(initialFormat);
-  const [currency, setCurrency] = useState<CurrencyCode>('NGN');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,11 +49,8 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
 
   const digitalOption = FORMAT_OPTIONS[0];
   const paperbackOption = FORMAT_OPTIONS[1];
-
-  const displayPrice =
-    currency === 'NGN'
-      ? `₦${(digitalOption.priceNgn ?? 15000).toLocaleString()}`
-      : `$${digitalOption.price.toFixed(2)}`;
+  const activePricing = BOOK_PRICING[currency];
+  const displayPrice = activePricing.digitalFormatted;
 
   const handleSubmitDigitalOrder = (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,7 +68,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
         format: 'digital',
         formatTitle: digitalOption.title,
         quantity: 1,
-        totalAmount: currency === 'NGN' ? digitalOption.priceNgn ?? 15000 : digitalOption.price,
+        totalAmount: activePricing.digital,
         email,
         instantBonusUnlocked: true,
       };
@@ -222,7 +219,9 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                       <Check className="w-3.5 h-3.5 text-terracotta shrink-0" />
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-warm">Paystack (₦ / $) · Instant PDF</p>
+                  <p className="text-[11px] text-slate-warm">
+                    {currency === 'NGN' ? 'Paystack (₦) · Instant PDF' : 'Paystack ($) · Instant PDF'}
+                  </p>
                 </button>
 
                 <button
@@ -250,40 +249,6 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
 
             {selectedFormat === 'digital' ? (
               <form onSubmit={handleSubmitDigitalOrder} className="space-y-5">
-                {/* Currency Switcher: Nigeria (NGN) vs International (USD) */}
-                <div className="flex items-center justify-between p-3.5 bg-sand rounded-lg border border-ochre/30">
-                  <div>
-                    <div className="text-xs font-semibold text-charcoal">Paystack Currency</div>
-                    <div className="text-[11px] text-slate-warm">
-                      Choose ₦ for Nigeria or $ for international cards
-                    </div>
-                  </div>
-                  <div className="inline-flex p-0.5 bg-paper border border-ochre/35 rounded-md text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setCurrency('NGN')}
-                      className={`px-3 py-1 rounded-xs font-semibold transition-colors cursor-pointer ${
-                        currency === 'NGN'
-                          ? 'bg-forest text-paper'
-                          : 'text-slate-warm hover:text-forest'
-                      }`}
-                    >
-                      ₦ NGN
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCurrency('USD')}
-                      className={`px-3 py-1 rounded-xs font-semibold transition-colors cursor-pointer ${
-                        currency === 'USD'
-                          ? 'bg-forest text-paper'
-                          : 'text-slate-warm hover:text-forest'
-                      }`}
-                    >
-                      $ USD
-                    </button>
-                  </div>
-                </div>
-
                 {/* Buyer Info */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>

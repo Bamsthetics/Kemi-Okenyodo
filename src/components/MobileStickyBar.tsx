@@ -1,12 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { BookFormat } from '../types/book';
+import { BOOK_PRICING, BookPriceTier } from '../config/pricing';
 import { Button } from './ui/Button';
 
 interface MobileStickyBarProps {
   onOpenPreOrder: (format?: BookFormat) => void;
+  price?: BookPriceTier;
 }
 
-export const MobileStickyBar: React.FC<MobileStickyBarProps> = ({ onOpenPreOrder }) => {
+export const MobileStickyBar: React.FC<MobileStickyBarProps> = ({
+  onOpenPreOrder,
+  price = BOOK_PRICING.NGN,
+}) => {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -32,7 +37,7 @@ export const MobileStickyBar: React.FC<MobileStickyBarProps> = ({ onOpenPreOrder
             Built With Them
           </span>
           <span className="text-[11px] text-slate-warm font-sans truncate">
-            From <strong className="text-terracotta font-semibold">$14.99</strong> (Digital &amp; Paperback)
+            From <strong className="text-terracotta font-semibold">{price.digitalFormatted}</strong> (Digital &amp; Paperback)
           </span>
         </div>
 
