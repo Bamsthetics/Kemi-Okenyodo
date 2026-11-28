@@ -30,13 +30,13 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
         {/* Section Header */}
         <div className="max-w-3xl mx-auto text-center mb-12 space-y-2.5">
           <div className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
-            Order Editions &amp; Pricing
+            Order Experiences &amp; Pricing
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-forest text-balance">
             Choose Your Reading Experience
           </h2>
           <p className="text-slate-warm text-base sm:text-lg leading-relaxed">
-            Instant digital PDF edition via Paystack, or print paperback fulfilled exclusively via Amazon KDP.
+            Instant digital PDF experience via Paystack, or print paperback fulfilled exclusively via Amazon KDP.
           </p>
         </div>
 
@@ -93,7 +93,7 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                           ? currency === 'NGN'
                             ? 'Nigerian Naira (₦) via Paystack'
                             : 'US Dollars ($) via Paystack'
-                          : 'Print edition via Amazon KDP'}
+                          : 'Print experience via Amazon KDP'}
                       </span>
                     </div>
                   </div>
@@ -154,7 +154,7 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                       onClick={() => onOpenPreOrder('digital')}
                       className="w-full"
                     >
-                      Order Digital Edition (PDF)
+                      Order Digital Experience (PDF)
                     </Button>
                   ) : (
                     <Button
@@ -167,7 +167,7 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                       rightIcon={<ExternalLink className="w-4 h-4" />}
                       className="w-full"
                     >
-                      Order Paperback on Amazon KDP
+                      Order Paperback Experience on Amazon KDP
                     </Button>
                   )}
                 </div>
@@ -183,7 +183,14 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
               Ordering for an Organization, Civic Taskforce, or University Class?
             </h4>
             <p className="text-xs sm:text-sm text-slate-warm max-w-2xl leading-relaxed">
-              For institutional orders of 10+ copies, academic adoptions, or speaking engagements with ‘Kemi Okenyodo, contact our Abuja desk directly.
+              For institutional orders of 10+ copies, academic adoptions, or speaking engagements with ‘Kemi Okenyodo, contact our desk directly. For order or website support, write to{' '}
+              <a
+                href="mailto:tech@kemiokenyodo.com"
+                className="font-semibold text-forest hover:text-terracotta underline underline-offset-2"
+              >
+                tech@kemiokenyodo.com
+              </a>
+              .
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -191,7 +198,7 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
               tone="forest"
               variant="primary"
               size="md"
-              href="mailto:info@partnersnigeria.org?subject=Institutional%20Order%20Inquiry%20-%20Built%20With%20Them"
+              href="mailto:contact@kemiokenyodo.com?subject=Institutional%20Order%20Inquiry%20-%20Built%20With%20Them"
               leftIcon={<Mail className="w-4 h-4" />}
             >
               Request Institutional Order

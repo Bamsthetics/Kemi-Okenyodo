@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { BOOK_PRICING, CurrencyCode } from "../config/pricing";
+import { CurrencyCode } from "../config/pricing";
+import { CMS_UPDATE_EVENT, getLiveBookPricing } from "../utils/cmsStore";
 
 function detectFallbackCurrency(): CurrencyCode {
   try {
@@ -12,7 +13,18 @@ function detectFallbackCurrency(): CurrencyCode {
 
 export function useGeoPricing() {
   const [currency, setCurrency] = useState<CurrencyCode>(() => detectFallbackCurrency());
+  const [pricingMap, setPricingMap] = useState(() => getLiveBookPricing());
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const syncPricing = () => setPricingMap(getLiveBookPricing());
+    window.addEventListener(CMS_UPDATE_EVENT, syncPricing);
+    window.addEventListener("storage", syncPricing);
+    return () => {
+      window.removeEventListener(CMS_UPDATE_EVENT, syncPricing);
+      window.removeEventListener("storage", syncPricing);
+    };
+  }, []);
 
   useEffect(() => {
     fetch("/api/geo")
@@ -36,7 +48,7 @@ export function useGeoPricing() {
 
   return {
     currency,
-    price: BOOK_PRICING[currency],
+    price: pricingMap[currency],
     loading,
   };
 }

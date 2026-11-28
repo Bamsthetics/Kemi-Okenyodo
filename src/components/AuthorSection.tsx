@@ -82,7 +82,7 @@ export const AuthorSection: React.FC<AuthorSectionProps> = ({ onOpenPreOrder }) 
                 rightIcon={<ArrowRight className="w-4 h-4" />}
                 onClick={() => onOpenPreOrder('digital')}
               >
-                Order Digital Edition (PDF)
+                Order Digital Experience (PDF)
               </Button>
             </div>
           </div>

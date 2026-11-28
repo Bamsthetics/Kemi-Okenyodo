@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import { FORMAT_OPTIONS } from '../data/bookContent';
 import { BookFormat, OrderConfirmation } from '../types/book';
-import { BOOK_PRICING, CurrencyCode } from '../config/pricing';
+import { CurrencyCode } from '../config/pricing';
+import { getLiveBookPricing } from '../utils/cmsStore';
 import { Button } from './ui/Button';
 
 interface PreOrderModalProps {
@@ -49,7 +50,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
 
   const digitalOption = FORMAT_OPTIONS[0];
   const paperbackOption = FORMAT_OPTIONS[1];
-  const activePricing = BOOK_PRICING[currency];
+  const activePricing = getLiveBookPricing()[currency];
   const displayPrice = activePricing.digitalFormatted;
 
   const handleSubmitDigitalOrder = (e: React.FormEvent) => {
@@ -127,8 +128,15 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                 Digital Order Confirmed
               </h4>
               <p className="text-xs sm:text-sm text-slate-warm max-w-md mx-auto">
-                Your Digital Edition (PDF) download link has been sent to{' '}
-                <strong className="text-charcoal">{confirmedOrder.email}</strong>.
+                Your Digital Experience (PDF) download link has been sent to{' '}
+                <strong className="text-charcoal">{confirmedOrder.email}</strong>. Need help? Email{' '}
+                <a
+                  href="mailto:tech@kemiokenyodo.com?subject=Book%20Order%20Support"
+                  className="text-forest font-semibold underline underline-offset-2"
+                >
+                  tech@kemiokenyodo.com
+                </a>
+                .
               </p>
             </div>
 
@@ -151,7 +159,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-slate-warm font-medium">Edition</span>
+                <span className="text-slate-warm font-medium">Experience</span>
                 <span className="font-semibold text-charcoal">{confirmedOrder.formatTitle}</span>
               </div>
 
@@ -195,10 +203,10 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
           </div>
         ) : (
           <div className="p-5 sm:p-6 space-y-6">
-            {/* Two-Option Edition Switcher */}
+            {/* Two-Option Experience Switcher */}
             <div className="space-y-2.5">
               <label className="block text-xs font-semibold text-forest uppercase tracking-[0.08em]">
-                Select Edition
+                Select Experience
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -213,7 +221,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                   <div className="flex items-center justify-between mb-1">
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-charcoal">
                       <Smartphone className="w-3.5 h-3.5 text-terracotta" />
-                      <span>Digital Edition (PDF)</span>
+                      <span>Digital Experience (PDF)</span>
                     </span>
                     {selectedFormat === 'digital' && (
                       <Check className="w-3.5 h-3.5 text-terracotta shrink-0" />
@@ -236,7 +244,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                   <div className="flex items-center justify-between mb-1">
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-charcoal">
                       <BookOpen className="w-3.5 h-3.5 text-forest" />
-                      <span>Paperback Edition</span>
+                      <span>Paperback Experience</span>
                     </span>
                     {selectedFormat === 'paperback' && (
                       <Check className="w-3.5 h-3.5 text-forest shrink-0" />
@@ -283,7 +291,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                 {/* Summary */}
                 <div className="border-t border-ochre/25 pt-3.5 space-y-1.5 text-xs text-slate-warm">
                   <div className="flex justify-between">
-                    <span>Digital Edition (High-Res PDF · All 16 Chapters)</span>
+                    <span>Digital Experience (High-Res PDF · All 16 Chapters)</span>
                     <span className="font-semibold text-charcoal tabular-nums">{displayPrice}</span>
                   </div>
                   <div className="flex justify-between">
@@ -310,7 +318,16 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
 
                 <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-warm text-center">
                   <ShieldCheck className="w-3.5 h-3.5 text-forest shrink-0" />
-                  <span>Instant digital PDF access immediately after payment confirmation.</span>
+                  <span>
+                    Instant digital PDF access. For order support, contact{' '}
+                    <a
+                      href="mailto:tech@kemiokenyodo.com"
+                      className="text-forest font-semibold underline underline-offset-2"
+                    >
+                      tech@kemiokenyodo.com
+                    </a>
+                    .
+                  </span>
                 </div>
               </form>
             ) : (
@@ -318,10 +335,10 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
               <div className="space-y-4">
                 <div className="p-4 sm:p-5 bg-sand rounded-lg border border-ochre/35 space-y-3">
                   <div className="text-xs font-semibold text-forest uppercase tracking-[0.08em]">
-                    Print Edition via Amazon KDP
+                    Paperback Experience via Amazon KDP
                   </div>
                   <p className="text-xs sm:text-sm text-slate-warm leading-relaxed">
-                    The physical trade paperback edition is printed and fulfilled exclusively through Amazon KDP with tracked doorstep delivery.
+                    The physical trade paperback experience is printed and fulfilled exclusively through Amazon KDP with tracked doorstep delivery.
                   </p>
                   <Button
                     tone="forest"
@@ -333,7 +350,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                     rightIcon={<ExternalLink className="w-4 h-4" />}
                     className="w-full"
                   >
-                    Order Paperback on Amazon KDP
+                    Order Paperback Experience on Amazon KDP
                   </Button>
                 </div>
               </div>

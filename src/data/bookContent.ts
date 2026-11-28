@@ -62,46 +62,46 @@ export const BOOK_ASSETS = {
 export const FORMAT_OPTIONS: FormatOption[] = [
   {
     id: 'digital',
-    title: 'Digital Edition (PDF)',
+    title: 'Digital Experience (PDF)',
     tagline:
-      'Instant Paystack checkout (₦ in Nigeria / $ International) for immediate access to the complete PDF edition.',
+      'Instant Paystack checkout for immediate access to the complete high-resolution PDF experience.',
     price: BOOK_PRICING.USD.digital,
     originalPrice: 19.99,
     priceNgn: BOOK_PRICING.NGN.digital,
     badge: 'Instant Digital Access',
     features: [
-      'Instant Paystack checkout supporting Naira (₦) cards, bank transfer, and international cards ($)',
+      'Instant Paystack checkout supporting local African cards, bank transfer, and international cards',
       'Immediate access to your personal digital copy right after payment confirmation',
-      'High-resolution, print-matched PDF edition of all 16 chapters for laptop, tablet, and mobile',
+      'High-resolution, print-matched PDF of all 16 chapters for laptop, tablet, and mobile',
       'Readable offline across your devices with crisp, annotatable typography',
     ],
     specs: {
       delivery: 'Instant Digital Access',
       format: 'High-resolution PDF',
-      pages: 'All 16 chapters · Complete Edition',
+      pages: 'All 16 chapters · Complete Book',
       extras: 'Paystack receipt + Chapter 1 preview',
     },
   },
   {
     id: 'paperback',
-    title: 'Paperback Edition',
+    title: 'Paperback Experience',
     tagline:
       'Print-on-demand trade paperback fulfilled exclusively through Amazon KDP.',
     price: BOOK_PRICING.USD.paperback,
     originalPrice: 29.99,
     priceNgn: BOOK_PRICING.NGN.paperback,
-    badge: 'Print Edition',
+    badge: 'Print Experience',
     amazonUrl: 'https://www.amazon.com/s?k=Built+With+Them+Kemi+Okenyodo',
     features: [
       'Order directly through Amazon KDP with regional printing and tracked doorstep delivery',
       'Archival 6" × 9" trade paperback designed for study, annotation, and fieldwork',
-      'Complete 16-chapter print edition with durable matte-laminated cover finish',
+      'Complete 16-chapter print book with durable matte-laminated cover finish',
       'Fulfillment, shipping, and tracking handled directly by Amazon KDP',
     ],
     specs: {
       delivery: 'Amazon KDP',
       format: '6" × 9" Trade Paperback',
-      pages: 'All 16 chapters · Print Edition',
+      pages: 'All 16 chapters · Print Copy',
       extras: 'Exclusively fulfilled via Amazon KDP',
     },
   },
@@ -213,33 +213,39 @@ export const TESTIMONIALS: Testimonial[] = [
 export const FAQS: FaqItem[] = [
   {
     category: 'Orders',
-    question: 'How does the Digital Edition (PDF) checkout work?',
+    question: 'How does the Digital Experience (PDF) checkout work?',
     answer:
-      'Digital orders are processed instantly via Paystack—supporting Nigerian Naira (₦) cards and bank transfers as well as international USD ($) cards. Right after payment confirmation, you receive immediate access to your high-resolution PDF copy.',
+      'Digital orders are processed instantly via Paystack—supporting African Naira (₦) cards and bank transfers as well as international USD ($) cards. Right after payment confirmation, you receive immediate access to your high-resolution PDF copy.',
   },
   {
     category: 'Formats',
-    question: 'What format is the Digital Edition delivered in?',
+    question: 'What format is the Digital Experience delivered in?',
     answer:
-      'The Digital Edition is delivered as a clean, high-resolution, print-matched PDF containing all 16 chapters, optimized for smooth reading and annotation across laptops, tablets, and mobile devices.',
+      'The Digital Experience is delivered as a clean, high-resolution, print-matched PDF containing all 16 chapters, optimized for smooth reading and annotation across laptops, tablets, and mobile devices.',
   },
   {
     category: 'Shipping',
-    question: 'Where can I order the physical Paperback Edition?',
+    question: 'Where can I order the physical Paperback Experience?',
     answer:
-      'The physical Paperback Edition is printed and fulfilled exclusively through Amazon KDP. Order directly on Amazon for regional printing and tracked doorstep delivery.',
+      'The physical Paperback Experience is printed and fulfilled exclusively through Amazon KDP. Order directly on Amazon for regional printing and tracked doorstep delivery.',
   },
   {
     category: 'Orders',
-    question: 'What is the best option for readers in Nigeria?',
+    question: 'What is the best option for readers in Africa?',
     answer:
-      'Readers in Nigeria can purchase the Digital Edition (PDF) in Naira (₦) via Paystack for instant digital access. Physical paperback copies are available exclusively through Amazon KDP.',
+      'Readers across Africa can purchase the Digital Experience (PDF) in Naira (₦) via Paystack for instant digital access. Physical paperback copies are available exclusively through Amazon KDP.',
   },
   {
     category: 'Orders',
     question: 'Can I place bulk institutional orders for an organization or university class?',
     answer:
-      'Yes. For bulk orders of 10 or more copies, email info@partnersnigeria.org or call +234 809 125 7245 to arrange institutional pricing and delivery coordination.',
+      'Yes. For bulk orders of 10 or more copies, email contact@kemiokenyodo.com or call +234 809 125 7245 to arrange institutional pricing and delivery coordination.',
+  },
+  {
+    category: 'Orders',
+    question: 'Who do I contact for a complaint or technical issue with the book or website?',
+    answer:
+      'If you experience any issue with your book order, PDF download, or anything on the website, please email our support desk directly at tech@kemiokenyodo.com.',
   },
 ];
 

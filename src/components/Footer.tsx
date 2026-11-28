@@ -20,8 +20,8 @@ export const Footer: React.FC<FooterProps> = ({
   };
 
   return (
-    <footer className="bg-forest text-paper/85 py-12 md:py-16 border-t border-ochre/30">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <footer className="mt-[100px] bg-forest text-paper/85 py-12 md:py-16 border-t border-ochre/30">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start pb-12 border-b border-paper/15">
           {/* Brand Info (5 cols) */}
           <div className="md:col-span-5 space-y-3">
@@ -40,11 +40,11 @@ export const Footer: React.FC<FooterProps> = ({
             </p>
             <div className="pt-2 flex flex-col items-start gap-2">
               <a
-                href="mailto:info@partnersnigeria.org"
+                href="mailto:contact@kemiokenyodo.com"
                 className="inline-flex items-center gap-2 text-sm font-sans font-medium text-ochre hover:text-paper transition-colors underline underline-offset-4 decoration-ochre/60 hover:decoration-paper"
               >
                 <Mail className="w-4 h-4 shrink-0" />
-                <span>info@partnersnigeria.org</span>
+                <span>contact@kemiokenyodo.com</span>
               </a>
               <a
                 href="tel:+2348091257245"
@@ -101,10 +101,18 @@ export const Footer: React.FC<FooterProps> = ({
                 )}
                 <li>
                   <a
-                    href="mailto:info@partnersnigeria.org"
+                    href="mailto:contact@kemiokenyodo.com"
                     className="hover:text-paper transition-colors"
                   >
-                    info@partnersnigeria.org
+                    contact@kemiokenyodo.com
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="mailto:tech@kemiokenyodo.com?subject=Book%20or%20Website%20Support%20Request"
+                    className="hover:text-paper transition-colors"
+                  >
+                    Book &amp; Site Support: tech@kemiokenyodo.com
                   </a>
                 </li>
                 <li>
@@ -123,7 +131,7 @@ export const Footer: React.FC<FooterProps> = ({
           <div className="md:col-span-3 space-y-3 text-left">
             <h4 className="font-semibold text-paper text-sm">Built With Them</h4>
             <p className="text-xs sm:text-sm text-paper/75 leading-relaxed">
-              Order the first edition in digital or paperback, or reach out directly for institutional inquiries.
+              Choose the Digital or Paperback Experience, or reach out directly for institutional inquiries.
             </p>
             <div className="flex flex-col gap-2.5 pt-1">
               {onOpenPreOrder ? (
@@ -133,14 +141,14 @@ export const Footer: React.FC<FooterProps> = ({
                     onClick={() => onOpenPreOrder('digital')}
                     className="w-full py-2.5 px-4 bg-terracotta hover:bg-terracotta-hover active:bg-terracotta-active text-white rounded-md text-xs sm:text-sm font-semibold flex items-center justify-center transition-[transform,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_-6px_rgba(0,0,0,0.35)] active:translate-y-0 active:scale-[0.985] cursor-pointer"
                   >
-                    Order Digital ({price.digitalFormatted})
+                    Digital Experience ({price.digitalFormatted})
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenPreOrder('paperback')}
                     className="w-full py-2.5 px-4 bg-forest-hover/65 hover:bg-forest-hover text-paper rounded-md text-xs sm:text-sm font-medium flex items-center justify-center transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-ochre border border-ochre/45 active:translate-y-0 active:scale-[0.985] cursor-pointer"
                   >
-                    Paperback ({price.paperbackFormatted})
+                    Paperback Experience ({price.paperbackFormatted})
                   </button>
                 </>
               ) : (

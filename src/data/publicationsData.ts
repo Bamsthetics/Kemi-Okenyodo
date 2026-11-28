@@ -1,4 +1,5 @@
-export type PublicationCategory = 'Research Papers' | 'Books & Reports';
+export type PublicationCategory = 'Research Papers' | 'Reports' | 'Books';
+export type PublicationStatus = 'Published' | 'Draft';
 
 export interface PreviewPage {
   pageNumber: string;
@@ -8,18 +9,42 @@ export interface PreviewPage {
 
 export interface Publication {
   id: string;
+  slug?: string;
   title: string;
+  subtitle?: string;
   category: PublicationCategory;
   formatLabel: string;
   year: string;
   author: string;
   institution: string;
   pages: string;
+  readTime?: string;
   summary: string;
   abstract: string[];
   keyTakeaways: string[];
+  pullQuote?: string;
+  bodyMarkdown?: string;
   previewPages: PreviewPage[];
+  references?: string[];
+  coverImageUrl?: string;
+  pdfUrl?: string;
+  pdfFileName?: string;
+  pdfFileSize?: string;
+  status?: PublicationStatus;
   routeTo?: string;
+}
+
+export function slugifyTitle(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 88);
+}
+
+export function getPublicationSlug(pub: Pick<Publication, 'slug' | 'title' | 'id'>): string {
+  return pub.slug?.trim() || slugifyTitle(pub.title) || pub.id;
 }
 
 export const PUBLICATIONS: Publication[] = [
@@ -332,16 +357,16 @@ export const PUBLICATIONS: Publication[] = [
   },
 
   // =========================================================================
-  // BOOKS & REPORTS (4)
+  // BOOKS (1) & REPORTS (3)
   // =========================================================================
   {
     id: 'book-1',
     title: 'Built With Them: A Life in Public Safety, Justice and the Leadership of Women',
-    category: 'Books & Reports',
+    category: 'Books',
     formatLabel: 'Book · First Edition',
     year: '2026',
     author: 'Oluwakemi Okenyodo',
-    institution: 'Official Monograph & Practical Playbook',
+    institution: 'Official Autobiography',
     pages: '320 pages · Digital & Paperback',
     summary:
       'Kemi Okenyodo’s landmark book chronicling over two decades of frontline governance reform, participatory public safety, and the transformative power of women’s leadership in justice institutions.',
@@ -350,20 +375,23 @@ export const PUBLICATIONS: Publication[] = [
       'Rejecting top-down reform decrees that crumble upon contact with local reality, Okenyodo presents a deeply human narrative and practical playbook showing how lasting policy transformation emerges when communities, reformers, and women leaders co-author the architecture of safety.',
     ],
     keyTakeaways: [
-      'Introduces the six-part participatory governance framework from diagnostic listening to statutory codification.',
+      'Introduces the participatory governance framework from diagnostic listening to statutory codification.',
       'Chronicles firsthand institutional breakthroughs including Nigeria’s Police Act reforms and citizen-led court monitoring.',
-      'Available to order in DRM-free Digital eBook ($14.99), Author-Signed Paperback ($24.99), and Institutional Duo editions.',
+      'Available in Digital Experience (PDF) and Paperback Experience via Amazon KDP.',
     ],
+    pullQuote:
+      'Security cannot be sustainably delivered to people. It has to be built with them.',
+    coverImageUrl: 'https://assets.kemiokenyodo.com/images/Kemi%20Okenyodo%20Built%20With%20Them%20Cover%20Design.png',
     previewPages: [
       {
         pageNumber: 'Chapter 01',
-        heading: 'The Solitary Reformer Fallacy',
-        body: 'When we build for people, we generate compliance at best and hostility at worst. When we build with them—treating frontline communities and institutional practitioners as co-architects—reform stops being an external imposition and becomes enduring reality.',
+        heading: 'Gender Never Left Me',
+        body: 'Gender had never purely been a women’s issue but an institutional one. It was about how organisations are built and how they behave, about the assumptions baked into their everyday decisions.',
       },
       {
         pageNumber: 'Chapter 03',
-        heading: 'The Architecture of Inclusive Dialogue',
-        body: 'Structured facilitation methods for bringing communities, police leadership, judicial officers, and women’s coalitions into the same room as equals to forge durable compacts.',
+        heading: 'Victims of the Same System',
+        body: 'You build trust by helping people see that the problem belongs to all of them, and that the solution will therefore have to belong to all of them too. A room full of people who have stopped assigning blame can build almost anything.',
       },
     ],
     routeTo: '/builtwiththem',
@@ -371,7 +399,7 @@ export const PUBLICATIONS: Publication[] = [
   {
     id: 'report-2',
     title: 'Women, Elections and Security in Kano and Borno States',
-    category: 'Books & Reports',
+    category: 'Reports',
     formatLabel: 'Major Report',
     year: '2026',
     author: 'Oluwakemi Okenyodo & PWAN Research Team',
@@ -409,7 +437,7 @@ export const PUBLICATIONS: Publication[] = [
   {
     id: 'report-3',
     title: 'Gender-Based Pre-2023 Election Security Threat Assessment in Nigeria (Volume 1)',
-    category: 'Books & Reports',
+    category: 'Reports',
     formatLabel: 'Major Report',
     year: '2022',
     author: 'Oluwakemi Okenyodo & PWAN Research Team',
@@ -447,7 +475,7 @@ export const PUBLICATIONS: Publication[] = [
   {
     id: 'report-4',
     title: 'Non-State Security Actors and Security Provisioning in Nigeria (Full Study)',
-    category: 'Books & Reports',
+    category: 'Reports',
     formatLabel: 'Full Study Report',
     year: '2020',
     author: 'Oluwakemi Okenyodo & PWAN Research Consortium',

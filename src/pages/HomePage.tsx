@@ -815,7 +815,7 @@ export const HomePage: React.FC = () => {
                   tone="forest"
                   variant="primary"
                   size="md"
-                  href="mailto:info@partnersnigeria.org"
+                  href="mailto:contact@kemiokenyodo.com"
                   leftIcon={<Mail className="w-4 h-4" />}
                 >
                   Press Inquiries

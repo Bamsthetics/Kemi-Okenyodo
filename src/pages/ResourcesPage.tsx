@@ -1,31 +1,59 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, FileText, Search, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  Download,
+  FileText,
+  Search,
+  X,
+} from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { Button } from '../components/ui/Button';
-import { PublicationPreviewModal } from '../components/PublicationPreviewModal';
-import { PUBLICATIONS, Publication, PublicationCategory } from '../data/publicationsData';
+import { PublicationCoverThumbnail } from '../components/PublicationCoverThumbnail';
+import {
+  Publication,
+  PublicationCategory,
+  getPublicationSlug,
+} from '../data/publicationsData';
+import { CMS_UPDATE_EVENT, getPublishedResources } from '../utils/cmsStore';
+import { downloadPublicationPdf } from '../utils/pdfGenerator';
 
 type FilterTab = 'All' | PublicationCategory;
 
 export const ResourcesPage: React.FC = () => {
+  const [publications, setPublications] = useState<Publication[]>(() => getPublishedResources());
   const [selectedCategory, setSelectedCategory] = useState<FilterTab>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activePublication, setActivePublication] = useState<Publication | null>(null);
+  const [downloadedId, setDownloadedId] = useState<string | null>(null);
 
-  const counts = useMemo(() => {
-    const research = PUBLICATIONS.filter((p) => p.category === 'Research Papers').length;
-    const booksReports = PUBLICATIONS.filter((p) => p.category === 'Books & Reports').length;
-    return {
-      All: PUBLICATIONS.length,
-      'Research Papers': research,
-      'Books & Reports': booksReports,
+  useEffect(() => {
+    const syncResources = () => setPublications(getPublishedResources());
+    window.addEventListener(CMS_UPDATE_EVENT, syncResources);
+    window.addEventListener('storage', syncResources);
+    return () => {
+      window.removeEventListener(CMS_UPDATE_EVENT, syncResources);
+      window.removeEventListener('storage', syncResources);
     };
   }, []);
 
+  const counts = useMemo(() => {
+    const research = publications.filter((p) => p.category === 'Research Papers').length;
+    const reports = publications.filter((p) => p.category === 'Reports').length;
+    const books = publications.filter((p) => p.category === 'Books').length;
+    return {
+      All: publications.length,
+      'Research Papers': research,
+      Reports: reports,
+      Books: books,
+    };
+  }, [publications]);
+
   const filteredPublications = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return PUBLICATIONS.filter((pub) => {
+    return publications.filter((pub) => {
       const matchesCategory = selectedCategory === 'All' || pub.category === selectedCategory;
       if (!matchesCategory) return false;
       if (!query) return true;
@@ -34,47 +62,54 @@ export const ResourcesPage: React.FC = () => {
         pub.summary.toLowerCase().includes(query) ||
         pub.institution.toLowerCase().includes(query) ||
         pub.year.toLowerCase().includes(query) ||
-        pub.formatLabel.toLowerCase().includes(query)
+        pub.formatLabel.toLowerCase().includes(query) ||
+        pub.author.toLowerCase().includes(query)
       );
     });
-  }, [selectedCategory, searchQuery]);
+  }, [publications, selectedCategory, searchQuery]);
 
   const filterTabs: Array<{ key: FilterTab; label: string }> = [
     { key: 'All', label: `All (${counts.All})` },
     { key: 'Research Papers', label: `Research Papers (${counts['Research Papers']})` },
-    { key: 'Books & Reports', label: `Books & Reports (${counts['Books & Reports']})` },
+    { key: 'Reports', label: `Reports (${counts.Reports})` },
+    { key: 'Books', label: `Books (${counts.Books})` },
   ];
 
+  const handleDirectDownload = (pub: Publication) => {
+    if (pub.pdfUrl) {
+      const link = document.createElement('a');
+      link.href = pub.pdfUrl;
+      link.download = pub.pdfFileName || `${getPublicationSlug(pub)}.pdf`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } else {
+      downloadPublicationPdf(pub);
+    }
+
+    setDownloadedId(pub.id);
+    setTimeout(() => {
+      setDownloadedId((prev) => (prev === pub.id ? null : prev));
+    }, 2400);
+  };
+
   return (
-    <div className="min-h-screen bg-paper text-charcoal flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F7F4EE] text-charcoal flex flex-col font-sans">
       <Navbar />
 
       <main className="flex-1 py-14 sm:py-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           {/* Header */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-ochre/25">
+          <div className="pb-8 border-b border-ochre/30">
             <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-sans font-semibold text-forest">
-                Publications &amp; Policy Archive · 12 Works
-              </p>
-              <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-forest leading-tight text-balance">
+              <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-[#17332A] leading-tight text-balance">
                 Resources Library
               </h1>
               <p className="font-sans text-base text-slate-warm leading-relaxed">
                 Research papers, election security threat assessments, policy briefs, and major reports authored and led by Oluwakemi (’Kemi) Okenyodo across governance, police accountability, and women’s security leadership.
               </p>
-            </div>
-
-            <div className="shrink-0">
-              <Button
-                tone="terracotta"
-                variant="primary"
-                size="sm"
-                to="/builtwiththem"
-                rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-              >
-                Explore Built With Them
-              </Button>
             </div>
           </div>
 
@@ -83,7 +118,7 @@ export const ResourcesPage: React.FC = () => {
             <div
               role="tablist"
               aria-label="Filter publications by category"
-              className="inline-flex flex-wrap items-center gap-1 p-1 bg-sand border border-ochre/35 rounded-md self-start"
+              className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#EFECE6] border border-ochre/35 rounded-md self-start"
             >
               {filterTabs.map((tab) => (
                 <button
@@ -94,8 +129,8 @@ export const ResourcesPage: React.FC = () => {
                   onClick={() => setSelectedCategory(tab.key)}
                   className={`px-3.5 py-2 text-xs sm:text-sm font-sans font-semibold rounded-xs transition-colors whitespace-nowrap cursor-pointer tabular-nums ${
                     selectedCategory === tab.key
-                      ? 'bg-forest text-paper'
-                      : 'text-slate-warm hover:text-forest'
+                      ? 'bg-[#17332A] text-[#F7F4EE]'
+                      : 'text-slate-warm hover:text-[#17332A]'
                   }`}
                 >
                   {tab.label}
@@ -112,7 +147,7 @@ export const ResourcesPage: React.FC = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search title, topic, or year..."
                 aria-label="Search publications"
-                className="w-full pl-10 pr-9 py-2.5 text-sm bg-paper border border-ochre/45 rounded-md text-charcoal placeholder:text-slate-warm/70 focus:outline-none focus:ring-2 focus:ring-forest focus:border-forest transition-colors"
+                className="w-full pl-10 pr-9 py-2.5 text-sm bg-paper border border-ochre/45 rounded-md text-charcoal placeholder:text-slate-warm/70 focus:outline-none focus:ring-2 focus:ring-[#17332A] focus:border-[#17332A] transition-colors"
               />
               {searchQuery && (
                 <button
@@ -130,18 +165,18 @@ export const ResourcesPage: React.FC = () => {
           {/* Results Count */}
           <div className="text-xs font-sans text-slate-warm tabular-nums">
             Showing <strong className="font-semibold text-charcoal">{filteredPublications.length}</strong> of{' '}
-            {PUBLICATIONS.length} publications
+            {publications.length} publications
             {searchQuery.trim() ? ` matching “${searchQuery.trim()}”` : ''}
           </div>
 
-          {/* Archive Grid */}
+          {/* Archive Grid — Horizontal Split Cards with Side Document Thumbnails */}
           {filteredPublications.length === 0 ? (
-            <div className="bg-sand border border-ochre/35 rounded-lg p-10 text-center space-y-4">
-              <h2 className="font-serif text-2xl font-semibold text-forest">
+            <div className="bg-[#EFECE6] border border-ochre/35 rounded-lg p-10 text-center space-y-4">
+              <h2 className="font-serif text-2xl font-semibold text-[#17332A]">
                 No matching publications found
               </h2>
               <p className="text-sm text-slate-warm max-w-md mx-auto">
-                Try adjusting your search keywords or switching back to all twelve archived works.
+                Try adjusting your search keywords or switching back to all archived works.
               </p>
               <Button
                 tone="forest"
@@ -156,95 +191,114 @@ export const ResourcesPage: React.FC = () => {
               </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
               {filteredPublications.map((pub) => {
-                const isFeaturedBook = Boolean(pub.routeTo);
+                const isPaidBook = Boolean(pub.routeTo);
+                const slug = getPublicationSlug(pub);
+                const isDownloaded = downloadedId === pub.id;
 
                 return (
                   <article
                     key={pub.id}
-                    onClick={() => setActivePublication(pub)}
-                    className={`group rounded-lg p-6 flex flex-col justify-between gap-5 border transition-[border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 cursor-pointer ${
-                      isFeaturedBook
-                        ? 'bg-paper border-terracotta/60 hover:border-terracotta hover:shadow-[0_12px_26px_-12px_rgba(164,86,48,0.22)]'
-                        : 'bg-sand border-ochre/35 hover:border-ochre/80 hover:shadow-[0_12px_26px_-12px_rgba(26,58,42,0.16)]'
+                    className={`group rounded-lg p-5 sm:p-6 flex flex-col sm:flex-row gap-6 border transition-[border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-[#B55D35] hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(181,93,53,0.28)] ${
+                      isPaidBook
+                        ? 'bg-paper border-[#B55D35]/55'
+                        : 'bg-[#EFECE6] border-ochre/35'
                     }`}
                   >
-                    <div className="space-y-3">
-                      {/* Unboxed editorial metadata */}
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans text-slate-warm">
-                        <span className={`font-semibold ${isFeaturedBook ? 'text-terracotta' : 'text-forest'}`}>
-                          {pub.category}
-                        </span>
-                        <span aria-hidden="true" className="text-ochre">·</span>
-                        <span className="tabular-nums">{pub.year}</span>
-                        <span aria-hidden="true" className="text-ochre">·</span>
-                        <span>{pub.formatLabel}</span>
-                      </div>
+                    {/* Left Side: Crisp Vertical Document / Book Cover Thumbnail (2x size) */}
+                    <Link
+                      to={`/resources/${slug}`}
+                      className="self-start shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B55D35] rounded-md"
+                      aria-label={`Read ${pub.title}`}
+                    >
+                      <PublicationCoverThumbnail publication={pub} size="xl" />
+                    </Link>
 
-                      <h2
-                        className={`font-serif text-2xl font-semibold leading-snug text-balance transition-colors ${
-                          isFeaturedBook
-                            ? 'text-charcoal group-hover:text-terracotta'
-                            : 'text-forest group-hover:text-forest-hover'
-                        }`}
-                      >
-                        {pub.title}
-                      </h2>
-
-                      <p className="font-sans text-sm text-charcoal/85 leading-relaxed line-clamp-3">
-                        {pub.summary}
-                      </p>
-                    </div>
-
-                    <div className="pt-4 border-t border-ochre/25 space-y-3">
-                      <div className="flex items-center gap-2 text-xs text-slate-warm">
-                        {isFeaturedBook ? (
-                          <BookOpen className="w-3.5 h-3.5 text-terracotta shrink-0" />
-                        ) : (
-                          <FileText className="w-3.5 h-3.5 text-ochre shrink-0" />
-                        )}
-                        <span className="truncate">{pub.institution}</span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-3">
-                        {isFeaturedBook && pub.routeTo ? (
-                          <div
-                            className="flex flex-wrap items-center gap-2.5 w-full justify-between"
-                            onClick={(e) => e.stopPropagation()}
+                    {/* Right Side: Metadata, Title, Excerpt, Publisher & Actions */}
+                    <div className="min-w-0 flex-1 flex flex-col justify-between gap-4">
+                      <div className="space-y-2.5">
+                        {/* Unboxed editorial metadata */}
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans text-slate-warm">
+                          <span
+                            className={`font-semibold ${
+                              isPaidBook ? 'text-[#B55D35]' : 'text-[#17332A]'
+                            }`}
                           >
-                            <Button
-                              tone="terracotta"
-                              variant="primary"
-                              size="sm"
+                            {pub.category}
+                          </span>
+                          <span aria-hidden="true" className="text-ochre">·</span>
+                          <span className="tabular-nums">{pub.year}</span>
+                          <span aria-hidden="true" className="text-ochre">·</span>
+                          <span>{pub.formatLabel}</span>
+                        </div>
+
+                        <h2 className="font-serif text-xl sm:text-2xl font-semibold leading-snug text-balance">
+                          <Link
+                            to={`/resources/${slug}`}
+                            className={`transition-colors ${
+                              isPaidBook
+                                ? 'text-charcoal group-hover:text-[#B55D35]'
+                                : 'text-[#17332A] group-hover:text-[#B55D35]'
+                            }`}
+                          >
+                            {pub.title}
+                          </Link>
+                        </h2>
+
+                        <p className="font-sans text-sm text-charcoal/85 leading-relaxed line-clamp-2">
+                          {pub.summary}
+                        </p>
+                      </div>
+
+                      <div className="pt-3.5 border-t border-ochre/25 space-y-3">
+                        <div className="flex items-center gap-2 text-xs text-slate-warm">
+                          {isPaidBook ? (
+                            <BookOpen className="w-3.5 h-3.5 text-[#B55D35] shrink-0" />
+                          ) : (
+                            <FileText className="w-3.5 h-3.5 text-ochre shrink-0" />
+                          )}
+                          <span className="truncate">{pub.institution}</span>
+                        </div>
+
+                        {/* Actions Row */}
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <Link
+                            to={`/resources/${slug}`}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-sans font-semibold bg-[#17332A] hover:bg-forest-hover text-[#F7F4EE] transition-colors whitespace-nowrap"
+                          >
+                            <span>Read Full Text</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+
+                          {isPaidBook && pub.routeTo ? (
+                            <Link
                               to={pub.routeTo}
-                              rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-sans font-semibold bg-[#B55D35] hover:bg-terracotta-hover text-white transition-colors whitespace-nowrap"
                             >
-                              View Book Page
-                            </Button>
+                              <span>View Book Page</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </Link>
+                          ) : (
                             <button
                               type="button"
-                              onClick={() => setActivePublication(pub)}
-                              className="text-xs font-semibold text-forest hover:text-forest-hover underline underline-offset-4 decoration-ochre/60 cursor-pointer"
+                              onClick={() => handleDirectDownload(pub)}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-sans font-semibold border border-[#17332A]/35 text-[#17332A] hover:bg-[#17332A] hover:text-[#F7F4EE] transition-colors whitespace-nowrap cursor-pointer"
                             >
-                              Preview Entry
+                              {isDownloaded ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>PDF Downloaded</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Download className="w-3.5 h-3.5" />
+                                  <span>Download PDF</span>
+                                </>
+                              )}
                             </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActivePublication(pub);
-                            }}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:text-forest-hover transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-xs"
-                          >
-                            <span className="group-hover:underline underline-offset-4 decoration-ochre">
-                              Preview Entry
-                            </span>
-                            <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                          </button>
-                        )}
+                          )}
+                        </div>
                       </div>
                     </div>
                   </article>
@@ -256,11 +310,6 @@ export const ResourcesPage: React.FC = () => {
       </main>
 
       <Footer />
-
-      <PublicationPreviewModal
-        publication={activePublication}
-        onClose={() => setActivePublication(null)}
-      />
     </div>
   );
 };
