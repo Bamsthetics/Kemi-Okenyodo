@@ -6,7 +6,9 @@ import {
   Check,
   Download,
   FileText,
+  Lock,
   Search,
+  ShoppingBag,
   X,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
@@ -14,12 +16,24 @@ import { Footer } from '../components/Footer';
 import { Button } from '../components/ui/Button';
 import { PublicationCoverThumbnail } from '../components/PublicationCoverThumbnail';
 import {
+  PaidResourceCheckout,
+  PreOrderModal,
+} from '../components/PreOrderModal';
+import {
   Publication,
   PublicationCategory,
   getPublicationSlug,
 } from '../data/publicationsData';
-import { CMS_UPDATE_EVENT, getPublishedResources } from '../utils/cmsStore';
-import { fetchPublicResources } from '../utils/apiClient';
+import {
+  CMS_UPDATE_EVENT,
+  formatCurrencyPrice,
+  getPublishedResources,
+} from '../utils/cmsStore';
+import {
+  fetchPublicResources,
+  sortPublicationsByLatest,
+} from '../utils/apiClient';
+import { useGeoPricing } from '../hooks/useGeoPricing';
 import {
   ResourceDownloadModal,
   getSavedReaderEmail,
@@ -30,22 +44,27 @@ import {
 type FilterTab = 'All' | PublicationCategory;
 
 export const ResourcesPage: React.FC = () => {
-  const [publications, setPublications] = useState<Publication[]>(() => getPublishedResources());
+  const { currency, amazonKdpUrl } = useGeoPricing();
+  const [publications, setPublications] = useState<Publication[]>(() =>
+    sortPublicationsByLatest(getPublishedResources())
+  );
   const [selectedCategory, setSelectedCategory] = useState<FilterTab>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [downloadedId, setDownloadedId] = useState<string | null>(null);
   const [pendingDownloadPub, setPendingDownloadPub] = useState<Publication | null>(null);
+  const [checkoutResource, setCheckoutResource] = useState<PaidResourceCheckout | null>(null);
 
   useEffect(() => {
     let active = true;
     const load = () => {
       void fetchPublicResources().then((items) => {
-        if (active) setPublications(items);
+        if (active) setPublications(sortPublicationsByLatest(items));
       });
     };
 
     load();
-    const syncLocal = () => setPublications(getPublishedResources());
+    const syncLocal = () =>
+      setPublications(sortPublicationsByLatest(getPublishedResources()));
     window.addEventListener(CMS_UPDATE_EVENT, syncLocal);
     window.addEventListener('storage', syncLocal);
     return () => {
@@ -69,7 +88,7 @@ export const ResourcesPage: React.FC = () => {
 
   const filteredPublications = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return publications.filter((pub) => {
+    const matched = publications.filter((pub) => {
       const matchesCategory = selectedCategory === 'All' || pub.category === selectedCategory;
       if (!matchesCategory) return false;
       if (!query) return true;
@@ -82,6 +101,7 @@ export const ResourcesPage: React.FC = () => {
         pub.author.toLowerCase().includes(query)
       );
     });
+    return sortPublicationsByLatest(matched);
   }, [publications, selectedCategory, searchQuery]);
 
   const filterTabs: Array<{ key: FilterTab; label: string }> = [
@@ -100,6 +120,7 @@ export const ResourcesPage: React.FC = () => {
   };
 
   const handleDirectDownload = (pub: Publication) => {
+    if (pub.isPaid) return;
     const savedEmail = getSavedReaderEmail();
     if (!savedEmail) {
       setPendingDownloadPub(pub);
@@ -113,6 +134,17 @@ export const ResourcesPage: React.FC = () => {
   const handleUnlockedDownload = (pub: Publication) => {
     setPendingDownloadPub(null);
     executeDownload(pub);
+  };
+
+  const handleOpenResourceCheckout = (pub: Publication) => {
+    setCheckoutResource({
+      slug: getPublicationSlug(pub),
+      title: pub.title,
+      priceNgn: Number(pub.priceNgn ?? 0),
+      priceUsd: Number(pub.priceUsd ?? 0),
+      publisher: pub.institution,
+      category: pub.category,
+    });
   };
 
   return (
@@ -214,8 +246,17 @@ export const ResourcesPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
               {filteredPublications.map((pub) => {
                 const isPaidBook = Boolean(pub.routeTo);
+                const isPaidResource = Boolean(pub.isPaid) && !isPaidBook;
                 const slug = getPublicationSlug(pub);
                 const isDownloaded = downloadedId === pub.id;
+                const regionalResourcePrice = isPaidResource
+                  ? formatCurrencyPrice(
+                      currency === 'NGN'
+                        ? Number(pub.priceNgn ?? 0)
+                        : Number(pub.priceUsd ?? 0),
+                      currency
+                    )
+                  : null;
 
                 return (
                   <article
@@ -238,19 +279,30 @@ export const ResourcesPage: React.FC = () => {
                     {/* Right Side: Metadata, Title, Excerpt, Publisher & Actions */}
                     <div className="min-w-0 flex-1 flex flex-col justify-between gap-4">
                       <div className="space-y-2.5">
-                        {/* Unboxed editorial metadata */}
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-sans text-slate-warm">
-                          <span
-                            className={`font-semibold ${
-                              isPaidBook ? 'text-[#B55D35]' : 'text-[#17332A]'
-                            }`}
-                          >
-                            {pub.category}
-                          </span>
-                          <span aria-hidden="true" className="text-ochre">·</span>
-                          <span className="tabular-nums">{pub.year}</span>
-                          <span aria-hidden="true" className="text-ochre">·</span>
-                          <span>{pub.formatLabel}</span>
+                        {/* Editorial metadata row + subtle terracotta price badge for paid digital resources */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-sans text-slate-warm">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span
+                              className={`font-semibold ${
+                                isPaidBook || isPaidResource
+                                  ? 'text-[#B55D35]'
+                                  : 'text-[#17332A]'
+                              }`}
+                            >
+                              {pub.category}
+                            </span>
+                            <span aria-hidden="true" className="text-ochre">·</span>
+                            <span className="tabular-nums">{pub.year}</span>
+                            <span aria-hidden="true" className="text-ochre">·</span>
+                            <span>{pub.formatLabel}</span>
+                          </div>
+
+                          {regionalResourcePrice && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#B55D35]/12 border border-[#B55D35]/30 text-[11px] font-semibold text-[#B55D35] tabular-nums">
+                              <Lock className="w-3 h-3" />
+                              <span>{regionalResourcePrice}</span>
+                            </span>
+                          )}
                         </div>
 
                         <h2 className="font-serif text-xl sm:text-2xl font-semibold leading-snug text-balance">
@@ -287,7 +339,7 @@ export const ResourcesPage: React.FC = () => {
                             to={`/resources/${slug}`}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-sans font-semibold bg-[#17332A] hover:bg-forest-hover text-[#F7F4EE] transition-colors whitespace-nowrap"
                           >
-                            <span>Read Full Text</span>
+                            <span>{isPaidResource ? 'Preview Abstract' : 'Read Full Text'}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </Link>
 
@@ -299,6 +351,15 @@ export const ResourcesPage: React.FC = () => {
                               <span>View Book Page</span>
                               <ArrowRight className="w-3.5 h-3.5" />
                             </Link>
+                          ) : isPaidResource ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenResourceCheckout(pub)}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-sans font-semibold bg-[#B55D35] hover:bg-terracotta-hover text-white transition-colors whitespace-nowrap cursor-pointer"
+                            >
+                              <ShoppingBag className="w-3.5 h-3.5" />
+                              <span>Purchase Digital Copy</span>
+                            </button>
                           ) : (
                             <button
                               type="button"
@@ -313,7 +374,7 @@ export const ResourcesPage: React.FC = () => {
                               ) : (
                                 <>
                                   <Download className="w-3.5 h-3.5" />
-                                  <span>Download PDF</span>
+                                  <span>Download Free PDF</span>
                                 </>
                               )}
                             </button>
@@ -335,6 +396,14 @@ export const ResourcesPage: React.FC = () => {
         publication={pendingDownloadPub}
         onClose={() => setPendingDownloadPub(null)}
         onUnlockedDownload={handleUnlockedDownload}
+      />
+
+      <PreOrderModal
+        isOpen={Boolean(checkoutResource)}
+        onClose={() => setCheckoutResource(null)}
+        currency={currency}
+        amazonKdpUrl={amazonKdpUrl}
+        resource={checkoutResource}
       />
     </div>
   );

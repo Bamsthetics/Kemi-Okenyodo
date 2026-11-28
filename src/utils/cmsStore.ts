@@ -23,10 +23,14 @@ export interface SiteSettings {
       paperback: number;
     };
   };
+  amazonKdpUrl: string;
   contactEmail: string;
   supportEmail: string;
   contactPhone: string;
 }
+
+export const DEFAULT_AMAZON_KDP_URL =
+  'https://www.amazon.com/s?k=Built+With+Them+Kemi+Okenyodo';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   pricing: {
@@ -39,10 +43,25 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       paperback: BOOK_PRICING.USD.paperback,
     },
   },
+  amazonKdpUrl: DEFAULT_AMAZON_KDP_URL,
   contactEmail: 'contact@kemiokenyodo.com',
   supportEmail: 'tech@kemiokenyodo.com',
   contactPhone: '+234 809 125 7245',
 };
+
+export function sanitizeExternalUrl(url: string | undefined | null, fallback = DEFAULT_AMAZON_KDP_URL): string {
+  const trimmed = (url || '').trim();
+  if (!trimmed) return fallback;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    // ignore malformed URL
+  }
+  return fallback;
+}
 
 function notifyCmsUpdated(): void {
   if (typeof window !== 'undefined') {
@@ -81,18 +100,44 @@ export function hydratePublication(pub: Publication): Publication {
       ? 'Official Autobiography'
       : pub.institution;
 
+  const isBuiltWithThem =
+    pub.id === 'book-1' ||
+    slug === 'built-with-them' ||
+    slug.startsWith('built-with-them');
+
+  const normalizedSlug = isBuiltWithThem ? 'built-with-them' : slug;
+
   const normalizedCoverImageUrl =
-    pub.id === 'book-1' &&
+    isBuiltWithThem &&
     pub.coverImageUrl === 'https://assets.kemiokenyodo.com/images/isometric%20mockup.png'
       ? 'https://assets.kemiokenyodo.com/images/Kemi%20Okenyodo%20Built%20With%20Them%20Cover%20Design.png'
       : pub.coverImageUrl;
+
+  const normalizedAmazonKdpUrl = pub.amazonKdpUrl
+    ? sanitizeExternalUrl(pub.amazonKdpUrl, DEFAULT_AMAZON_KDP_URL)
+    : isBuiltWithThem
+    ? DEFAULT_AMAZON_KDP_URL
+    : undefined;
 
   return {
     ...pub,
     category: normalizedCategory,
     institution: normalizedInstitution,
     coverImageUrl: normalizedCoverImageUrl,
-    slug,
+    slug: normalizedSlug,
+    isPaid: isBuiltWithThem ? pub.isPaid ?? true : pub.isPaid,
+    priceNgn: isBuiltWithThem
+      ? typeof pub.priceNgn === 'number' && pub.priceNgn >= 0
+        ? pub.priceNgn
+        : BOOK_PRICING.NGN.digital
+      : pub.priceNgn,
+    priceUsd: isBuiltWithThem
+      ? typeof pub.priceUsd === 'number' && pub.priceUsd >= 0
+        ? pub.priceUsd
+        : BOOK_PRICING.USD.digital
+      : pub.priceUsd,
+    amazonKdpUrl: normalizedAmazonKdpUrl,
+    routeTo: isBuiltWithThem ? '/builtwiththem' : pub.routeTo,
     status: pub.status ?? 'Published',
     readTime: defaultReadTime,
     pullQuote: defaultPullQuote,
@@ -139,7 +184,13 @@ export function getStoredOrders(): AdminTransaction[] {
     if (!raw) return INITIAL_TRANSACTIONS;
     const parsed = JSON.parse(raw) as AdminTransaction[];
     if (!Array.isArray(parsed) || parsed.length === 0) return INITIAL_TRANSACTIONS;
-    return parsed;
+    return parsed.map((row) => ({
+      ...row,
+      itemTitle: row.itemTitle || 'Built With Them',
+      channel:
+        row.channel ||
+        (row.experience === 'Paperback Experience' ? 'amazon_kdp' : 'paystack'),
+    }));
   } catch {
     return INITIAL_TRANSACTIONS;
   }
@@ -184,6 +235,10 @@ export function getSiteSettings(): SiteSettings {
               : DEFAULT_SITE_SETTINGS.pricing.USD.paperback,
         },
       },
+      amazonKdpUrl: sanitizeExternalUrl(
+        parsed.amazonKdpUrl,
+        DEFAULT_SITE_SETTINGS.amazonKdpUrl
+      ),
       contactEmail: parsed.contactEmail || DEFAULT_SITE_SETTINGS.contactEmail,
       supportEmail: parsed.supportEmail || DEFAULT_SITE_SETTINGS.supportEmail,
       contactPhone: parsed.contactPhone || DEFAULT_SITE_SETTINGS.contactPhone,
@@ -213,21 +268,58 @@ export function formatCurrencyPrice(amount: number, currency: CurrencyCode): str
   })}`;
 }
 
-export function getLiveBookPricing(settings: SiteSettings = getSiteSettings()): Record<CurrencyCode, BookPriceTier> {
+export function getBuiltWithThemPublication(
+  resources: Publication[] = getStoredResources()
+): Publication | undefined {
+  return resources.find(
+    (item) =>
+      item.id === 'book-1' ||
+      getPublicationSlug(item) === 'built-with-them' ||
+      getPublicationSlug(item).startsWith('built-with-them')
+  );
+}
+
+export function getLiveAmazonKdpUrl(
+  builtWithThemPub?: Publication | null,
+  settings: SiteSettings = getSiteSettings()
+): string {
+  const pub = builtWithThemPub ?? getBuiltWithThemPublication();
+  return sanitizeExternalUrl(
+    pub?.amazonKdpUrl || settings.amazonKdpUrl,
+    DEFAULT_AMAZON_KDP_URL
+  );
+}
+
+export function getLiveBookPricing(
+  settings: SiteSettings = getSiteSettings(),
+  builtWithThemPub?: Publication | null
+): Record<CurrencyCode, BookPriceTier> {
+  const pub = builtWithThemPub ?? getBuiltWithThemPublication();
+  const digitalNgn =
+    typeof pub?.priceNgn === 'number' && Number.isFinite(pub.priceNgn) && pub.priceNgn >= 0
+      ? pub.priceNgn
+      : settings.pricing.NGN.digital ?? BOOK_PRICING.NGN.digital;
+  const digitalUsd =
+    typeof pub?.priceUsd === 'number' && Number.isFinite(pub.priceUsd) && pub.priceUsd >= 0
+      ? pub.priceUsd
+      : settings.pricing.USD.digital ?? BOOK_PRICING.USD.digital;
+  const paperbackNgn = settings.pricing.NGN.paperback ?? BOOK_PRICING.NGN.paperback;
+  const paperbackUsd = settings.pricing.USD.paperback ?? BOOK_PRICING.USD.paperback;
+
   return {
     NGN: {
       symbol: '₦',
-      digital: settings.pricing.NGN.digital,
-      digitalFormatted: formatCurrencyPrice(settings.pricing.NGN.digital, 'NGN'),
-      paperback: settings.pricing.NGN.paperback,
-      paperbackFormatted: formatCurrencyPrice(settings.pricing.NGN.paperback, 'NGN'),
+      digital: digitalNgn,
+      digitalFormatted: formatCurrencyPrice(digitalNgn, 'NGN'),
+      paperback: paperbackNgn,
+      paperbackFormatted: formatCurrencyPrice(paperbackNgn, 'NGN'),
     },
     USD: {
       symbol: '$',
-      digital: settings.pricing.USD.digital,
-      digitalFormatted: formatCurrencyPrice(settings.pricing.USD.digital, 'USD'),
-      paperback: settings.pricing.USD.paperback,
-      paperbackFormatted: formatCurrencyPrice(settings.pricing.USD.paperback, 'USD'),
+      digital: digitalUsd,
+      digitalFormatted: formatCurrencyPrice(digitalUsd, 'USD'),
+      paperback: paperbackUsd,
+      paperbackFormatted: formatCurrencyPrice(paperbackUsd, 'USD'),
     },
   };
 }

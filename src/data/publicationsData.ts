@@ -30,6 +30,12 @@ export interface Publication {
   pdfUrl?: string;
   pdfFileName?: string;
   pdfFileSize?: string;
+  isPaid?: boolean;
+  priceNgn?: number;
+  priceUsd?: number;
+  privatePdfKey?: string;
+  hasPrivatePdf?: boolean;
+  amazonKdpUrl?: string;
   featured?: boolean;
   status?: PublicationStatus;
   routeTo?: string;
@@ -362,6 +368,7 @@ export const PUBLICATIONS: Publication[] = [
   // =========================================================================
   {
     id: 'book-1',
+    slug: 'built-with-them',
     title: 'Built With Them: A Life in Public Safety, Justice and the Leadership of Women',
     category: 'Books',
     formatLabel: 'Book · First Edition',
@@ -369,6 +376,10 @@ export const PUBLICATIONS: Publication[] = [
     author: 'Oluwakemi Okenyodo',
     institution: 'Official Autobiography',
     pages: '320 pages · Digital & Paperback',
+    isPaid: true,
+    priceNgn: 10000,
+    priceUsd: 14.99,
+    amazonKdpUrl: 'https://www.amazon.com/s?k=Built+With+Them+Kemi+Okenyodo',
     summary:
       'Kemi Okenyodo’s landmark book chronicling over two decades of frontline governance reform, participatory public safety, and the transformative power of women’s leadership in justice institutions.',
     abstract: [

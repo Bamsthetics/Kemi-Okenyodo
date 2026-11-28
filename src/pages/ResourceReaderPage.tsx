@@ -13,21 +13,36 @@ import {
   EyeOff,
   FileText,
   Library,
+  Lock,
   Mail,
   Phone,
+  ShoppingBag,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { Button } from '../components/ui/Button';
 import { PublicationCoverThumbnail } from '../components/PublicationCoverThumbnail';
 import {
+  PaidResourceCheckout,
+  PreOrderModal,
+} from '../components/PreOrderModal';
+import {
   RichMarkdownContent,
   extractMarkdownHeadings,
 } from '../components/RichMarkdownContent';
 import { PRESS_ARTICLES, PressArticle } from '../data/pressData';
 import { Publication, getPublicationSlug } from '../data/publicationsData';
-import { CMS_UPDATE_EVENT, getStoredResources } from '../utils/cmsStore';
-import { fetchPublicResourceBySlug, fetchPublicResources } from '../utils/apiClient';
+import {
+  CMS_UPDATE_EVENT,
+  formatCurrencyPrice,
+  getStoredResources,
+} from '../utils/cmsStore';
+import {
+  fetchPublicResourceBySlug,
+  fetchPublicResources,
+  sortPublicationsByLatest,
+} from '../utils/apiClient';
+import { useGeoPricing } from '../hooks/useGeoPricing';
 import {
   ResourceDownloadModal,
   getSavedReaderEmail,
@@ -58,6 +73,9 @@ interface UnifiedDocument {
   pdfUrl?: string;
   pdfFileName?: string;
   pdfFileSize?: string;
+  isPaid?: boolean;
+  priceNgn?: number;
+  priceUsd?: number;
   routeTo?: string;
   externalUrl?: string;
   externalLabel?: string;
@@ -96,9 +114,12 @@ function publicationToUnified(pub: Publication): UnifiedDocument {
         ? pub.references
         : [apaCitation, chicagoCitation],
     coverImageUrl: pub.coverImageUrl,
-    pdfUrl: pub.pdfUrl,
+    pdfUrl: pub.isPaid ? undefined : pub.pdfUrl,
     pdfFileName: pub.pdfFileName,
     pdfFileSize: pub.pdfFileSize,
+    isPaid: Boolean(pub.isPaid),
+    priceNgn: pub.priceNgn,
+    priceUsd: pub.priceUsd,
     routeTo: pub.routeTo,
     sourcePublication: pub,
   };
@@ -158,11 +179,15 @@ function pressArticleToUnified(article: PressArticle): UnifiedDocument {
 
 export const ResourceReaderPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const [resources, setResources] = useState<Publication[]>(() => getStoredResources());
+  const { currency, amazonKdpUrl } = useGeoPricing();
+  const [resources, setResources] = useState<Publication[]>(() =>
+    sortPublicationsByLatest(getStoredResources())
+  );
   const [copiedCitation, setCopiedCitation] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
   const [pendingDownloadPub, setPendingDownloadPub] = useState<Publication | null>(null);
+  const [checkoutResource, setCheckoutResource] = useState<PaidResourceCheckout | null>(null);
   const [activeAnchorId, setActiveAnchorId] = useState<string>('doc-title');
   const [scrollProgress, setScrollProgress] = useState(0);
 
@@ -234,7 +259,7 @@ export const ResourceReaderPage: React.FC = () => {
       });
     }
 
-    if (doc.pdfUrl) {
+    if (doc.pdfUrl && !doc.isPaid) {
       baseItems.push({ id: 'doc-pdf-preview', label: 'PDF Preview' });
     }
 
@@ -288,6 +313,24 @@ export const ResourceReaderPage: React.FC = () => {
   }
 
   const isPaidBook = Boolean(doc.routeTo);
+  const isPaidResource = Boolean(doc.isPaid) && !isPaidBook;
+  const formattedResourcePrice = isPaidResource
+    ? formatCurrencyPrice(
+        currency === 'NGN' ? Number(doc.priceNgn ?? 0) : Number(doc.priceUsd ?? 0),
+        currency
+      )
+    : null;
+
+  const openResourceCheckout = () => {
+    setCheckoutResource({
+      slug: doc.slug,
+      title: doc.title,
+      priceNgn: Number(doc.priceNgn ?? 0),
+      priceUsd: Number(doc.priceUsd ?? 0),
+      publisher: doc.institution,
+      category: doc.category,
+    });
+  };
 
   const apaCitation = `${doc.author} (${doc.year}). ${doc.title}. ${doc.institution}.`;
   const chicagoCitation = `${doc.author}. "${doc.title}." ${doc.institution}, ${doc.year}.`;
@@ -308,6 +351,10 @@ export const ResourceReaderPage: React.FC = () => {
   };
 
   const handleDownloadPdf = () => {
+    if (isPaidResource) {
+      openResourceCheckout();
+      return;
+    }
     const savedEmail = getSavedReaderEmail();
     if (!savedEmail) {
       setPendingDownloadPub(doc.sourcePublication);
@@ -330,9 +377,11 @@ export const ResourceReaderPage: React.FC = () => {
     }
   };
 
-  const relatedResources = resources
-    .filter((p) => getPublicationSlug(p) !== doc.slug && (p.status ?? 'Published') === 'Published')
-    .slice(0, 3);
+  const relatedResources = sortPublicationsByLatest(
+    resources.filter(
+      (p) => getPublicationSlug(p) !== doc.slug && (p.status ?? 'Published') === 'Published'
+    )
+  ).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-[#F7F4EE] text-charcoal flex flex-col font-sans">
@@ -415,6 +464,15 @@ export const ResourceReaderPage: React.FC = () => {
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>Order Book</span>
               </Link>
+            ) : isPaidResource ? (
+              <button
+                type="button"
+                onClick={openResourceCheckout}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-sans font-semibold bg-[#B55D35] hover:bg-terracotta-hover text-white transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Purchase Digital Copy ({formattedResourcePrice})</span>
+              </button>
             ) : (
               <button
                 type="button"
@@ -513,6 +571,15 @@ export const ResourceReaderPage: React.FC = () => {
                         <Clock className="w-3.5 h-3.5 text-ochre" />
                         {doc.readTime}
                       </span>
+                      {formattedResourcePrice && (
+                        <>
+                          <span aria-hidden="true" className="text-ochre">·</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#B55D35]/12 border border-[#B55D35]/30 text-[11px] font-semibold text-[#B55D35] tabular-nums">
+                            <Lock className="w-3 h-3" />
+                            <span>Paid Digital Copy · {formattedResourcePrice}</span>
+                          </span>
+                        </>
+                      )}
                     </div>
 
                     <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold text-[#17332A] leading-[1.12] tracking-tight text-balance">
@@ -658,8 +725,34 @@ export const ResourceReaderPage: React.FC = () => {
                 <RichMarkdownContent markdown={doc.bodyMarkdown} />
               </div>
 
-              {/* Embedded PDF Document Preview Viewer (when pdfUrl is attached) */}
-              {doc.pdfUrl && (
+              {/* Paid Digital Resource Purchase Callout */}
+              {isPaidResource && formattedResourcePrice && (
+                <section className="bg-[#EFECE6] border border-[#B55D35]/40 rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                  <div className="space-y-2 max-w-xl">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-sans font-semibold uppercase tracking-[0.12em] text-[#B55D35]">
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>Full Digital Edition · {formattedResourcePrice}</span>
+                    </div>
+                    <h2 className="font-serif text-2xl font-semibold text-[#17332A]">
+                      Purchase the Complete Protected PDF
+                    </h2>
+                    <p className="text-sm text-slate-warm leading-relaxed">
+                      Receive instant tokenized delivery of the complete PDF document directly to your inbox, valid for up to 5 secure downloads.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openResourceCheckout}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md text-xs sm:text-sm font-sans font-semibold bg-[#B55D35] hover:bg-terracotta-hover text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    <span>Purchase Digital Copy ({formattedResourcePrice})</span>
+                  </button>
+                </section>
+              )}
+
+              {/* Embedded PDF Document Preview Viewer (only for free open-access PDFs) */}
+              {doc.pdfUrl && !isPaidResource && (
                 <section
                   id="doc-pdf-preview"
                   className="scroll-mt-28 bg-[#EFECE6] border border-ochre/35 rounded-lg p-5 sm:p-6 space-y-4"
@@ -863,6 +956,14 @@ export const ResourceReaderPage: React.FC = () => {
         publication={pendingDownloadPub}
         onClose={() => setPendingDownloadPub(null)}
         onUnlockedDownload={handleUnlockedDownload}
+      />
+
+      <PreOrderModal
+        isOpen={Boolean(checkoutResource)}
+        onClose={() => setCheckoutResource(null)}
+        currency={currency}
+        amazonKdpUrl={amazonKdpUrl}
+        resource={checkoutResource}
       />
     </div>
   );

@@ -20,7 +20,7 @@ export const Footer: React.FC<FooterProps> = ({
   };
 
   return (
-    <footer className="mt-[100px] bg-forest text-paper/85 py-12 md:py-16 border-t border-ochre/30">
+    <footer className="mt-[200px] bg-forest text-paper/85 py-12 md:py-16 border-t border-ochre/30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start pb-12 border-b border-paper/15">
           {/* Brand Info (5 cols) */}

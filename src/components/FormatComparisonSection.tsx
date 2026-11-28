@@ -11,19 +11,24 @@ import {
 import { FORMAT_OPTIONS } from '../data/bookContent';
 import { BookFormat } from '../types/book';
 import { BOOK_PRICING, BookPriceTier, CurrencyCode } from '../config/pricing';
+import { DEFAULT_AMAZON_KDP_URL, sanitizeExternalUrl } from '../utils/cmsStore';
+import { trackKdpClick } from '../utils/apiClient';
 import { Button } from './ui/Button';
 
 interface FormatComparisonSectionProps {
   onOpenPreOrder: (format: BookFormat) => void;
   currency?: CurrencyCode;
   price?: BookPriceTier;
+  amazonKdpUrl?: string;
 }
 
 export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = ({
   onOpenPreOrder,
   currency = 'NGN',
   price = BOOK_PRICING[currency],
+  amazonKdpUrl,
 }) => {
+  const resolvedKdpUrl = sanitizeExternalUrl(amazonKdpUrl, DEFAULT_AMAZON_KDP_URL);
   return (
     <section id="formats" className="py-16 md:py-24 bg-paper border-b border-ochre/25">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -93,7 +98,7 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                           ? currency === 'NGN'
                             ? 'Nigerian Naira (₦) via Paystack'
                             : 'US Dollars ($) via Paystack'
-                          : 'Print experience via Amazon KDP'}
+                          : 'Fulfilled globally in print via Amazon KDP'}
                       </span>
                     </div>
                   </div>
@@ -161,9 +166,10 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                       tone="forest"
                       variant="primary"
                       size="md"
-                      href={format.amazonUrl}
+                      href={resolvedKdpUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() => trackKdpClick('built-with-them')}
                       rightIcon={<ExternalLink className="w-4 h-4" />}
                       className="w-full"
                     >

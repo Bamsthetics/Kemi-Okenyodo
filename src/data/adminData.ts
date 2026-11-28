@@ -6,6 +6,8 @@ export type BookExperienceType = 'Digital Experience' | 'Paperback Experience';
 
 export interface AdminTransaction {
   id: string;
+  itemTitle: string;
+  channel?: 'paystack' | 'amazon_kdp' | 'external' | string;
   buyerName: string;
   buyerEmail: string;
   experience: BookExperienceType;
@@ -23,6 +25,8 @@ export interface AdminTransaction {
 export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   {
     id: 'tx-01',
+    itemTitle: 'Built With Them',
+    channel: 'paystack',
     buyerName: 'Amina Bello',
     buyerEmail: 'a.bello@igss-abuja.org',
     experience: 'Digital Experience',
@@ -37,6 +41,8 @@ export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   },
   {
     id: 'tx-02',
+    itemTitle: 'Built With Them',
+    channel: 'amazon_kdp',
     buyerName: 'Marcus Vance',
     buyerEmail: 'mvance@opensociety-law.org',
     experience: 'Paperback Experience',
@@ -52,6 +58,8 @@ export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   },
   {
     id: 'tx-03',
+    itemTitle: 'Built With Them',
+    channel: 'paystack',
     buyerName: 'Funke Adeyemi',
     buyerEmail: 'funke.adeyemi@justicefirst.ng',
     experience: 'Digital Experience',
@@ -66,6 +74,8 @@ export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   },
   {
     id: 'tx-04',
+    itemTitle: 'Built With Them',
+    channel: 'paystack',
     buyerName: 'Chidi Okonkwo',
     buyerEmail: 'chidi.okonkwo@lagosbar.org',
     experience: 'Digital Experience',
@@ -80,6 +90,8 @@ export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   },
   {
     id: 'tx-05',
+    itemTitle: 'Built With Them',
+    channel: 'paystack',
     buyerName: 'Dr. Helena Lindqvist',
     buyerEmail: 'h.lindqvist@nordicafrica.se',
     experience: 'Digital Experience',
@@ -94,6 +106,8 @@ export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   },
   {
     id: 'tx-06',
+    itemTitle: 'Built With Them',
+    channel: 'paystack',
     buyerName: 'Ibrahim Musa',
     buyerEmail: 'imusa@kanocivicforum.ng',
     experience: 'Digital Experience',
@@ -108,6 +122,8 @@ export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   },
   {
     id: 'tx-07',
+    itemTitle: 'Built With Them',
+    channel: 'amazon_kdp',
     buyerName: 'Ngozi Nwosu',
     buyerEmail: 'n.nwosu@womengovernance.org',
     experience: 'Paperback Experience',
@@ -123,6 +139,8 @@ export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   },
   {
     id: 'tx-08',
+    itemTitle: 'Built With Them',
+    channel: 'amazon_kdp',
     buyerName: 'Tunde Bakare-Lawal',
     buyerEmail: 'tbakare@abujapolicy.ng',
     experience: 'Paperback Experience',
@@ -138,6 +156,8 @@ export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   },
   {
     id: 'tx-09',
+    itemTitle: 'Built With Them',
+    channel: 'paystack',
     buyerName: 'Sarah Mensah',
     buyerEmail: 'smensah@accraruleoflaw.gh',
     experience: 'Digital Experience',
@@ -152,6 +172,8 @@ export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   },
   {
     id: 'tx-10',
+    itemTitle: 'Built With Them',
+    channel: 'paystack',
     buyerName: 'Zainab Abdullahi',
     buyerEmail: 'z.abdullahi@bornopeace.org',
     experience: 'Digital Experience',
@@ -166,6 +188,8 @@ export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   },
   {
     id: 'tx-11',
+    itemTitle: 'Built With Them',
+    channel: 'paystack',
     buyerName: 'Prof. David Okafor',
     buyerEmail: 'd.okafor@unilag-law.edu.ng',
     experience: 'Digital Experience',
@@ -180,6 +204,8 @@ export const INITIAL_TRANSACTIONS: AdminTransaction[] = [
   },
   {
     id: 'tx-12',
+    itemTitle: 'Built With Them',
+    channel: 'amazon_kdp',
     buyerName: 'Claire Beaumont',
     buyerEmail: 'c.beaumont@chatham-fellows.uk',
     experience: 'Paperback Experience',

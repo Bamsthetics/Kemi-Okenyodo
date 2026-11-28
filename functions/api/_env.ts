@@ -1,6 +1,8 @@
 export interface CloudflareEnv {
   DB: D1Database;
   PUBLIC_BUCKET: R2Bucket;
+  PRIVATE_BUCKET: R2Bucket;
+  ADMIN_USERNAME: string;
   ADMIN_PASSWORD: string;
 }
 
@@ -28,34 +30,34 @@ function constantTimeEqual(a: string, b: string): boolean {
 }
 
 export function isAuthorizedAdmin(request: Request, env: CloudflareEnv): boolean {
+  const configuredUsername = env?.ADMIN_USERNAME;
   const configuredPassword = env?.ADMIN_PASSWORD;
-  if (!configuredPassword || configuredPassword.trim().length === 0) {
+  if (
+    !configuredUsername ||
+    configuredUsername.trim().length === 0 ||
+    !configuredPassword ||
+    configuredPassword.trim().length === 0
+  ) {
     return false;
   }
 
-  const authHeader = request.headers.get('Authorization') || '';
-  if (!authHeader.startsWith('Bearer ')) {
+  const providedUsername = request.headers.get('X-Admin-User') ?? '';
+  const providedAuth = request.headers.get('Authorization') ?? '';
+  const expectedAuth = `Bearer ${configuredPassword}`;
+
+  if (!providedUsername || !providedAuth) {
     return false;
   }
 
-  const provided = authHeader.slice('Bearer '.length).trim();
-  if (!provided) {
-    return false;
-  }
-
-  return constantTimeEqual(provided, configuredPassword);
+  // Evaluate both constant-time checks to avoid leaking which credential failed
+  const userMatches = constantTimeEqual(providedUsername, configuredUsername);
+  const passMatches = constantTimeEqual(providedAuth, expectedAuth);
+  return userMatches && passMatches;
 }
 
 export function requireAdminResponse(request: Request, env: CloudflareEnv): Response | null {
-  if (!env?.ADMIN_PASSWORD || env.ADMIN_PASSWORD.trim().length === 0) {
-    return jsonResponse(
-      { ok: false, error: 'ADMIN_PASSWORD is not configured on the server.' },
-      503
-    );
-  }
-
   if (!isAuthorizedAdmin(request, env)) {
-    return jsonResponse({ ok: false, error: 'Unauthorized.' }, 401);
+    return jsonResponse({ ok: false, error: 'Invalid credentials' }, 401);
   }
 
   return null;

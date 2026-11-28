@@ -15,7 +15,7 @@ import { BookFormat, OrderConfirmation } from '../types/book';
 import { useGeoPricing } from '../hooks/useGeoPricing';
 
 export const BuiltWithThemPage: React.FC = () => {
-  const { currency, price } = useGeoPricing();
+  const { currency, price, amazonKdpUrl } = useGeoPricing();
   const [isPreOrderOpen, setIsPreOrderOpen] = useState(false);
   const [preOrderFormat, setPreOrderFormat] = useState<BookFormat>('digital');
   const [isExcerptOpen, setIsExcerptOpen] = useState(false);
@@ -92,6 +92,7 @@ export const BuiltWithThemPage: React.FC = () => {
           onOpenPreOrder={handleOpenPreOrder}
           currency={currency}
           price={price}
+          amazonKdpUrl={amazonKdpUrl}
         />
 
         {/* 5. Author Spotlight: Kemi Okenyodo */}
@@ -117,6 +118,8 @@ export const BuiltWithThemPage: React.FC = () => {
         onClose={() => setIsPreOrderOpen(false)}
         initialFormat={preOrderFormat}
         currency={currency}
+        price={price}
+        amazonKdpUrl={amazonKdpUrl}
         onOrderComplete={handleOrderComplete}
       />
 

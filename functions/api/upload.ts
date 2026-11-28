@@ -29,17 +29,29 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
   if (authError) return authError;
 
   try {
+    const reqUrl = new URL(context.request.url);
     const formData = await context.request.formData();
     const fileEntry = formData.get('file');
     const requestedFolder = String(formData.get('folder') || 'covers')
       .trim()
       .toLowerCase();
+    const visibilityParam = (
+      reqUrl.searchParams.get('visibility') ||
+      String(formData.get('visibility') || 'public')
+    )
+      .trim()
+      .toLowerCase();
+    const isPrivate = visibilityParam === 'private';
 
     if (!(fileEntry instanceof File)) {
       return jsonResponse({ ok: false, error: 'A binary file upload is required.' }, 400);
     }
 
-    const folder = ALLOWED_FOLDERS.has(requestedFolder) ? requestedFolder : 'covers';
+    const folder = ALLOWED_FOLDERS.has(requestedFolder)
+      ? requestedFolder
+      : isPrivate
+      ? 'pdfs'
+      : 'covers';
     const contentType =
       fileEntry.type || (folder === 'pdfs' ? 'application/pdf' : 'application/octet-stream');
 
@@ -71,6 +83,34 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
     const key = `${folder}/${Date.now()}-${sanitizedName}`;
     const arrayBuffer = await fileEntry.arrayBuffer();
 
+    if (isPrivate) {
+      if (!context.env.PRIVATE_BUCKET) {
+        return jsonResponse(
+          { ok: false, error: 'PRIVATE_BUCKET R2 binding is not configured.' },
+          503
+        );
+      }
+
+      await context.env.PRIVATE_BUCKET.put(key, arrayBuffer, {
+        httpMetadata: {
+          contentType: folder === 'pdfs' ? 'application/pdf' : contentType,
+          cacheControl: 'private, no-store',
+        },
+      });
+
+      // Never return a public URL for private bucket uploads
+      return jsonResponse(
+        {
+          ok: true,
+          key,
+          visibility: 'private',
+          size: fileEntry.size,
+          fileName: fileEntry.name,
+        },
+        200
+      );
+    }
+
     await context.env.PUBLIC_BUCKET.put(key, arrayBuffer, {
       httpMetadata: {
         contentType: folder === 'pdfs' ? 'application/pdf' : contentType,
@@ -83,6 +123,7 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
         ok: true,
         key,
         url: `https://assets.kemiokenyodo.com/${key}`,
+        visibility: 'public',
         size: fileEntry.size,
         fileName: fileEntry.name,
       },

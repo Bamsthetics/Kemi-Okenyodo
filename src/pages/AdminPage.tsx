@@ -22,21 +22,20 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Menu,
   Pencil,
   Plus,
   Quote,
   RefreshCw,
   RotateCcw,
   Search,
-  Settings,
   ShieldCheck,
   ShoppingBag,
   Trash2,
+  User,
   Users,
   X,
 } from 'lucide-react';
-import { Navbar } from '../components/Navbar';
-import { Footer } from '../components/Footer';
 import { Button } from '../components/ui/Button';
 import { PublicationCoverThumbnail } from '../components/PublicationCoverThumbnail';
 import { RichMarkdownContent } from '../components/RichMarkdownContent';
@@ -49,12 +48,14 @@ import {
   slugifyTitle,
 } from '../data/publicationsData';
 import {
+  DEFAULT_AMAZON_KDP_URL,
   DEFAULT_SITE_SETTINGS,
   SiteSettings,
   formatCurrencyPrice,
   getSiteSettings,
   getStoredOrders,
   getStoredResources,
+  sanitizeExternalUrl,
   saveSiteSettings,
   saveStoredOrders,
   saveStoredResources,
@@ -67,11 +68,14 @@ import {
   mapD1OrderToTransaction,
   mapD1RowToPublication,
   mapPublicationToD1Payload,
+  sortPublicationsByLatest,
 } from '../utils/apiClient';
 
+const ADMIN_USER_SESSION_KEY = 'kemi_admin_username';
 const ADMIN_TOKEN_SESSION_KEY = 'kemi_admin_password';
+const ADMIN_PREVIEW_SESSION_KEY = 'kemi_admin_preview_mode';
 
-type AdminTab = 'sales' | 'resources' | 'leads' | 'settings';
+type AdminTab = 'sales' | 'resources' | 'leads';
 
 interface EditorDraft {
   id: string;
@@ -90,9 +94,19 @@ interface EditorDraft {
   coverImageUrl: string;
   pdfUrl: string;
   pdfFileName: string;
+  isPaid: boolean;
+  priceNgn: number;
+  priceUsd: number;
+  privatePdfKey: string;
+  amazonKdpUrl: string;
   featured: boolean;
   status: PublicationStatus;
   routeTo?: string;
+}
+
+function isBuiltWithThemEntry(entry: { id?: string; slug?: string }): boolean {
+  const s = (entry.slug || '').trim().toLowerCase();
+  return entry.id === 'book-1' || s === 'built-with-them' || s.startsWith('built-with-them');
 }
 
 function createBlankDraft(): EditorDraft {
@@ -114,6 +128,11 @@ function createBlankDraft(): EditorDraft {
     coverImageUrl: '',
     pdfUrl: '',
     pdfFileName: '',
+    isPaid: false,
+    priceNgn: 15000,
+    priceUsd: 19.99,
+    privatePdfKey: '',
+    amazonKdpUrl: '',
     featured: false,
     status: 'Draft',
   };
@@ -123,12 +142,15 @@ function publicationToDraft(pub: Publication): EditorDraft {
   const fallbackMarkdown = pub.previewPages
     .map((p) => `## ${p.heading}\n\n${p.body}`)
     .join('\n\n');
+  const slug = getPublicationSlug(pub);
+  const isBookMain = isBuiltWithThemEntry({ id: pub.id, slug });
+  const siteSettings = getSiteSettings();
 
   return {
     id: pub.id,
     isNew: false,
     title: pub.title,
-    slug: getPublicationSlug(pub),
+    slug,
     slugManuallyEdited: true,
     subtitle: pub.subtitle || '',
     category: pub.category,
@@ -141,7 +163,29 @@ function publicationToDraft(pub: Publication): EditorDraft {
     coverImageUrl: pub.coverImageUrl || '',
     pdfUrl: pub.pdfUrl || '',
     pdfFileName:
-      pub.pdfFileName || (pub.pdfUrl ? pub.pdfUrl.split('/').pop() || 'document.pdf' : ''),
+      pub.pdfFileName ||
+      (pub.privatePdfKey
+        ? pub.privatePdfKey.split('/').pop() || 'protected.pdf'
+        : pub.pdfUrl
+        ? pub.pdfUrl.split('/').pop() || 'document.pdf'
+        : ''),
+    isPaid: isBookMain ? pub.isPaid ?? true : Boolean(pub.isPaid),
+    priceNgn:
+      typeof pub.priceNgn === 'number' && pub.priceNgn >= 0
+        ? pub.priceNgn
+        : isBookMain
+        ? siteSettings.pricing.NGN.digital
+        : 15000,
+    priceUsd:
+      typeof pub.priceUsd === 'number' && pub.priceUsd >= 0
+        ? pub.priceUsd
+        : isBookMain
+        ? siteSettings.pricing.USD.digital
+        : 19.99,
+    privatePdfKey: pub.privatePdfKey || '',
+    amazonKdpUrl:
+      pub.amazonKdpUrl ||
+      (isBookMain ? siteSettings.amazonKdpUrl || DEFAULT_AMAZON_KDP_URL : ''),
     featured: Boolean(pub.featured),
     status: pub.status ?? 'Published',
     routeTo: pub.routeTo,
@@ -164,6 +208,12 @@ function draftToPublication(draft: EditorDraft, overrideStatus?: PublicationStat
     const body = rest.join('\n').trim() || excerptParas[0] || cleanTitle;
     sections.push({ pageNumber: `Section ${idx + 1}`, heading, body });
   });
+
+  const isPaid = Boolean(draft.isPaid);
+  const showKdp = draft.category === 'Books' || isBuiltWithThemEntry({ id: draft.id, slug: cleanSlug });
+  const cleanedKdpUrl = showKdp && draft.amazonKdpUrl.trim()
+    ? sanitizeExternalUrl(draft.amazonKdpUrl.trim(), '')
+    : undefined;
 
   return {
     id: draft.id,
@@ -192,15 +242,30 @@ function draftToPublication(draft: EditorDraft, overrideStatus?: PublicationStat
         ? sections
         : [{ pageNumber: 'Section 1', heading: 'Overview', body: excerptParas[0] || cleanTitle }],
     coverImageUrl: draft.coverImageUrl.trim() || undefined,
-    pdfUrl: draft.pdfUrl.trim() || undefined,
+    pdfUrl: isPaid ? undefined : draft.pdfUrl.trim() || undefined,
     pdfFileName: draft.pdfFileName.trim() || undefined,
+    isPaid,
+    priceNgn: isPaid ? Number(draft.priceNgn || 0) : undefined,
+    priceUsd: isPaid ? Number(draft.priceUsd || 0) : undefined,
+    privatePdfKey: isPaid ? draft.privatePdfKey.trim() || undefined : undefined,
+    hasPrivatePdf: isPaid ? Boolean(draft.privatePdfKey.trim()) : false,
+    amazonKdpUrl: cleanedKdpUrl || undefined,
     featured: draft.featured,
     status: overrideStatus ?? draft.status,
-    routeTo: draft.routeTo,
+    routeTo: isBuiltWithThemEntry({ id: draft.id, slug: cleanSlug })
+      ? '/builtwiththem'
+      : draft.routeTo,
   };
 }
 
 export const AdminPage: React.FC = () => {
+  const [adminUsername, setAdminUsername] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem(ADMIN_USER_SESSION_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
   const [adminToken, setAdminToken] = useState<string>(() => {
     try {
       return sessionStorage.getItem(ADMIN_TOKEN_SESSION_KEY) || '';
@@ -208,25 +273,82 @@ export const AdminPage: React.FC = () => {
       return '';
     }
   });
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [previewSandboxMode, setPreviewSandboxMode] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(ADMIN_PREVIEW_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    try {
+      return (
+        sessionStorage.getItem(ADMIN_PREVIEW_SESSION_KEY) === '1' &&
+        Boolean(sessionStorage.getItem(ADMIN_USER_SESSION_KEY)) &&
+        Boolean(sessionStorage.getItem(ADMIN_TOKEN_SESSION_KEY))
+      );
+    } catch {
+      return false;
+    }
+  });
   const [isVerifyingAuth, setIsVerifyingAuth] = useState<boolean>(false);
+  const [usernameInput, setUsernameInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
-  const [backendConnected, setBackendConnected] = useState<boolean>(true);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('sales');
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
+  // Inject <meta name="robots" content="noindex, nofollow" /> while on /admin
+  useEffect(() => {
+    const existing = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    const previousContent = existing?.getAttribute('content') ?? null;
+    let created = false;
+    let meta = existing;
+
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      document.head.appendChild(meta);
+      created = true;
+    }
+    meta.setAttribute('content', 'noindex, nofollow');
+
+    return () => {
+      if (created && meta?.parentNode) {
+        meta.parentNode.removeChild(meta);
+      } else if (meta && previousContent !== null) {
+        meta.setAttribute('content', previousContent);
+      } else if (meta) {
+        meta.removeAttribute('content');
+      }
+    };
+  }, []);
+
   // Tab 1: Sales & Orders
   const [transactions, setTransactions] = useState<AdminTransaction[]>(() => getStoredOrders());
+  const [kdpClickCount, setKdpClickCount] = useState<number>(0);
   const [orderSearch, setOrderSearch] = useState('');
   const [experienceFilter, setExperienceFilter] = useState<'ALL' | BookExperienceType>('ALL');
   const [copiedRef, setCopiedRef] = useState<string | null>(null);
   const [resettingOrderId, setResettingOrderId] = useState<string | null>(null);
+  const [isLogKdpModalOpen, setIsLogKdpModalOpen] = useState<boolean>(false);
+  const [isSubmittingKdpSale, setIsSubmittingKdpSale] = useState<boolean>(false);
+  const [kdpSaleForm, setKdpSaleForm] = useState({
+    itemTitle: 'Built With Them',
+    buyerName: '',
+    copies: 1,
+    currency: 'USD' as 'USD' | 'NGN',
+    amount: 24.99,
+    date: new Date().toISOString().slice(0, 10),
+  });
 
   // Tab 2: Publications CMS
-  const [resources, setResources] = useState<Publication[]>(() => getStoredResources());
+  const [resources, setResources] = useState<Publication[]>(() =>
+    sortPublicationsByLatest(getStoredResources())
+  );
   const [resourceSearch, setResourceSearch] = useState('');
   const [resourceCategoryFilter, setResourceCategoryFilter] = useState<'All' | PublicationCategory>(
     'All'
@@ -248,9 +370,8 @@ export const AdminPage: React.FC = () => {
   const [leads, setLeads] = useState<ResourceLead[]>([]);
   const [leadSearch, setLeadSearch] = useState('');
 
-  // Tab 4: Pricing & Site Settings
-  const [settingsForm, setSettingsForm] = useState<SiteSettings>(() => getSiteSettings());
-  const [isSavingSettings, setIsSavingSettings] = useState<boolean>(false);
+  // Mirror of site_settings for KDP paperback reference defaults
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => getSiteSettings());
 
   const showFeedback = useCallback((msg: string) => {
     setActionFeedback(msg);
@@ -260,7 +381,8 @@ export const AdminPage: React.FC = () => {
   }, []);
 
   const authHeaders = useCallback(
-    (token: string) => ({
+    (username: string, token: string) => ({
+      'X-Admin-User': username,
       Authorization: `Bearer ${token}`,
     }),
     []
@@ -268,29 +390,33 @@ export const AdminPage: React.FC = () => {
 
   // Fetch dashboard (orders, leads, settings) + admin resources from Cloudflare D1
   const loadDashboardFromApi = useCallback(
-    async (token: string): Promise<'ok' | 'unauthorized' | 'offline'> => {
+    async (
+      username: string,
+      token: string
+    ): Promise<'ok' | 'unauthorized' | 'preview'> => {
       setIsSyncing(true);
       try {
         const dashRes = await fetch('/api/admin/dashboard', {
-          headers: authHeaders(token),
+          headers: authHeaders(username, token),
         });
 
-        // If running inside Vite local dev preview without Wrangler, /api/* serves index.html
-        if (!(await isJsonResponse(dashRes))) {
-          setBackendConnected(false);
+        const isJson = await isJsonResponse(dashRes);
+
+        // Inside AI Studio / Vite preview without Cloudflare Pages Functions,
+        // /api/* returns 404 or falls back to non-JSON HTML (index.html).
+        if (dashRes.status === 404 || !isJson) {
           setIsSyncing(false);
-          return 'offline';
+          return 'preview';
         }
 
-        if (dashRes.status === 401 || dashRes.status === 403 || dashRes.status === 503) {
-          setBackendConnected(true);
+        if (dashRes.status === 401 || dashRes.status === 403) {
           setIsSyncing(false);
           return 'unauthorized';
         }
 
         if (!dashRes.ok) {
           setIsSyncing(false);
-          return 'offline';
+          return 'preview';
         }
 
         const dashData = (await dashRes.json()) as {
@@ -298,9 +424,17 @@ export const AdminPage: React.FC = () => {
           orders?: Record<string, unknown>[];
           leads?: ResourceLead[];
           settings?: Partial<D1PricingSettings>;
+          kdpClickCount?: number;
         };
 
-        setBackendConnected(true);
+        setPreviewSandboxMode(false);
+        try {
+          sessionStorage.removeItem(ADMIN_PREVIEW_SESSION_KEY);
+        } catch {}
+
+        if (typeof dashData.kdpClickCount === 'number') {
+          setKdpClickCount(dashData.kdpClickCount);
+        }
 
         if (Array.isArray(dashData.orders)) {
           const mappedOrders = dashData.orders.map(mapD1OrderToTransaction);
@@ -338,14 +472,18 @@ export const AdminPage: React.FC = () => {
                     : DEFAULT_SITE_SETTINGS.pricing.USD.paperback,
               },
             },
+            amazonKdpUrl: sanitizeExternalUrl(
+              dashData.settings.amazon_kdp_url,
+              current.amazonKdpUrl || DEFAULT_AMAZON_KDP_URL
+            ),
           };
-          setSettingsForm(nextSettings);
+          setSiteSettings(nextSettings);
           saveSiteSettings(nextSettings);
         }
 
-        // Also fetch all resources (published + draft) with Bearer token
+        // Also fetch all resources (published + draft) with X-Admin-User + Bearer headers
         const resResponse = await fetch('/api/resources', {
-          headers: authHeaders(token),
+          headers: authHeaders(username, token),
         });
         if (resResponse.ok && (await isJsonResponse(resResponse))) {
           const resData = (await resResponse.json()) as {
@@ -358,12 +496,12 @@ export const AdminPage: React.FC = () => {
             const fallback = getStoredResources();
             const seenSlugs = new Set(mapped.map((p) => getPublicationSlug(p)));
             const seenIds = new Set(mapped.map((p) => p.id));
-            const merged = [
+            const merged = sortPublicationsByLatest([
               ...mapped,
               ...fallback.filter(
                 (p) => !seenSlugs.has(getPublicationSlug(p)) && !seenIds.has(p.id)
               ),
-            ];
+            ]);
             setResources(merged);
           }
         }
@@ -371,28 +509,43 @@ export const AdminPage: React.FC = () => {
         setIsSyncing(false);
         return 'ok';
       } catch {
-        setBackendConnected(false);
         setIsSyncing(false);
-        return 'offline';
+        return 'preview';
       }
     },
     [authHeaders]
   );
 
-  // Auto-verify saved sessionStorage token on mount
+  // Auto-verify saved sessionStorage credentials on mount
   useEffect(() => {
-    if (!adminToken) return;
+    if (!adminUsername || !adminToken) return;
+    if (previewSandboxMode) {
+      setIsAuthenticated(true);
+      return;
+    }
+
     let active = true;
     setIsVerifyingAuth(true);
-    void loadDashboardFromApi(adminToken).then((status) => {
+    void loadDashboardFromApi(adminUsername, adminToken).then((status) => {
       if (!active) return;
       if (status === 'ok') {
+        setPreviewSandboxMode(false);
+        setIsAuthenticated(true);
+      } else if (status === 'preview') {
+        try {
+          sessionStorage.setItem(ADMIN_PREVIEW_SESSION_KEY, '1');
+        } catch {}
+        setPreviewSandboxMode(true);
         setIsAuthenticated(true);
       } else {
         try {
+          sessionStorage.removeItem(ADMIN_USER_SESSION_KEY);
           sessionStorage.removeItem(ADMIN_TOKEN_SESSION_KEY);
+          sessionStorage.removeItem(ADMIN_PREVIEW_SESSION_KEY);
         } catch {}
+        setAdminUsername('');
         setAdminToken('');
+        setPreviewSandboxMode(false);
         setIsAuthenticated(false);
       }
       setIsVerifyingAuth(false);
@@ -400,48 +553,68 @@ export const AdminPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [adminToken, loadDashboardFromApi]);
+  }, [adminUsername, adminToken, previewSandboxMode, loadDashboardFromApi]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const candidate = passwordInput.trim();
-    if (!candidate) {
-      setAuthError('Please enter your admin password.');
+    const candidateUser = usernameInput.trim();
+    const candidatePassword = passwordInput.trim();
+    if (!candidateUser || !candidatePassword) {
+      setAuthError('Please enter both your admin username and password.');
       return;
     }
 
     setAuthError(null);
     setIsVerifyingAuth(true);
 
-    const status = await loadDashboardFromApi(candidate);
+    const status = await loadDashboardFromApi(candidateUser, candidatePassword);
     setIsVerifyingAuth(false);
 
     if (status === 'ok') {
       try {
-        sessionStorage.setItem(ADMIN_TOKEN_SESSION_KEY, candidate);
+        sessionStorage.setItem(ADMIN_USER_SESSION_KEY, candidateUser);
+        sessionStorage.setItem(ADMIN_TOKEN_SESSION_KEY, candidatePassword);
+        sessionStorage.removeItem(ADMIN_PREVIEW_SESSION_KEY);
       } catch {}
-      setAdminToken(candidate);
+      setAdminUsername(candidateUser);
+      setAdminToken(candidatePassword);
+      setPreviewSandboxMode(false);
       setIsAuthenticated(true);
+      setUsernameInput('');
       setPasswordInput('');
       return;
     }
 
     if (status === 'unauthorized') {
-      setAuthError('Incorrect admin password or ADMIN_PASSWORD is not configured on Cloudflare Pages.');
+      setAuthError('Invalid admin username or password.');
       return;
     }
 
-    setAuthError(
-      'Unable to reach /api/admin/dashboard. Deploy to Cloudflare Pages (or run with wrangler pages dev) with DB, PUBLIC_BUCKET, and ADMIN_PASSWORD configured.'
-    );
+    // Preview Sandbox Mode (404 or non-JSON HTML when Cloudflare Functions are not mounted)
+    try {
+      sessionStorage.setItem(ADMIN_USER_SESSION_KEY, candidateUser);
+      sessionStorage.setItem(ADMIN_TOKEN_SESSION_KEY, candidatePassword);
+      sessionStorage.setItem(ADMIN_PREVIEW_SESSION_KEY, '1');
+    } catch {}
+    setAdminUsername(candidateUser);
+    setAdminToken(candidatePassword);
+    setPreviewSandboxMode(true);
+    setIsAuthenticated(true);
+    setUsernameInput('');
+    setPasswordInput('');
   };
 
   const handleLogout = () => {
     try {
+      sessionStorage.removeItem(ADMIN_USER_SESSION_KEY);
       sessionStorage.removeItem(ADMIN_TOKEN_SESSION_KEY);
+      sessionStorage.removeItem(ADMIN_PREVIEW_SESSION_KEY);
     } catch {}
+    setAdminUsername('');
     setAdminToken('');
+    setPreviewSandboxMode(false);
     setIsAuthenticated(false);
+    setUsernameInput('');
     setPasswordInput('');
     setAuthError(null);
     setEditorDraft(null);
@@ -477,6 +650,7 @@ export const AdminPage: React.FC = () => {
       if (!matchesExperience) return false;
       if (!q) return true;
       return (
+        tx.itemTitle.toLowerCase().includes(q) ||
         tx.buyerName.toLowerCase().includes(q) ||
         tx.buyerEmail.toLowerCase().includes(q) ||
         tx.paystackRef.toLowerCase().includes(q) ||
@@ -486,15 +660,133 @@ export const AdminPage: React.FC = () => {
     });
   }, [transactions, orderSearch, experienceFilter]);
 
+  const handleLogKdpSale = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const itemTitle = kdpSaleForm.itemTitle.trim() || 'Built With Them';
+    const buyerName = kdpSaleForm.buyerName.trim() || 'Amazon KDP Royalty Batch';
+    const copies = Math.max(1, Math.round(Number(kdpSaleForm.copies) || 1));
+    const amount = Number(kdpSaleForm.amount);
+    if (!Number.isFinite(amount) || amount < 0) {
+      showFeedback('Please enter a valid revenue amount.');
+      return;
+    }
+
+    const buildLocalTx = (): AdminTransaction => ({
+      id: `kdp-${Date.now()}`,
+      itemTitle,
+      channel: 'amazon_kdp',
+      buyerName,
+      buyerEmail: 'kdp-payout@amazon.com',
+      experience: 'Paperback Experience',
+      copies,
+      amount,
+      currency: kdpSaleForm.currency,
+      paystackRef: `AMZ_KDP_${Date.now().toString().slice(-6)}`,
+      downloadsUsed: 0,
+      downloadLimit: 0,
+      shippingAddress: 'Fulfilled globally in print via Amazon KDP',
+      date: kdpSaleForm.date,
+      status: 'Verified',
+    });
+
+    const finalizeSale = (newTx: AdminTransaction, isLocal: boolean) => {
+      const updated = [newTx, ...transactions];
+      setTransactions(updated);
+      saveStoredOrders(updated);
+      setIsLogKdpModalOpen(false);
+      setKdpSaleForm({
+        itemTitle: 'Built With Them',
+        buyerName: '',
+        copies: 1,
+        currency: 'USD',
+        amount: siteSettings.pricing.USD.paperback,
+        date: new Date().toISOString().slice(0, 10),
+      });
+      showFeedback(
+        isLocal
+          ? `Logged ${copies} Amazon KDP paperback ${copies === 1 ? 'copy' : 'copies'} locally (Preview Sandbox Mode).`
+          : `Logged ${copies} Amazon KDP paperback ${copies === 1 ? 'copy' : 'copies'}.`
+      );
+    };
+
+    if (previewSandboxMode) {
+      finalizeSale(buildLocalTx(), true);
+      return;
+    }
+
+    setIsSubmittingKdpSale(true);
+    try {
+      const res = await fetch('/api/admin/dashboard', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders(adminUsername, adminToken),
+        },
+        body: JSON.stringify({
+          action: 'log_external_sale',
+          item_title: itemTitle,
+          buyer_name: buyerName,
+          quantity: copies,
+          copies,
+          currency: kdpSaleForm.currency,
+          amount,
+          date: kdpSaleForm.date,
+        }),
+      });
+
+      const isJson = await isJsonResponse(res);
+      if (res.status === 404 || !isJson) {
+        finalizeSale(buildLocalTx(), true);
+        return;
+      }
+
+      if (!res.ok) {
+        const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+        showFeedback(errBody.error || 'Failed to log Amazon KDP sale in D1.');
+        return;
+      }
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        order?: Record<string, unknown>;
+      };
+
+      finalizeSale(data.order ? mapD1OrderToTransaction(data.order) : buildLocalTx(), false);
+    } catch {
+      showFeedback('Network error while logging Amazon KDP sale.');
+    } finally {
+      setIsSubmittingKdpSale(false);
+    }
+  };
+
   const handleResetDownloads = async (tx: AdminTransaction) => {
     if (tx.experience !== 'Digital Experience') return;
+
+    const applyLocalReset = (isLocal: boolean) => {
+      const updated = transactions.map((item) =>
+        item.id === tx.id ? { ...item, downloadsUsed: 0, status: 'Verified' as const } : item
+      );
+      setTransactions(updated);
+      saveStoredOrders(updated);
+      showFeedback(
+        isLocal
+          ? `Download counter reset to 0 / 5 for ${tx.buyerName} (saved locally).`
+          : `Download counter reset to 0 / 5 for ${tx.buyerName}.`
+      );
+    };
+
+    if (previewSandboxMode) {
+      applyLocalReset(true);
+      return;
+    }
+
     setResettingOrderId(tx.id);
     try {
       const res = await fetch('/api/admin/dashboard', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...authHeaders(adminToken),
+          ...authHeaders(adminUsername, adminToken),
         },
         body: JSON.stringify({
           action: 'reset_downloads',
@@ -502,18 +794,18 @@ export const AdminPage: React.FC = () => {
         }),
       });
 
-      if (!res.ok) {
-        showFeedback('Failed to reset download count on server.');
-        setResettingOrderId(null);
+      const isJson = await isJsonResponse(res);
+      if (res.status === 404 || !isJson) {
+        applyLocalReset(true);
         return;
       }
 
-      const updated = transactions.map((item) =>
-        item.id === tx.id ? { ...item, downloadsUsed: 0, status: 'Verified' as const } : item
-      );
-      setTransactions(updated);
-      saveStoredOrders(updated);
-      showFeedback(`Download counter reset to 0 / 5 for ${tx.buyerName}.`);
+      if (!res.ok) {
+        showFeedback('Failed to reset download count on server.');
+        return;
+      }
+
+      applyLocalReset(false);
     } catch {
       showFeedback('Network error while resetting download limit.');
     } finally {
@@ -532,11 +824,11 @@ export const AdminPage: React.FC = () => {
   };
 
   // =========================================================================
-  // Tab 2: Publications CMS Actions (D1 + R2)
+  // Tab 2: Publications CMS Actions (D1 + R2, with Preview Sandbox fallback)
   // =========================================================================
   const filteredResources = useMemo(() => {
     const q = resourceSearch.trim().toLowerCase();
-    return resources.filter((pub) => {
+    const matched = resources.filter((pub) => {
       const matchesCat =
         resourceCategoryFilter === 'All' || pub.category === resourceCategoryFilter;
       if (!matchesCat) return false;
@@ -548,37 +840,61 @@ export const AdminPage: React.FC = () => {
         (pub.slug || '').toLowerCase().includes(q)
       );
     });
+    return sortPublicationsByLatest(matched);
   }, [resources, resourceSearch, resourceCategoryFilter]);
 
   const handleOpenNewResource = () => {
+    setActiveTab('resources');
     setEditorDraft(createBlankDraft());
     setEditorPreviewMode('write');
+    setMobileSidebarOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleEditResource = (pub: Publication) => {
+    setActiveTab('resources');
     setEditorDraft(publicationToDraft(pub));
     setEditorPreviewMode('write');
+    setMobileSidebarOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDeleteResource = async (id: string) => {
     const target = resources.find((r) => r.id === id);
+
+    const finalizeDelete = (isLocal: boolean) => {
+      const updated = resources.filter((r) => r.id !== id);
+      setResources(updated);
+      saveStoredResources(updated);
+      setDeleteConfirmId(null);
+      showFeedback(
+        isLocal
+          ? `Deleted "${target?.title || 'publication'}" locally (Preview Sandbox Mode).`
+          : `Deleted "${target?.title || 'publication'}" from D1.`
+      );
+    };
+
+    if (previewSandboxMode) {
+      finalizeDelete(true);
+      return;
+    }
+
     try {
       const res = await fetch(`/api/resources?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
-        headers: authHeaders(adminToken),
+        headers: authHeaders(adminUsername, adminToken),
       });
+      const isJson = await isJsonResponse(res);
+      if (res.status === 404 || !isJson) {
+        finalizeDelete(true);
+        return;
+      }
       if (!res.ok) {
         showFeedback('Failed to delete publication from D1.');
         return;
       }
 
-      const updated = resources.filter((r) => r.id !== id);
-      setResources(updated);
-      saveStoredResources(updated);
-      setDeleteConfirmId(null);
-      showFeedback(`Deleted "${target?.title || 'publication'}" from D1.`);
+      finalizeDelete(false);
     } catch {
       showFeedback('Network error while deleting publication.');
     }
@@ -591,40 +907,165 @@ export const AdminPage: React.FC = () => {
       return;
     }
 
-    setIsSavingResource(true);
+    const showKdp =
+      editorDraft.category === 'Books' ||
+      isBuiltWithThemEntry({ id: editorDraft.id, slug: editorDraft.slug });
+
+    if (showKdp && editorDraft.amazonKdpUrl.trim()) {
+      const validUrl = sanitizeExternalUrl(editorDraft.amazonKdpUrl.trim(), '');
+      if (!validUrl) {
+        showFeedback('Please enter a valid https:// Amazon KDP Paperback URL.');
+        return;
+      }
+    }
+
     const nextPub = draftToPublication(editorDraft, overrideStatus);
     const payload = mapPublicationToD1Payload(nextPub);
 
+    // Local preview simulation of Paid <-> Free R2 bucket migration
+    const applyLocalPdfMigration = (pub: Publication): { pub: Publication; migrated: boolean } => {
+      if (!pub.isPaid && !pub.pdfUrl && editorDraft.privatePdfKey.trim()) {
+        const cleanName =
+          editorDraft.privatePdfKey
+            .split('/')
+            .pop()
+            ?.replace(/^\d+-/, '') || `${getPublicationSlug(pub)}.pdf`;
+        return {
+          pub: {
+            ...pub,
+            pdfUrl: `https://assets.kemiokenyodo.com/pdfs/${Date.now()}-${cleanName}`,
+            privatePdfKey: undefined,
+            hasPrivatePdf: false,
+            pdfFileName: cleanName,
+          },
+          migrated: true,
+        };
+      }
+      if (pub.isPaid && !pub.privatePdfKey && editorDraft.pdfUrl.trim()) {
+        const cleanName =
+          editorDraft.pdfUrl
+            .split('/')
+            .pop()
+            ?.replace(/^\d+-/, '') || `${getPublicationSlug(pub)}.pdf`;
+        return {
+          pub: {
+            ...pub,
+            pdfUrl: undefined,
+            privatePdfKey: `private/pdfs/${Date.now()}-${cleanName}`,
+            hasPrivatePdf: true,
+            pdfFileName: cleanName,
+          },
+          migrated: true,
+        };
+      }
+      return { pub, migrated: false };
+    };
+
+    const finalizeSave = (savedPub: Publication, isLocal: boolean, migrated = false) => {
+      const exists = resources.some((r) => r.id === savedPub.id);
+      const updated = sortPublicationsByLatest(
+        exists
+          ? resources.map((r) => (r.id === savedPub.id ? savedPub : r))
+          : [savedPub, ...resources]
+      );
+
+      setResources(updated);
+      saveStoredResources(updated);
+
+      // Keep local site_settings synced whenever Built With Them is saved
+      if (isBuiltWithThemEntry({ id: savedPub.id, slug: getPublicationSlug(savedPub) })) {
+        const currentSettings = getSiteSettings();
+        const syncedSettings: SiteSettings = {
+          ...currentSettings,
+          pricing: {
+            NGN: {
+              ...currentSettings.pricing.NGN,
+              digital:
+                typeof savedPub.priceNgn === 'number'
+                  ? savedPub.priceNgn
+                  : currentSettings.pricing.NGN.digital,
+            },
+            USD: {
+              ...currentSettings.pricing.USD,
+              digital:
+                typeof savedPub.priceUsd === 'number'
+                  ? savedPub.priceUsd
+                  : currentSettings.pricing.USD.digital,
+            },
+          },
+          amazonKdpUrl: savedPub.amazonKdpUrl
+            ? sanitizeExternalUrl(savedPub.amazonKdpUrl, currentSettings.amazonKdpUrl)
+            : currentSettings.amazonKdpUrl,
+        };
+        setSiteSettings(syncedSettings);
+        saveSiteSettings(syncedSettings);
+      }
+
+      setEditorDraft(null);
+      const migrationSuffix = migrated
+        ? savedPub.isPaid
+          ? ' PDF migrated to private storage.'
+          : ' PDF migrated to public storage.'
+        : '';
+      showFeedback(
+        isLocal
+          ? savedPub.status === 'Published'
+            ? `Published "${savedPub.title}" locally (Preview Sandbox Mode).${migrationSuffix}`
+            : `Saved "${savedPub.title}" as Draft locally (Preview Sandbox Mode).${migrationSuffix}`
+          : savedPub.status === 'Published'
+          ? `Published "${savedPub.title}" to the live library.${migrationSuffix}`
+          : `Saved "${savedPub.title}" as Draft.${migrationSuffix}`
+      );
+    };
+
+    if (previewSandboxMode) {
+      const localResult = applyLocalPdfMigration(nextPub);
+      finalizeSave(localResult.pub, true, localResult.migrated);
+      return;
+    }
+
+    setIsSavingResource(true);
     try {
       const res = await fetch('/api/resources', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...authHeaders(adminToken),
+          ...authHeaders(adminUsername, adminToken),
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          ...payload,
+          pdf_url: payload.pdf_url || editorDraft.pdfUrl.trim() || null,
+          private_pdf_key: payload.private_pdf_key || editorDraft.privatePdfKey.trim() || null,
+        }),
       });
 
-      if (!res.ok) {
-        const errData = (await res.json().catch(() => ({}))) as { error?: string };
-        showFeedback(errData.error || 'Failed to save publication to D1.');
-        setIsSavingResource(false);
+      const isJson = await isJsonResponse(res);
+      if (res.status === 404 || !isJson) {
+        const localResult = applyLocalPdfMigration(nextPub);
+        finalizeSave(localResult.pub, true, localResult.migrated);
         return;
       }
 
-      const exists = resources.some((r) => r.id === nextPub.id);
-      const updated = exists
-        ? resources.map((r) => (r.id === nextPub.id ? nextPub : r))
-        : [nextPub, ...resources];
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        showFeedback(errData.error || 'Failed to save publication.');
+        return;
+      }
 
-      setResources(updated);
-      saveStoredResources(updated);
-      setEditorDraft(null);
-      showFeedback(
-        nextPub.status === 'Published'
-          ? `Published "${nextPub.title}" to D1 and the live Resources Library.`
-          : `Saved "${nextPub.title}" as Draft in D1.`
-      );
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        resource?: D1ResourceRow;
+        migratedPdf?: string | null;
+      };
+
+      const persistedPub = data.resource
+        ? {
+            ...nextPub,
+            ...mapD1RowToPublication(data.resource),
+          }
+        : nextPub;
+
+      finalizeSave(persistedPub, false, Boolean(data.migratedPdf));
     } catch {
       showFeedback('Network error while saving publication.');
     } finally {
@@ -634,26 +1075,59 @@ export const AdminPage: React.FC = () => {
 
   const uploadBinaryToR2 = async (
     file: File,
-    folder: 'covers' | 'pdfs'
-  ): Promise<string | null> => {
+    folder: 'covers' | 'pdfs',
+    visibility: 'public' | 'private' = 'public'
+  ): Promise<{ url?: string; key?: string; localPreview?: boolean } | null> => {
+    const buildLocalPreview = () => {
+      const safeName = file.name
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]+/g, '-')
+        .slice(0, 80);
+      const key = `${folder}/${Date.now()}-${safeName}`;
+      if (visibility === 'private') {
+        return { key, localPreview: true };
+      }
+      return {
+        key,
+        url: URL.createObjectURL(file),
+        localPreview: true,
+      };
+    };
+
+    if (previewSandboxMode) {
+      return buildLocalPreview();
+    }
+
     const formData = new FormData();
     formData.append('file', file);
     formData.append('folder', folder);
+    formData.append('visibility', visibility);
 
-    const res = await fetch('/api/upload', {
+    const endpoint =
+      visibility === 'private' ? '/api/upload?visibility=private' : '/api/upload';
+
+    const res = await fetch(endpoint, {
       method: 'POST',
-      headers: authHeaders(adminToken),
+      headers: authHeaders(adminUsername, adminToken),
       body: formData,
     });
 
+    const isJson = await isJsonResponse(res);
+    if (res.status === 404 || !isJson) {
+      return buildLocalPreview();
+    }
+
     if (!res.ok) {
       const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-      showFeedback(errBody.error || `Failed to upload ${folder === 'covers' ? 'cover image' : 'PDF'} to R2.`);
+      showFeedback(
+        errBody.error ||
+          `Failed to upload ${folder === 'covers' ? 'cover image' : 'PDF'} to R2.`
+      );
       return null;
     }
 
-    const data = (await res.json()) as { url?: string };
-    return data.url || null;
+    const data = (await res.json()) as { url?: string; key?: string };
+    return data;
   };
 
   const handleCoverFile = async (file: File | undefined) => {
@@ -665,10 +1139,14 @@ export const AdminPage: React.FC = () => {
 
     setUploadingCover(true);
     try {
-      const uploadedUrl = await uploadBinaryToR2(file, 'covers');
-      if (uploadedUrl) {
-        setEditorDraft((prev) => (prev ? { ...prev, coverImageUrl: uploadedUrl } : prev));
-        showFeedback(`Uploaded cover to R2: ${file.name}`);
+      const result = await uploadBinaryToR2(file, 'covers', 'public');
+      if (result?.url) {
+        setEditorDraft((prev) => (prev ? { ...prev, coverImageUrl: result.url! } : prev));
+        showFeedback(
+          result.localPreview
+            ? `Cover preview attached locally: ${file.name}`
+            : `Uploaded cover to R2: ${file.name}`
+        );
       }
     } finally {
       setUploadingCover(false);
@@ -682,14 +1160,42 @@ export const AdminPage: React.FC = () => {
       return;
     }
 
+    const visibility = editorDraft.isPaid ? 'private' : 'public';
     setUploadingPdf(true);
     try {
-      const uploadedUrl = await uploadBinaryToR2(file, 'pdfs');
-      if (uploadedUrl) {
+      const result = await uploadBinaryToR2(file, 'pdfs', visibility);
+      if (visibility === 'private' && result?.key) {
         setEditorDraft((prev) =>
-          prev ? { ...prev, pdfUrl: uploadedUrl, pdfFileName: file.name } : prev
+          prev
+            ? {
+                ...prev,
+                privatePdfKey: result.key!,
+                pdfUrl: '',
+                pdfFileName: file.name,
+              }
+            : prev
         );
-        showFeedback(`Uploaded PDF to R2: ${file.name}`);
+        showFeedback(
+          result.localPreview
+            ? `Protected PDF staged locally (PRIVATE_BUCKET preview): ${file.name}`
+            : `Uploaded protected PDF to PRIVATE_BUCKET: ${file.name}`
+        );
+      } else if (visibility === 'public' && result?.url) {
+        setEditorDraft((prev) =>
+          prev
+            ? {
+                ...prev,
+                pdfUrl: result.url!,
+                privatePdfKey: '',
+                pdfFileName: file.name,
+              }
+            : prev
+        );
+        showFeedback(
+          result.localPreview
+            ? `PDF attached locally for preview: ${file.name}`
+            : `Uploaded open-access PDF to PUBLIC_BUCKET: ${file.name}`
+        );
       }
     } finally {
       setUploadingPdf(false);
@@ -789,55 +1295,29 @@ export const AdminPage: React.FC = () => {
     showFeedback(`Exported ${filteredLeads.length} researcher leads to CSV.`);
   };
 
-  // =========================================================================
-  // Tab 4: Pricing & Site Settings Save (D1)
-  // =========================================================================
-  const handleSaveSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSavingSettings(true);
-    try {
-      const res = await fetch('/api/admin/dashboard', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...authHeaders(adminToken),
-        },
-        body: JSON.stringify({
-          action: 'update_settings',
-          settings: {
-            digital_ngn: settingsForm.pricing.NGN.digital,
-            paperback_ngn: settingsForm.pricing.NGN.paperback,
-            digital_usd: settingsForm.pricing.USD.digital,
-            paperback_usd: settingsForm.pricing.USD.paperback,
-          },
-        }),
+  const handleSync = () => {
+    if (previewSandboxMode) {
+      setTransactions(getStoredOrders());
+      setResources(sortPublicationsByLatest(getStoredResources()));
+      setSiteSettings(getSiteSettings());
+      showFeedback('Synced local sandbox data.');
+    } else {
+      void loadDashboardFromApi(adminUsername, adminToken).then((status) => {
+        if (status === 'ok') {
+          showFeedback('Synced latest records.');
+        }
       });
-
-      if (!res.ok) {
-        const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-        showFeedback(errBody.error || 'Failed to save site_settings to D1.');
-        setIsSavingSettings(false);
-        return;
-      }
-
-      saveSiteSettings(settingsForm);
-      showFeedback('Saved live NGN and USD pricing to D1 site_settings.');
-    } catch {
-      showFeedback('Network error while updating site_settings.');
-    } finally {
-      setIsSavingSettings(false);
     }
   };
 
   // =========================================================================
-  // Render: Minimalist Editorial Login Gate
+  // Render: Minimalist Editorial Login Gate (No Public Navbar / Footer)
   // =========================================================================
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#F7F4EE] text-charcoal font-sans flex flex-col">
-        <Navbar />
-        <main className="flex-1 flex items-center justify-center px-4 py-20">
-          <div className="w-full max-w-md bg-[#EFECE6] border border-[#17332A]/15 rounded-xl overflow-hidden shadow-sm">
+      <div className="min-h-screen bg-[#F7F4EE] text-charcoal font-sans flex flex-col items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md space-y-5">
+          <div className="bg-[#EFECE6] border border-[#17332A]/15 rounded-xl overflow-hidden shadow-sm">
             <div className="bg-[#17332A] text-[#F7F4EE] px-8 py-6">
               <div className="w-10 h-10 rounded-lg bg-[#F7F4EE]/10 border border-[#C58B64]/40 text-[#C58B64] flex items-center justify-center mb-4">
                 <Lock className="w-5 h-5" />
@@ -849,10 +1329,32 @@ export const AdminPage: React.FC = () => {
 
             <div className="p-8 space-y-5">
               <p className="text-sm text-[#5C5852] leading-relaxed">
-                Sign in with your admin password.
+                Sign in with your admin username and password.
               </p>
 
               <form onSubmit={handleLogin} className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="admin-username"
+                    className="block text-xs font-semibold uppercase tracking-[0.1em] text-[#17332A] mb-2"
+                  >
+                    Admin Username
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-[#5C5852] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="admin-username"
+                      type="text"
+                      value={usernameInput}
+                      onChange={(e) => setUsernameInput(e.target.value)}
+                      placeholder="Enter admin username"
+                      autoComplete="username"
+                      disabled={isVerifyingAuth}
+                      className="w-full pl-10 pr-4 py-3 bg-[#F7F4EE] border border-[#17332A]/20 rounded-lg text-sm text-[#17332A] placeholder:text-[#5C5852]/60 focus:outline-none focus:border-[#17332A]"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label
                     htmlFor="admin-password"
@@ -891,161 +1393,290 @@ export const AdminPage: React.FC = () => {
               </form>
             </div>
           </div>
-        </main>
-        <Footer />
+
+          <div className="text-center">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5C5852] hover:text-[#17332A] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back to Website
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
 
   // =========================================================================
-  // Render: 4-Tab Unified Command Center
+  // Render: WordPress-Style Left Sidebar Admin Workspace (No Public Header/Footer)
   // =========================================================================
-  const navTabs: Array<{ id: AdminTab; label: string; count?: string; icon: React.ReactNode }> = [
+  const navTabs: Array<{ id: AdminTab; label: string; count: number; icon: React.ReactNode }> = [
     {
       id: 'sales',
       label: 'Sales & Orders',
-      count: String(transactions.length),
-      icon: <ShoppingBag className="w-4 h-4" />,
+      count: transactions.length,
+      icon: <ShoppingBag className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'resources',
       label: 'Publications CMS',
-      count: String(resources.length),
-      icon: <BookOpen className="w-4 h-4" />,
+      count: resources.length,
+      icon: <BookOpen className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'leads',
       label: 'Researcher Leads',
-      count: String(leads.length),
-      icon: <Users className="w-4 h-4" />,
-    },
-    {
-      id: 'settings',
-      label: 'Pricing & Settings',
-      icon: <Settings className="w-4 h-4" />,
+      count: leads.length,
+      icon: <Users className="w-4 h-4 shrink-0" />,
     },
   ];
 
-  return (
-    <div className="min-h-screen bg-[#F7F4EE] text-charcoal font-sans flex flex-col">
-      <Navbar />
+  const pageTitle =
+    activeTab === 'sales'
+      ? 'Sales & Orders'
+      : activeTab === 'leads'
+      ? 'Researcher Leads'
+      : editorDraft
+      ? editorDraft.isNew
+        ? 'New Publication'
+        : 'Edit Publication'
+      : 'Publications CMS';
 
-      {/* Top Admin Command Header */}
-      <div className="bg-[#17332A] text-[#F7F4EE] border-b border-[#F7F4EE]/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C58B64] mb-1">
-                Oluwakemi Okenyodo · Cloudflare D1 &amp; R2 Command Center
-              </p>
-              <h1 className="font-serif text-2xl sm:text-3xl font-medium text-[#F7F4EE]">
-                {activeTab === 'sales' && 'Sales & Orders'}
-                {activeTab === 'resources' &&
-                  (editorDraft
-                    ? editorDraft.isNew
-                      ? 'New Publication'
-                      : 'Edit Publication'
-                    : 'Publications CMS')}
-                {activeTab === 'leads' && 'Researcher Leads'}
-                {activeTab === 'settings' && 'Pricing & Settings'}
-              </h1>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-              <button
-                type="button"
-                onClick={() => void loadDashboardFromApi(adminToken)}
-                disabled={isSyncing}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F7F4EE]/85 hover:text-[#F7F4EE] border border-[#F7F4EE]/20 px-3 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                Sync D1
-              </button>
-              <Link
-                to="/resources"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F7F4EE]/85 hover:text-[#F7F4EE] border border-[#F7F4EE]/20 px-3 py-2 rounded-lg transition-colors"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                Live Library
-              </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F7F4EE] bg-[#F7F4EE]/10 hover:bg-[#F7F4EE]/20 px-3.5 py-2 rounded-lg transition-colors cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Sign Out
-              </button>
-            </div>
+  const sidebarContent = (
+    <div className="flex flex-col h-full bg-[#17332A] text-[#F7F4EE]">
+      {/* Top Brand Header */}
+      <div className="px-5 pt-6 pb-5 border-b border-[#F7F4EE]/10 flex items-start justify-between gap-2">
+        <div>
+          <div className="font-serif text-xl font-medium tracking-tight text-[#F7F4EE] leading-tight">
+            Kemi Okenyodo
           </div>
-
-          {/* 4-Tab Horizontal Navigation Bar */}
-          <nav
-            aria-label="Admin sections"
-            className="flex items-center gap-2 overflow-x-auto pt-1 -mb-6 pb-0"
-          >
-            {navTabs.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    if (tab.id !== 'resources') setEditorDraft(null);
-                  }}
-                  className={`inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
-                    active
-                      ? 'border-[#C58B64] text-[#F7F4EE]'
-                      : 'border-transparent text-[#F7F4EE]/70 hover:text-[#F7F4EE]'
-                  }`}
-                >
-                  {tab.icon}
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <span
-                      className={`text-[11px] font-mono tabular-nums ${
-                        active ? 'text-[#C58B64]' : 'text-[#F7F4EE]/55'
-                      }`}
-                    >
-                      ({tab.count})
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+          <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C58B64]">
+            CMS &amp; SALES
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setMobileSidebarOpen(false)}
+          aria-label="Close menu"
+          className="lg:hidden p-1.5 text-[#F7F4EE]/70 hover:text-[#F7F4EE] rounded-md cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
       </div>
 
-      {/* Live Toast Feedback */}
-      {actionFeedback && (
-        <div className="bg-[#17332A]/95 border-b border-[#C58B64]/40 text-[#F7F4EE]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4 text-sm">
-            <div className="flex items-center gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-[#C58B64] shrink-0" />
-              <span>{actionFeedback}</span>
-            </div>
+      {/* Primary Action Button */}
+      <div className="px-4 pt-5 pb-4">
+        <button
+          type="button"
+          onClick={handleOpenNewResource}
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#B55D35] hover:bg-[#9C4C28] text-[#F7F4EE] text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap"
+        >
+          <Plus className="w-4 h-4 shrink-0" />
+          <span>New Publication</span>
+        </button>
+      </div>
+
+      {/* Vertical Nav Items */}
+      <nav aria-label="Admin sections" className="px-3 space-y-1 flex-1 overflow-y-auto">
+        {navTabs.map((tab) => {
+          const active = activeTab === tab.id;
+          return (
             <button
+              key={tab.id}
               type="button"
-              onClick={() => setActionFeedback(null)}
-              aria-label="Dismiss notification"
-              className="text-[#F7F4EE]/70 hover:text-[#F7F4EE] cursor-pointer"
+              onClick={() => {
+                setActiveTab(tab.id);
+                if (tab.id !== 'resources') setEditorDraft(null);
+                setMobileSidebarOpen(false);
+              }}
+              className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                active
+                  ? 'bg-[#F7F4EE]/14 text-[#F7F4EE]'
+                  : 'text-[#F7F4EE]/72 hover:bg-[#F7F4EE]/7 hover:text-[#F7F4EE]'
+              }`}
             >
-              <X className="w-4 h-4" />
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span className={active ? 'text-[#C58B64]' : 'text-[#F7F4EE]/60'}>{tab.icon}</span>
+                <span className="truncate">{tab.label}</span>
+              </span>
+              <span
+                className={`text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded ${
+                  active
+                    ? 'bg-[#C58B64]/20 text-[#F7F4EE]'
+                    : 'text-[#F7F4EE]/55'
+                }`}
+              >
+                {tab.count}
+              </span>
             </button>
-          </div>
+          );
+        })}
+      </nav>
+
+      {/* Bottom Sidebar Utilities */}
+      <div className="mt-auto px-3 py-4 border-t border-[#F7F4EE]/12 space-y-1">
+        <button
+          type="button"
+          onClick={handleSync}
+          disabled={isSyncing}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#F7F4EE]/80 hover:bg-[#F7F4EE]/8 hover:text-[#F7F4EE] transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isSyncing ? 'animate-spin' : ''}`} />
+          <span>Sync</span>
+        </button>
+
+        <Link
+          to="/"
+          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium text-[#F7F4EE]/80 hover:bg-[#F7F4EE]/8 hover:text-[#F7F4EE] transition-colors whitespace-nowrap"
+        >
+          <span className="flex items-center gap-2.5">
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+            <span>View Website</span>
+          </span>
+        </Link>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#F7F4EE]/70 hover:bg-[#F7F4EE]/8 hover:text-[#F7F4EE] transition-colors cursor-pointer whitespace-nowrap"
+        >
+          <LogOut className="w-3.5 h-3.5 shrink-0" />
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#F7F4EE] text-charcoal font-sans flex">
+      {/* Desktop Persistent Left Sidebar (240px) */}
+      <aside className="hidden lg:flex lg:flex-col w-[240px] shrink-0 sticky top-0 h-screen border-r border-[#17332A]/15">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Slide-Out Sidebar Drawer */}
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation"
+        >
+          <div
+            className="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+          <aside className="relative w-[240px] max-w-[82vw] h-full shadow-2xl z-10">
+            {sidebarContent}
+          </aside>
         </div>
       )}
 
-      {/* Main Content Container */}
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
-        {!backendConnected && (
-          <div className="mb-6 bg-[#EFECE6] border border-[#B55D35]/40 rounded-lg px-4 py-3 text-xs text-[#17332A]">
-            Cloudflare Pages Functions are not active on this origin. Deploy or run{' '}
-            <code className="font-mono">wrangler pages dev</code> to connect live D1 and R2 bindings.
+      {/* Main Right Workspace */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Compact Workspace Top Header */}
+        <header className="bg-[#F7F4EE] border-b border-[#17332A]/12 px-4 sm:px-6 lg:px-8 py-4 sticky top-0 z-20">
+          <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileSidebarOpen(true)}
+                aria-label="Open navigation menu"
+                className="lg:hidden p-2 -ml-2 rounded-lg text-[#17332A] hover:bg-[#EFECE6] cursor-pointer"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div className="flex items-baseline gap-3 min-w-0">
+                <h1 className="font-serif text-2xl sm:text-[26px] font-medium text-[#17332A] truncate">
+                  {pageTitle}
+                </h1>
+                <span className="hidden sm:inline text-xs font-medium text-[#5C5852] whitespace-nowrap shrink-0">
+                  · {previewSandboxMode ? 'Preview Sandbox' : 'Live'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              {activeTab === 'sales' && (
+                <Button
+                  type="button"
+                  tone="terracotta"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    setKdpSaleForm({
+                      itemTitle: 'Built With Them',
+                      buyerName: '',
+                      copies: 1,
+                      currency: 'USD',
+                      amount: siteSettings.pricing.USD.paperback,
+                      date: new Date().toISOString().slice(0, 10),
+                    });
+                    setIsLogKdpModalOpen(true);
+                  }}
+                  leftIcon={<Plus className="w-4 h-4" />}
+                >
+                  Log KDP Sale
+                </Button>
+              )}
+
+              {activeTab === 'resources' && editorDraft && (
+                <button
+                  type="button"
+                  onClick={() => setEditorDraft(null)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#17332A]/18 bg-[#EFECE6] text-xs font-semibold text-[#17332A] hover:border-[#17332A] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>All Publications</span>
+                </button>
+              )}
+
+              {activeTab === 'leads' && (
+                <button
+                  type="button"
+                  onClick={handleExportLeadsCsv}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#17332A] text-[#F7F4EE] text-xs font-semibold hover:bg-forest-hover transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export CSV</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Subtle Preview Sandbox Mode Banner */}
+        {previewSandboxMode && (
+          <div className="bg-[#EFECE6] border-b border-[#B55D35]/30 text-[#17332A] px-4 sm:px-6 lg:px-8 py-2.5">
+            <div className="max-w-6xl mx-auto text-xs font-medium">
+              Preview Sandbox Mode — Changes are saved locally in browser storage until deployed to Cloudflare.
+            </div>
           </div>
         )}
+
+        {/* Live Action Feedback */}
+        {actionFeedback && (
+          <div className="bg-[#17332A] border-b border-[#C58B64]/40 text-[#F7F4EE] px-4 sm:px-6 lg:px-8 py-3">
+            <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 text-xs sm:text-sm">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-[#C58B64] shrink-0" />
+                <span>{actionFeedback}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActionFeedback(null)}
+                aria-label="Dismiss notification"
+                className="text-[#F7F4EE]/70 hover:text-[#F7F4EE] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Main Content Container */}
+        <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 flex-1">
 
         {/* ================================================================ */}
         {/* TAB 1: SALES & ORDERS (orders)                                   */}
@@ -1084,21 +1715,27 @@ export const AdminPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5852]">
-                  Paperback Experience Orders
-                </p>
+              <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-5 flex flex-col justify-between">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5852]">
+                    Amazon KDP Paperback
+                  </p>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#B55D35]/12 border border-[#B55D35]/30 text-[10px] font-semibold text-[#B55D35] tabular-nums shrink-0">
+                    {kdpClickCount} Outbound Clicks
+                  </span>
+                </div>
                 <p className="mt-2 font-serif text-3xl font-semibold text-[#B55D35] tabular-nums">
-                  {salesMetrics.paperbackCount}
+                  {salesMetrics.paperbackCopies}
                 </p>
                 <p className="mt-1 text-xs text-[#5C5852] tabular-nums">
-                  {salesMetrics.paperbackCopies} total copies
+                  {salesMetrics.paperbackCopies} logged KDP copies ({salesMetrics.paperbackCount}{' '}
+                  {salesMetrics.paperbackCount === 1 ? 'batch' : 'batches'})
                 </p>
               </div>
             </div>
 
-            {/* Filter & Search Bar */}
-            <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            {/* Filter, Search & Log KDP Sale Bar */}
+            <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(['ALL', 'Digital Experience', 'Paperback Experience'] as const).map((option) => {
                   const active = experienceFilter === option;
@@ -1119,38 +1756,40 @@ export const AdminPage: React.FC = () => {
                 })}
               </div>
 
-              <div className="relative w-full md:w-72">
-                <Search className="w-4 h-4 text-[#5C5852] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={orderSearch}
-                  onChange={(e) => setOrderSearch(e.target.value)}
-                  placeholder="Search reference, buyer, email..."
-                  className="w-full pl-9 pr-3 py-2 bg-[#F7F4EE] border border-[#17332A]/15 rounded-lg text-xs text-[#17332A] placeholder:text-[#5C5852]/70 focus:outline-none focus:border-[#17332A]"
-                />
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-4 h-4 text-[#5C5852] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={orderSearch}
+                    onChange={(e) => setOrderSearch(e.target.value)}
+                    placeholder="Search item, ref, buyer..."
+                    className="w-full pl-9 pr-3 py-2 bg-[#F7F4EE] border border-[#17332A]/15 rounded-lg text-xs text-[#17332A] placeholder:text-[#5C5852]/70 focus:outline-none focus:border-[#17332A]"
+                  />
+                </div>
               </div>
             </div>
 
             {/* Orders Table */}
             <div className="bg-paper border border-[#17332A]/12 rounded-xl overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[880px]">
+                <table className="w-full text-left border-collapse min-w-[740px]">
                   <thead>
                     <tr className="bg-[#EFECE6] border-b border-[#17332A]/12 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C5852]">
-                      <th className="py-3.5 px-4">Reference</th>
-                      <th className="py-3.5 px-4">Buyer Name &amp; Email</th>
-                      <th className="py-3.5 px-4">Experience</th>
-                      <th className="py-3.5 px-4">Amount</th>
-                      <th className="py-3.5 px-4">Downloads</th>
-                      <th className="py-3.5 px-4">Shipping Address</th>
-                      <th className="py-3.5 px-4">Date</th>
+                      <th className="py-3.5 px-3.5">Buyer Info</th>
+                      <th className="py-3.5 px-3.5">Reference</th>
+                      <th className="py-3.5 px-3.5">Item</th>
+                      <th className="py-3.5 px-3.5">Experience</th>
+                      <th className="py-3.5 px-3.5">Amount</th>
+                      <th className="py-3.5 px-3.5">Downloads</th>
+                      <th className="py-3.5 px-3.5 text-right">Date</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#17332A]/10 text-sm">
                     {filteredOrders.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="py-12 text-center text-[#5C5852] text-sm">
-                          No orders found in D1 matching this filter.
+                          No orders found matching this filter.
                         </td>
                       </tr>
                     ) : (
@@ -1158,12 +1797,31 @@ export const AdminPage: React.FC = () => {
                         const isDigital = tx.experience === 'Digital Experience';
                         const atLimit = isDigital && tx.downloadsUsed >= 5;
                         const isResetting = resettingOrderId === tx.id;
+                        const rawChannel = (tx.channel || '').toLowerCase();
+                        const channelLabel =
+                          rawChannel.includes('flutterwave') || rawChannel.includes('flw')
+                            ? 'Flutterwave'
+                            : rawChannel.includes('kdp') ||
+                              rawChannel.includes('amazon') ||
+                              !isDigital
+                            ? 'Amazon KDP'
+                            : 'Paystack';
+
                         return (
                           <tr
                             key={tx.id}
                             className="hover:bg-[#EFECE6]/45 transition-colors align-top"
                           >
-                            <td className="py-4 px-4">
+                            <td className="py-4 px-3.5">
+                              <p className="font-medium text-[#17332A] leading-snug">
+                                {tx.buyerName}
+                              </p>
+                              <p className="text-xs text-[#5C5852] mt-0.5 break-all">
+                                {tx.buyerEmail}
+                              </p>
+                            </td>
+
+                            <td className="py-4 px-3.5 whitespace-nowrap">
                               <button
                                 type="button"
                                 onClick={() => handleCopyRef(tx.paystackRef)}
@@ -1179,31 +1837,31 @@ export const AdminPage: React.FC = () => {
                               </button>
                             </td>
 
-                            <td className="py-4 px-4">
-                              <p className="font-medium text-[#17332A]">{tx.buyerName}</p>
-                              <p className="text-xs text-[#5C5852] mt-0.5">{tx.buyerEmail}</p>
+                            <td className="py-4 px-3.5 max-w-[200px]">
+                              <p className="font-serif font-semibold text-[#17332A] leading-snug line-clamp-2">
+                                {tx.itemTitle || 'Built With Them'}
+                              </p>
                             </td>
 
-                            <td className="py-4 px-4">
+                            <td className="py-4 px-3.5">
                               <p
-                                className={`text-xs font-semibold ${
+                                className={`text-xs font-semibold whitespace-nowrap ${
                                   isDigital ? 'text-[#17332A]' : 'text-[#B55D35]'
                                 }`}
                               >
                                 {tx.experience}
                               </p>
-                              {tx.copies > 1 && (
-                                <p className="text-[11px] text-[#5C5852] mt-0.5 tabular-nums">
-                                  {tx.copies} copies
-                                </p>
-                              )}
+                              <p className="text-[11px] text-[#5C5852] mt-0.5 tabular-nums whitespace-nowrap">
+                                {channelLabel}
+                                {tx.copies > 1 ? ` · ${tx.copies} copies` : ''}
+                              </p>
                             </td>
 
-                            <td className="py-4 px-4 font-semibold text-[#17332A] tabular-nums">
+                            <td className="py-4 px-3.5 font-semibold text-[#17332A] tabular-nums whitespace-nowrap">
                               {formatCurrencyPrice(tx.amount, tx.currency)}
                             </td>
 
-                            <td className="py-4 px-4">
+                            <td className="py-4 px-3.5 whitespace-nowrap">
                               {isDigital ? (
                                 <div className="space-y-1.5">
                                   <div className="flex items-center gap-2">
@@ -1230,17 +1888,7 @@ export const AdminPage: React.FC = () => {
                               )}
                             </td>
 
-                            <td className="py-4 px-4 max-w-[220px]">
-                              {isDigital ? (
-                                <span className="text-xs text-[#5C5852]">Digital delivery</span>
-                              ) : (
-                                <p className="text-xs text-[#17332A] leading-relaxed">
-                                  {tx.shippingAddress || 'Pending address'}
-                                </p>
-                              )}
-                            </td>
-
-                            <td className="py-4 px-4 text-xs text-[#5C5852] tabular-nums whitespace-nowrap">
+                            <td className="py-4 px-3.5 text-xs text-[#5C5852] tabular-nums whitespace-nowrap text-right">
                               {tx.date}
                             </td>
                           </tr>
@@ -1280,26 +1928,15 @@ export const AdminPage: React.FC = () => {
                 })}
               </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <div className="relative flex-1 sm:w-60">
-                  <Search className="w-4 h-4 text-[#5C5852] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={resourceSearch}
-                    onChange={(e) => setResourceSearch(e.target.value)}
-                    placeholder="Search publications..."
-                    className="w-full pl-9 pr-3 py-2 bg-[#F7F4EE] border border-[#17332A]/15 rounded-lg text-xs text-[#17332A] placeholder:text-[#5C5852]/70 focus:outline-none focus:border-[#17332A]"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={handleOpenNewResource}
-                  leftIcon={<Plus className="w-4 h-4" />}
-                >
-                  New Publication
-                </Button>
+              <div className="relative w-full md:w-64">
+                <Search className="w-4 h-4 text-[#5C5852] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={resourceSearch}
+                  onChange={(e) => setResourceSearch(e.target.value)}
+                  placeholder="Search publications..."
+                  className="w-full pl-9 pr-3 py-2 bg-[#F7F4EE] border border-[#17332A]/15 rounded-lg text-xs text-[#17332A] placeholder:text-[#5C5852]/70 focus:outline-none focus:border-[#17332A]"
+                />
               </div>
             </div>
 
@@ -1361,34 +1998,45 @@ export const AdminPage: React.FC = () => {
 
                             <td className="py-3.5 px-4">
                               <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                                  isPublished
-                                    ? 'bg-[#17332A]/10 text-[#17332A]'
-                                    : 'bg-[#B55D35]/15 text-[#B55D35]'
+                                className={`text-xs font-semibold ${
+                                  isPublished ? 'text-[#17332A]' : 'text-[#B55D35]'
                                 }`}
                               >
-                                <span
-                                  className={`w-1.5 h-1.5 rounded-full ${
-                                    isPublished ? 'bg-[#17332A]' : 'bg-[#B55D35]'
-                                  }`}
-                                />
                                 {isPublished ? 'Published' : 'Draft'}
                               </span>
                             </td>
 
                             <td className="py-3.5 px-4">
-                              {pub.pdfUrl ? (
+                              {pub.isPaid ? (
+                                <div className="space-y-0.5">
+                                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B55D35] tabular-nums">
+                                    <Lock className="w-3 h-3 shrink-0" />
+                                    {formatCurrencyPrice(pub.priceNgn ?? 0, 'NGN')} /{' '}
+                                    {formatCurrencyPrice(pub.priceUsd ?? 0, 'USD')}
+                                  </span>
+                                  {(pub.privatePdfKey || pub.hasPrivatePdf) && (
+                                    <p className="text-[10px] font-mono text-[#5C5852]">
+                                      Private R2 PDF
+                                    </p>
+                                  )}
+                                  {pub.amazonKdpUrl && (
+                                    <p className="text-[10px] font-medium text-[#17332A]/75">
+                                      + Amazon KDP Print
+                                    </p>
+                                  )}
+                                </div>
+                              ) : pub.pdfUrl ? (
                                 <a
                                   href={pub.pdfUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#EFECE6] border border-ochre/40 text-[11px] font-semibold text-[#17332A] hover:border-[#B55D35]"
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#17332A] hover:text-[#B55D35]"
                                 >
                                   <FileText className="w-3 h-3 text-[#B55D35]" />
-                                  PDF
+                                  Open PDF
                                 </a>
                               ) : (
-                                <span className="text-xs text-[#5C5852]/70">—</span>
+                                <span className="text-xs text-[#5C5852]/70">Free</span>
                               )}
                             </td>
 
@@ -1421,7 +2069,7 @@ export const AdminPage: React.FC = () => {
                                     Edit
                                   </button>
                                   <Link
-                                    to={`/resources/${slug}`}
+                                    to={pub.routeTo || `/resources/${slug}`}
                                     className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-[#17332A]/15 bg-[#F7F4EE] text-xs text-[#5C5852] hover:text-[#17332A]"
                                     title="View live page"
                                   >
@@ -1453,17 +2101,12 @@ export const AdminPage: React.FC = () => {
         {/* TAB 2B: WORDPRESS-STYLE TWO-COLUMN EDITOR                        */}
         {/* ================================================================ */}
         {activeTab === 'resources' && editorDraft && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between gap-4">
-              <button
-                type="button"
-                onClick={() => setEditorDraft(null)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#17332A] hover:text-[#B55D35] transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back to All Publications
-              </button>
-              <span className="text-xs font-mono text-[#5C5852]">ID: {editorDraft.id}</span>
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-4 text-xs text-[#5C5852]">
+              <span className="font-mono">
+                {editorDraft.routeTo || `/resources/${editorDraft.slug || 'draft'}`}
+              </span>
+              <span className="font-mono">ID: {editorDraft.id}</span>
             </div>
 
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -1757,7 +2400,7 @@ export const AdminPage: React.FC = () => {
                       className="w-full"
                       onClick={() => void handleSaveResource('Published')}
                     >
-                      {isSavingResource ? 'Saving to D1…' : 'Save & Publish'}
+                      {isSavingResource ? 'Saving…' : 'Save & Publish'}
                     </Button>
                     <button
                       type="button"
@@ -1945,11 +2588,158 @@ export const AdminPage: React.FC = () => {
                   />
                 </div>
 
-                {/* Downloadable PDF Uploader (R2 folder=pdfs) */}
+                {/* Access & Pricing Card (Free Open-Access vs Paid Digital Experience + Amazon KDP for Books) */}
+                <div className="bg-paper border border-[#17332A]/12 rounded-xl p-5 space-y-4">
+                  <div>
+                    <h2 className="font-serif text-lg font-semibold text-[#17332A]">
+                      Access &amp; Pricing
+                    </h2>
+                    <p className="text-[11px] text-[#5C5852] mt-0.5">
+                      Manage free open-access delivery, paid digital pricing, and book print links.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditorDraft((prev) => (prev ? { ...prev, isPaid: false } : prev))
+                      }
+                      className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                        !editorDraft.isPaid
+                          ? 'bg-[#EFECE6] border-[#17332A] ring-1 ring-[#17332A]/25'
+                          : 'bg-[#F7F4EE] border-[#17332A]/15 hover:border-[#17332A]/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#17332A]">
+                          Free Open-Access
+                        </span>
+                        {!editorDraft.isPaid && <Check className="w-3.5 h-3.5 text-[#17332A]" />}
+                      </div>
+                      <p className="text-[11px] text-[#5C5852] mt-0.5">
+                        Public R2 bucket · One-time email capture before download
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditorDraft((prev) => (prev ? { ...prev, isPaid: true } : prev))
+                      }
+                      className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                        editorDraft.isPaid
+                          ? 'bg-[#EFECE6] border-[#B55D35] ring-1 ring-[#B55D35]/30'
+                          : 'bg-[#F7F4EE] border-[#17332A]/15 hover:border-[#B55D35]/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#B55D35]">
+                          Paid Digital Experience
+                        </span>
+                        {editorDraft.isPaid && <Check className="w-3.5 h-3.5 text-[#B55D35]" />}
+                      </div>
+                      <p className="text-[11px] text-[#5C5852] mt-0.5">
+                        Private R2 bucket · Regional checkout + 5-download limit
+                      </p>
+                    </button>
+                  </div>
+
+                  {editorDraft.isPaid && (
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label
+                          htmlFor="cms-price-ngn"
+                          className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5C5852] mb-1"
+                        >
+                          Price (NGN ₦)
+                        </label>
+                        <input
+                          id="cms-price-ngn"
+                          type="number"
+                          min={0}
+                          step={100}
+                          value={editorDraft.priceNgn}
+                          onChange={(e) =>
+                            setEditorDraft((prev) =>
+                              prev ? { ...prev, priceNgn: Number(e.target.value) || 0 } : prev
+                            )
+                          }
+                          className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs font-semibold text-[#17332A] tabular-nums"
+                        />
+                        <p className="mt-1 text-[10px] text-[#5C5852] tabular-nums">
+                          {formatCurrencyPrice(editorDraft.priceNgn, 'NGN')}
+                        </p>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="cms-price-usd"
+                          className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5C5852] mb-1"
+                        >
+                          Price (USD $)
+                        </label>
+                        <input
+                          id="cms-price-usd"
+                          type="number"
+                          min={0}
+                          step={0.01}
+                          value={editorDraft.priceUsd}
+                          onChange={(e) =>
+                            setEditorDraft((prev) =>
+                              prev ? { ...prev, priceUsd: Number(e.target.value) || 0 } : prev
+                            )
+                          }
+                          className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs font-semibold text-[#17332A] tabular-nums"
+                        />
+                        <p className="mt-1 text-[10px] text-[#5C5852] tabular-nums">
+                          {formatCurrencyPrice(editorDraft.priceUsd, 'USD')}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {(editorDraft.category === 'Books' ||
+                    isBuiltWithThemEntry({ id: editorDraft.id, slug: editorDraft.slug })) && (
+                    <div className="pt-3 border-t border-[#17332A]/10 space-y-1.5">
+                      <label
+                        htmlFor="cms-amazon-kdp-url"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#17332A]"
+                      >
+                        Amazon KDP Paperback URL
+                      </label>
+                      <input
+                        id="cms-amazon-kdp-url"
+                        type="url"
+                        value={editorDraft.amazonKdpUrl}
+                        onChange={(e) =>
+                          setEditorDraft((prev) =>
+                            prev ? { ...prev, amazonKdpUrl: e.target.value } : prev
+                          )
+                        }
+                        placeholder="https://www.amazon.com/dp/..."
+                        className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs text-[#17332A] focus:outline-none focus:border-[#17332A]"
+                      />
+                      <p className="text-[11px] text-[#5C5852] leading-relaxed">
+                        Used for Paperback Experience checkout links and outbound Amazon KDP click tracking.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Downloadable PDF Uploader (Public R2 vs Private R2) */}
                 <div className="bg-paper border border-[#17332A]/12 rounded-xl p-5 space-y-3.5">
-                  <h2 className="font-serif text-lg font-semibold text-[#17332A]">
-                    Downloadable PDF (R2)
-                  </h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-serif text-lg font-semibold text-[#17332A]">
+                      {editorDraft.isPaid ? 'Protected PDF (Private R2)' : 'Downloadable PDF (R2)'}
+                    </h2>
+                    {editorDraft.isPaid && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#B55D35]/12 text-[10px] font-semibold text-[#B55D35]">
+                        <Lock className="w-3 h-3" />
+                        kemi-private
+                      </span>
+                    )}
+                  </div>
 
                   <div
                     onDragOver={(e) => {
@@ -1975,10 +2765,18 @@ export const AdminPage: React.FC = () => {
                       <FileUp className="w-5 h-5 mx-auto text-[#17332A] mb-1.5" />
                     )}
                     <p className="text-xs font-semibold text-[#17332A]">
-                      {uploadingPdf ? 'Uploading PDF to R2…' : 'Drop PDF or click to upload'}
+                      {uploadingPdf
+                        ? editorDraft.isPaid
+                          ? 'Uploading to PRIVATE_BUCKET…'
+                          : 'Uploading PDF to R2…'
+                        : editorDraft.isPaid
+                        ? 'Drop Paid PDF (Uploads to Private Bucket)'
+                        : 'Drop PDF or click to upload'}
                     </p>
                     <p className="text-[11px] text-[#5C5852] mt-0.5">
-                      Uploads to assets.kemiokenyodo.com/pdfs/
+                      {editorDraft.isPaid
+                        ? 'Stored in PRIVATE_BUCKET (kemi-private) · Never exposed publicly'
+                        : 'Uploads to PUBLIC_BUCKET (assets.kemiokenyodo.com/pdfs/)'}
                     </p>
                   </div>
 
@@ -1990,43 +2788,83 @@ export const AdminPage: React.FC = () => {
                     onChange={(e) => void handlePdfFile(e.target.files?.[0])}
                   />
 
-                  {editorDraft.pdfUrl && (
-                    <div className="flex items-center justify-between gap-2 p-3 rounded-lg bg-[#EFECE6] border border-[#17332A]/12">
-                      <a
-                        href={editorDraft.pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="min-w-0 flex items-center gap-2 text-xs font-semibold text-[#17332A] hover:text-[#B55D35] truncate"
-                      >
-                        <FileText className="w-4 h-4 text-[#B55D35] shrink-0" />
-                        <span className="truncate">{editorDraft.pdfUrl}</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() =>
+                  {editorDraft.isPaid ? (
+                    editorDraft.privatePdfKey ? (
+                      <div className="flex items-center justify-between gap-2 p-3 rounded-lg bg-[#EFECE6] border border-[#B55D35]/30">
+                        <div className="min-w-0 flex items-center gap-2 text-xs font-mono text-[#17332A] truncate">
+                          <Lock className="w-4 h-4 text-[#B55D35] shrink-0" />
+                          <span className="truncate">{editorDraft.privatePdfKey}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditorDraft((prev) =>
+                              prev ? { ...prev, privatePdfKey: '', pdfFileName: '' } : prev
+                            )
+                          }
+                          aria-label="Remove private PDF"
+                          className="p-1 text-[#5C5852] hover:text-[#B55D35] cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ) : editorDraft.pdfUrl ? (
+                      <p className="text-[11px] text-[#17332A] bg-[#EFECE6] border border-[#17332A]/15 rounded-lg p-3 leading-relaxed">
+                        Existing public PDF detected — saving will automatically migrate it into{' '}
+                        <span className="font-mono">PRIVATE_BUCKET</span> and revoke its public URL.
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-[#5C5852]">
+                        No protected PDF uploaded yet. Upload a PDF above to store its private R2 object key.
+                      </p>
+                    )
+                  ) : (
+                    <>
+                      {!editorDraft.pdfUrl && editorDraft.privatePdfKey && (
+                        <p className="text-[11px] text-[#17332A] bg-[#EFECE6] border border-[#17332A]/15 rounded-lg p-3 leading-relaxed">
+                          Existing private PDF detected — saving will automatically migrate it into{' '}
+                          <span className="font-mono">PUBLIC_BUCKET</span> for open-access download.
+                        </p>
+                      )}
+                      {editorDraft.pdfUrl && (
+                        <div className="flex items-center justify-between gap-2 p-3 rounded-lg bg-[#EFECE6] border border-[#17332A]/12">
+                          <a
+                            href={editorDraft.pdfUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-w-0 flex items-center gap-2 text-xs font-semibold text-[#17332A] hover:text-[#B55D35] truncate"
+                          >
+                            <FileText className="w-4 h-4 text-[#B55D35] shrink-0" />
+                            <span className="truncate">{editorDraft.pdfUrl}</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditorDraft((prev) =>
+                                prev ? { ...prev, pdfUrl: '', pdfFileName: '' } : prev
+                              )
+                            }
+                            aria-label="Remove PDF"
+                            className="p-1 text-[#5C5852] hover:text-[#B55D35] cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+
+                      <input
+                        type="url"
+                        value={editorDraft.pdfUrl}
+                        onChange={(e) =>
                           setEditorDraft((prev) =>
-                            prev ? { ...prev, pdfUrl: '', pdfFileName: '' } : prev
+                            prev ? { ...prev, pdfUrl: e.target.value } : prev
                           )
                         }
-                        aria-label="Remove PDF"
-                        className="p-1 text-[#5C5852] hover:text-[#B55D35] cursor-pointer"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
+                        placeholder="https://assets.kemiokenyodo.com/pdfs/..."
+                        className="w-full px-3 py-1.5 bg-[#F7F4EE] border border-[#17332A]/15 rounded-lg text-xs text-[#17332A]"
+                      />
+                    </>
                   )}
-
-                  <input
-                    type="url"
-                    value={editorDraft.pdfUrl}
-                    onChange={(e) =>
-                      setEditorDraft((prev) =>
-                        prev ? { ...prev, pdfUrl: e.target.value } : prev
-                      )
-                    }
-                    placeholder="https://assets.kemiokenyodo.com/pdfs/..."
-                    className="w-full px-3 py-1.5 bg-[#F7F4EE] border border-[#17332A]/15 rounded-lg text-xs text-[#17332A]"
-                  />
                 </div>
               </div>
             </div>
@@ -2059,7 +2897,7 @@ export const AdminPage: React.FC = () => {
             </div>
 
             <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="relative w-full sm:w-72">
+              <div className="relative w-full sm:w-80">
                 <Search className="w-4 h-4 text-[#5C5852] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -2069,15 +2907,9 @@ export const AdminPage: React.FC = () => {
                   className="w-full pl-9 pr-3 py-2 bg-[#F7F4EE] border border-[#17332A]/15 rounded-lg text-xs text-[#17332A]"
                 />
               </div>
-
-              <button
-                type="button"
-                onClick={handleExportLeadsCsv}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#17332A] text-[#F7F4EE] text-xs font-semibold hover:bg-forest-hover transition-colors cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Export CSV
-              </button>
+              <span className="text-xs text-[#5C5852] tabular-nums">
+                Showing {filteredLeads.length} of {leads.length} readers
+              </span>
             </div>
 
             <div className="bg-paper border border-[#17332A]/12 rounded-xl overflow-hidden">
@@ -2121,198 +2953,168 @@ export const AdminPage: React.FC = () => {
           </div>
         )}
 
-        {/* ================================================================ */}
-        {/* TAB 4: PRICING & SETTINGS (site_settings)                        */}
-        {/* ================================================================ */}
-        {activeTab === 'settings' && (
-          <form onSubmit={handleSaveSettings} className="space-y-6 max-w-4xl">
-            <div className="bg-paper border border-[#17332A]/12 rounded-xl p-6 space-y-5">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#B55D35] mb-1">
-                  Automatic Geolocation Pricing · D1 site_settings
-                </p>
-                <h2 className="font-serif text-2xl font-medium text-[#17332A]">
-                  Built With Them — Regional Experience Pricing
-                </h2>
-                <p className="text-sm text-[#5C5852] mt-1">
-                  African visitors automatically see Naira (₦) prices; international visitors outside
-                  Africa automatically see US Dollar ($) prices.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Africa / NGN */}
-                <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-5 space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#17332A]/10 pb-3">
-                    <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#17332A]">
-                      Africa Region (NGN ₦)
-                    </span>
-                    <span className="font-serif text-xl font-semibold text-[#17332A]">₦</span>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="digital_ngn"
-                      className="block text-xs font-semibold text-[#17332A] mb-1.5"
-                    >
-                      Digital Experience (NGN)
-                    </label>
-                    <input
-                      id="digital_ngn"
-                      type="number"
-                      min={0}
-                      step={100}
-                      value={settingsForm.pricing.NGN.digital}
-                      onChange={(e) =>
-                        setSettingsForm((prev) => ({
-                          ...prev,
-                          pricing: {
-                            ...prev.pricing,
-                            NGN: {
-                              ...prev.pricing.NGN,
-                              digital: Number(e.target.value) || 0,
-                            },
-                          },
-                        }))
-                      }
-                      className="w-full px-3.5 py-2.5 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-sm font-semibold text-[#17332A] tabular-nums"
-                    />
-                    <p className="mt-1 text-[11px] text-[#5C5852]">
-                      Preview:{' '}
-                      <strong className="text-[#17332A]">
-                        {formatCurrencyPrice(settingsForm.pricing.NGN.digital, 'NGN')}
-                      </strong>
-                    </p>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="paperback_ngn"
-                      className="block text-xs font-semibold text-[#17332A] mb-1.5"
-                    >
-                      Paperback Experience (NGN)
-                    </label>
-                    <input
-                      id="paperback_ngn"
-                      type="number"
-                      min={0}
-                      step={100}
-                      value={settingsForm.pricing.NGN.paperback}
-                      onChange={(e) =>
-                        setSettingsForm((prev) => ({
-                          ...prev,
-                          pricing: {
-                            ...prev.pricing,
-                            NGN: {
-                              ...prev.pricing.NGN,
-                              paperback: Number(e.target.value) || 0,
-                            },
-                          },
-                        }))
-                      }
-                      className="w-full px-3.5 py-2.5 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-sm font-semibold text-[#17332A] tabular-nums"
-                    />
-                    <p className="mt-1 text-[11px] text-[#5C5852]">
-                      Preview:{' '}
-                      <strong className="text-[#17332A]">
-                        {formatCurrencyPrice(settingsForm.pricing.NGN.paperback, 'NGN')}
-                      </strong>
-                    </p>
-                  </div>
-                </div>
-
-                {/* International / USD */}
-                <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-5 space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#17332A]/10 pb-3">
-                    <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#17332A]">
-                      International (USD $)
-                    </span>
-                    <span className="font-serif text-xl font-semibold text-[#17332A]">$</span>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="digital_usd"
-                      className="block text-xs font-semibold text-[#17332A] mb-1.5"
-                    >
-                      Digital Experience (USD)
-                    </label>
-                    <input
-                      id="digital_usd"
-                      type="number"
-                      min={0}
-                      step={0.01}
-                      value={settingsForm.pricing.USD.digital}
-                      onChange={(e) =>
-                        setSettingsForm((prev) => ({
-                          ...prev,
-                          pricing: {
-                            ...prev.pricing,
-                            USD: {
-                              ...prev.pricing.USD,
-                              digital: Number(e.target.value) || 0,
-                            },
-                          },
-                        }))
-                      }
-                      className="w-full px-3.5 py-2.5 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-sm font-semibold text-[#17332A] tabular-nums"
-                    />
-                    <p className="mt-1 text-[11px] text-[#5C5852]">
-                      Preview:{' '}
-                      <strong className="text-[#17332A]">
-                        {formatCurrencyPrice(settingsForm.pricing.USD.digital, 'USD')}
-                      </strong>
-                    </p>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="paperback_usd"
-                      className="block text-xs font-semibold text-[#17332A] mb-1.5"
-                    >
-                      Paperback Experience (USD)
-                    </label>
-                    <input
-                      id="paperback_usd"
-                      type="number"
-                      min={0}
-                      step={0.01}
-                      value={settingsForm.pricing.USD.paperback}
-                      onChange={(e) =>
-                        setSettingsForm((prev) => ({
-                          ...prev,
-                          pricing: {
-                            ...prev.pricing,
-                            USD: {
-                              ...prev.pricing.USD,
-                              paperback: Number(e.target.value) || 0,
-                            },
-                          },
-                        }))
-                      }
-                      className="w-full px-3.5 py-2.5 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-sm font-semibold text-[#17332A] tabular-nums"
-                    />
-                    <p className="mt-1 text-[11px] text-[#5C5852]">
-                      Preview:{' '}
-                      <strong className="text-[#17332A]">
-                        {formatCurrencyPrice(settingsForm.pricing.USD.paperback, 'USD')}
-                      </strong>
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <Button type="submit" variant="primary" size="md" disabled={isSavingSettings}>
-                  {isSavingSettings ? 'Saving to D1…' : 'Save Live Pricing'}
-                </Button>
-              </div>
-            </div>
-          </form>
-        )}
+        </main>
       </div>
 
-      <Footer />
+      {/* Compact Modal: Log Amazon KDP / External Paperback Sale */}
+      {isLogKdpModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setIsLogKdpModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md bg-[#F7F4EE] border border-[#17332A]/20 rounded-xl shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-[#17332A] text-[#F7F4EE] px-6 py-4 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C58B64]">
+                  Amazon KDP / External Print Batch
+                </p>
+                <h3 className="font-serif text-xl font-medium text-[#F7F4EE]">
+                  Log KDP / External Sale
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsLogKdpModalOpen(false)}
+                aria-label="Close modal"
+                className="p-1 text-[#F7F4EE]/75 hover:text-[#F7F4EE] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleLogKdpSale} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#17332A] mb-1">
+                  Item / Publication
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={kdpSaleForm.itemTitle}
+                  onChange={(e) =>
+                    setKdpSaleForm((prev) => ({ ...prev, itemTitle: e.target.value }))
+                  }
+                  placeholder="Built With Them"
+                  className="w-full px-3 py-2 bg-paper border border-[#17332A]/20 rounded-lg text-sm text-[#17332A]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#17332A] mb-1">
+                  Buyer / Batch Note
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={kdpSaleForm.buyerName}
+                  onChange={(e) =>
+                    setKdpSaleForm((prev) => ({ ...prev, buyerName: e.target.value }))
+                  }
+                  placeholder="e.g. Amazon KDP US/UK Nov Payout Batch"
+                  className="w-full px-3 py-2 bg-paper border border-[#17332A]/20 rounded-lg text-sm text-[#17332A]"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#17332A] mb-1">
+                    Quantity
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={kdpSaleForm.copies}
+                    onChange={(e) =>
+                      setKdpSaleForm((prev) => ({
+                        ...prev,
+                        copies: Math.max(1, Number(e.target.value) || 1),
+                      }))
+                    }
+                    className="w-full px-3 py-2 bg-paper border border-[#17332A]/20 rounded-lg text-sm text-[#17332A] tabular-nums"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#17332A] mb-1">
+                    Currency
+                  </label>
+                  <select
+                    value={kdpSaleForm.currency}
+                    onChange={(e) =>
+                      setKdpSaleForm((prev) => ({
+                        ...prev,
+                        currency: e.target.value === 'NGN' ? 'NGN' : 'USD',
+                      }))
+                    }
+                    className="w-full px-3 py-2 bg-paper border border-[#17332A]/20 rounded-lg text-sm text-[#17332A]"
+                  >
+                    <option value="USD">USD ($)</option>
+                    <option value="NGN">NGN (₦)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#17332A] mb-1">
+                    Revenue
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={kdpSaleForm.currency === 'USD' ? 0.01 : 100}
+                    required
+                    value={kdpSaleForm.amount}
+                    onChange={(e) =>
+                      setKdpSaleForm((prev) => ({
+                        ...prev,
+                        amount: Number(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full px-3 py-2 bg-paper border border-[#17332A]/20 rounded-lg text-sm text-[#17332A] tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#17332A] mb-1">
+                  Sale / Payout Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={kdpSaleForm.date}
+                  onChange={(e) =>
+                    setKdpSaleForm((prev) => ({ ...prev, date: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 bg-paper border border-[#17332A]/20 rounded-lg text-sm text-[#17332A] tabular-nums"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsLogKdpModalOpen(false)}
+                  className="px-4 py-2 rounded-lg text-xs font-semibold text-[#5C5852] hover:text-[#17332A] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <Button
+                  type="submit"
+                  tone="terracotta"
+                  variant="primary"
+                  size="sm"
+                  disabled={isSubmittingKdpSale}
+                >
+                  {isSubmittingKdpSale ? 'Logging…' : 'Save KDP Sale'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
