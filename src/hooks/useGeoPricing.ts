@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CurrencyCode } from "../config/pricing";
 import { CMS_UPDATE_EVENT, getLiveBookPricing } from "../utils/cmsStore";
+import { fetchLiveSiteSettings } from "../utils/apiClient";
 
 function detectFallbackCurrency(): CurrencyCode {
   try {
@@ -20,6 +21,13 @@ export function useGeoPricing() {
     const syncPricing = () => setPricingMap(getLiveBookPricing());
     window.addEventListener(CMS_UPDATE_EVENT, syncPricing);
     window.addEventListener("storage", syncPricing);
+
+    void fetchLiveSiteSettings().then((settings) => {
+      if (settings) {
+        setPricingMap(getLiveBookPricing(settings));
+      }
+    });
+
     return () => {
       window.removeEventListener(CMS_UPDATE_EVENT, syncPricing);
       window.removeEventListener("storage", syncPricing);

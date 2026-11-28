@@ -19,7 +19,13 @@ import {
   getPublicationSlug,
 } from '../data/publicationsData';
 import { CMS_UPDATE_EVENT, getPublishedResources } from '../utils/cmsStore';
-import { downloadPublicationPdf } from '../utils/pdfGenerator';
+import { fetchPublicResources } from '../utils/apiClient';
+import {
+  ResourceDownloadModal,
+  getSavedReaderEmail,
+  recordResourceDownload,
+  triggerPublicationDownload,
+} from '../components/ResourceDownloadModal';
 
 type FilterTab = 'All' | PublicationCategory;
 
@@ -28,14 +34,24 @@ export const ResourcesPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<FilterTab>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [downloadedId, setDownloadedId] = useState<string | null>(null);
+  const [pendingDownloadPub, setPendingDownloadPub] = useState<Publication | null>(null);
 
   useEffect(() => {
-    const syncResources = () => setPublications(getPublishedResources());
-    window.addEventListener(CMS_UPDATE_EVENT, syncResources);
-    window.addEventListener('storage', syncResources);
+    let active = true;
+    const load = () => {
+      void fetchPublicResources().then((items) => {
+        if (active) setPublications(items);
+      });
+    };
+
+    load();
+    const syncLocal = () => setPublications(getPublishedResources());
+    window.addEventListener(CMS_UPDATE_EVENT, syncLocal);
+    window.addEventListener('storage', syncLocal);
     return () => {
-      window.removeEventListener(CMS_UPDATE_EVENT, syncResources);
-      window.removeEventListener('storage', syncResources);
+      active = false;
+      window.removeEventListener(CMS_UPDATE_EVENT, syncLocal);
+      window.removeEventListener('storage', syncLocal);
     };
   }, []);
 
@@ -75,24 +91,28 @@ export const ResourcesPage: React.FC = () => {
     { key: 'Books', label: `Books (${counts.Books})` },
   ];
 
-  const handleDirectDownload = (pub: Publication) => {
-    if (pub.pdfUrl) {
-      const link = document.createElement('a');
-      link.href = pub.pdfUrl;
-      link.download = pub.pdfFileName || `${getPublicationSlug(pub)}.pdf`;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } else {
-      downloadPublicationPdf(pub);
-    }
-
+  const executeDownload = (pub: Publication) => {
+    triggerPublicationDownload(pub);
     setDownloadedId(pub.id);
-    setTimeout(() => {
+    window.setTimeout(() => {
       setDownloadedId((prev) => (prev === pub.id ? null : prev));
     }, 2400);
+  };
+
+  const handleDirectDownload = (pub: Publication) => {
+    const savedEmail = getSavedReaderEmail();
+    if (!savedEmail) {
+      setPendingDownloadPub(pub);
+      return;
+    }
+
+    void recordResourceDownload(savedEmail, pub);
+    executeDownload(pub);
+  };
+
+  const handleUnlockedDownload = (pub: Publication) => {
+    setPendingDownloadPub(null);
+    executeDownload(pub);
   };
 
   return (
@@ -310,6 +330,12 @@ export const ResourcesPage: React.FC = () => {
       </main>
 
       <Footer />
+
+      <ResourceDownloadModal
+        publication={pendingDownloadPub}
+        onClose={() => setPendingDownloadPub(null)}
+        onUnlockedDownload={handleUnlockedDownload}
+      />
     </div>
   );
 };

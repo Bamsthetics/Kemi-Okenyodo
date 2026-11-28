@@ -27,7 +27,13 @@ import {
 import { PRESS_ARTICLES, PressArticle } from '../data/pressData';
 import { Publication, getPublicationSlug } from '../data/publicationsData';
 import { CMS_UPDATE_EVENT, getStoredResources } from '../utils/cmsStore';
-import { downloadPublicationPdf } from '../utils/pdfGenerator';
+import { fetchPublicResourceBySlug, fetchPublicResources } from '../utils/apiClient';
+import {
+  ResourceDownloadModal,
+  getSavedReaderEmail,
+  recordResourceDownload,
+  triggerPublicationDownload,
+} from '../components/ResourceDownloadModal';
 
 interface UnifiedDocument {
   id: string;
@@ -156,21 +162,46 @@ export const ResourceReaderPage: React.FC = () => {
   const [copiedCitation, setCopiedCitation] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
+  const [pendingDownloadPub, setPendingDownloadPub] = useState<Publication | null>(null);
   const [activeAnchorId, setActiveAnchorId] = useState<string>('doc-title');
   const [scrollProgress, setScrollProgress] = useState(0);
 
+  const [remoteDoc, setRemoteDoc] = useState<Publication | null>(null);
+  const [loadingRemote, setLoadingRemote] = useState<boolean>(false);
+
   useEffect(() => {
+    let active = true;
     const syncResources = () => setResources(getStoredResources());
     window.addEventListener(CMS_UPDATE_EVENT, syncResources);
     window.addEventListener('storage', syncResources);
+
+    void fetchPublicResources().then((items) => {
+      if (active) setResources(items);
+    });
+
+    if (slug) {
+      setLoadingRemote(true);
+      void fetchPublicResourceBySlug(slug).then((item) => {
+        if (active) {
+          setRemoteDoc(item);
+          setLoadingRemote(false);
+        }
+      });
+    }
+
     return () => {
+      active = false;
       window.removeEventListener(CMS_UPDATE_EVENT, syncResources);
       window.removeEventListener('storage', syncResources);
     };
-  }, []);
+  }, [slug]);
 
   const doc = useMemo<UnifiedDocument | null>(() => {
     if (!slug) return null;
+
+    if (remoteDoc && (getPublicationSlug(remoteDoc) === slug || remoteDoc.id === slug)) {
+      return publicationToUnified(remoteDoc);
+    }
 
     const matchedPub = resources.find(
       (p) => getPublicationSlug(p) === slug || p.id === slug
@@ -181,7 +212,7 @@ export const ResourceReaderPage: React.FC = () => {
     if (matchedPress) return pressArticleToUnified(matchedPress);
 
     return null;
-  }, [slug, resources]);
+  }, [slug, resources, remoteDoc]);
 
   const outlineItems = useMemo(() => {
     if (!doc) return [];
@@ -240,6 +271,18 @@ export const ResourceReaderPage: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [doc, outlineItems]);
 
+  if (!doc && loadingRemote) {
+    return (
+      <div className="min-h-screen bg-[#F7F4EE] text-charcoal flex flex-col font-sans">
+        <Navbar />
+        <main className="flex-1 flex items-center justify-center py-24">
+          <p className="text-sm font-sans text-slate-warm">Loading publication…</p>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   if (!doc) {
     return <Navigate to="/resources" replace />;
   }
@@ -258,21 +301,26 @@ export const ResourceReaderPage: React.FC = () => {
     setTimeout(() => setCopiedCitation(false), 2600);
   };
 
-  const handleDownloadPdf = () => {
-    if (doc.pdfUrl) {
-      const link = document.createElement('a');
-      link.href = doc.pdfUrl;
-      link.download = doc.pdfFileName || `${doc.slug}.pdf`;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } else {
-      downloadPublicationPdf(doc.sourcePublication);
-    }
+  const executeDownload = (pub: Publication) => {
+    triggerPublicationDownload(pub);
     setDownloaded(true);
-    setTimeout(() => setDownloaded(false), 2600);
+    window.setTimeout(() => setDownloaded(false), 2600);
+  };
+
+  const handleDownloadPdf = () => {
+    const savedEmail = getSavedReaderEmail();
+    if (!savedEmail) {
+      setPendingDownloadPub(doc.sourcePublication);
+      return;
+    }
+
+    void recordResourceDownload(savedEmail, doc.sourcePublication);
+    executeDownload(doc.sourcePublication);
+  };
+
+  const handleUnlockedDownload = (pub: Publication) => {
+    setPendingDownloadPub(null);
+    executeDownload(pub);
   };
 
   const scrollToSection = (id: string) => {
@@ -810,6 +858,12 @@ export const ResourceReaderPage: React.FC = () => {
       </main>
 
       <Footer />
+
+      <ResourceDownloadModal
+        publication={pendingDownloadPub}
+        onClose={() => setPendingDownloadPub(null)}
+        onUnlockedDownload={handleUnlockedDownload}
+      />
     </div>
   );
 };

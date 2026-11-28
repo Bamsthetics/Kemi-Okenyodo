@@ -45,7 +45,7 @@ export const PublicationCoverThumbnail: React.FC<PublicationCoverThumbnailProps>
     );
   }
 
-  // Authoritative Academic Cover Preview Card fallback
+  // Authoritative Academic Cover Preview Card fallback (no duplicate title — shows Document Type, Year & Publisher)
   if (size === 'xs') {
     return (
       <div
@@ -56,12 +56,12 @@ export const PublicationCoverThumbnail: React.FC<PublicationCoverThumbnailProps>
             : 'bg-[#EFECE6] border-[#17332A]/25 text-[#17332A]'
         } ${className}`}
       >
-        <div className="flex items-center justify-between text-[7px] font-sans font-semibold tabular-nums opacity-80">
+        <div className="flex items-center justify-between text-[7px] font-sans font-semibold tabular-nums opacity-85">
           <span>{publication.year}</span>
         </div>
         <div className="h-px w-full bg-[#B55D35]/60" />
-        <div className="font-serif text-[7px] font-semibold leading-tight line-clamp-3">
-          {publication.title}
+        <div className="font-serif text-[7px] font-semibold leading-tight line-clamp-2">
+          {publication.formatLabel}
         </div>
       </div>
     );
@@ -85,10 +85,10 @@ export const PublicationCoverThumbnail: React.FC<PublicationCoverThumbnailProps>
         } ${isForestCover ? 'border-[#C58B64]/25' : 'border-[#17332A]/12'}`}
       />
 
-      {/* Top row: Year & Format */}
+      {/* Top row: Document Type & Year */}
       <div className="relative z-10 flex items-start justify-between gap-2">
         <span
-          className={`font-sans font-semibold uppercase tracking-[0.08em] leading-tight line-clamp-1 ${
+          className={`font-sans font-semibold uppercase tracking-[0.1em] leading-tight line-clamp-2 ${
             isXl ? 'text-[10px]' : 'text-[8px] sm:text-[9px]'
           } ${isForestCover ? 'text-[#C58B64]' : 'text-[#B55D35]'}`}
         >
@@ -97,41 +97,42 @@ export const PublicationCoverThumbnail: React.FC<PublicationCoverThumbnailProps>
         <span
           className={`font-sans font-semibold tabular-nums shrink-0 ${
             isXl ? 'text-[11px]' : 'text-[9px]'
-          } ${isForestCover ? 'text-[#F7F4EE]/80' : 'text-[#17332A]/75'}`}
+          } ${isForestCover ? 'text-[#F7F4EE]/85' : 'text-[#17332A]/80'}`}
         >
           {publication.year}
         </span>
       </div>
 
-      {/* Center: Editorial Serif Title */}
-      <div className={`relative z-10 my-auto ${isXl ? 'py-2 space-y-2.5' : 'py-1 space-y-1.5'}`}>
+      {/* Center: Publisher / Institution Folio Display (avoids duplicating the card heading) */}
+      <div className={`relative z-10 my-auto ${isXl ? 'py-3 space-y-3' : 'py-1.5 space-y-1.5'}`}>
         <div
-          className={`h-[1.5px] ${isXl ? 'w-8' : 'w-5'} ${
+          className={`h-[1.5px] ${isXl ? 'w-9' : 'w-5'} ${
             isForestCover ? 'bg-[#C58B64]' : 'bg-[#B55D35]'
           }`}
         />
         <p
           className={`font-serif font-semibold leading-snug ${
             isXl
-              ? 'text-sm sm:text-base line-clamp-5'
-              : 'text-[11px] sm:text-xs line-clamp-4'
+              ? 'text-base sm:text-[18px] line-clamp-4'
+              : 'text-[11px] sm:text-xs line-clamp-3'
           } ${isForestCover ? 'text-[#F7F4EE]' : 'text-[#17332A]'}`}
         >
-          {publication.title}
+          {publication.institution}
         </p>
       </div>
 
-      {/* Bottom: Publisher / Institution */}
+      {/* Bottom: Category & Archival Format Footer */}
       <div
-        className={`relative z-10 border-t font-sans leading-tight line-clamp-2 ${
-          isXl ? 'pt-2.5 text-[10px]' : 'pt-1.5 text-[8px]'
+        className={`relative z-10 border-t font-sans uppercase tracking-[0.1em] flex items-center justify-between gap-1 ${
+          isXl ? 'pt-2.5 text-[9px]' : 'pt-1.5 text-[7.5px]'
         } ${
           isForestCover
-            ? 'border-[#F7F4EE]/15 text-[#F7F4EE]/75'
+            ? 'border-[#F7F4EE]/15 text-[#F7F4EE]/70'
             : 'border-[#17332A]/15 text-[#5C5852]'
         }`}
       >
-        {publication.institution}
+        <span className="truncate">{publication.category}</span>
+        <span className="shrink-0 font-semibold">PDF</span>
       </div>
     </div>
   );

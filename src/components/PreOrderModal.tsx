@@ -14,7 +14,8 @@ import {
 import { FORMAT_OPTIONS } from '../data/bookContent';
 import { BookFormat, OrderConfirmation } from '../types/book';
 import { CurrencyCode } from '../config/pricing';
-import { getLiveBookPricing } from '../utils/cmsStore';
+import { CMS_UPDATE_EVENT, getLiveBookPricing } from '../utils/cmsStore';
+import { fetchLiveSiteSettings } from '../utils/apiClient';
 import { Button } from './ui/Button';
 
 interface PreOrderModalProps {
@@ -38,11 +39,26 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderConfirmation | null>(null);
   const [copiedOrderId, setCopiedOrderId] = useState(false);
+  const [livePricing, setLivePricing] = useState(() => getLiveBookPricing());
+
+  React.useEffect(() => {
+    const sync = () => setLivePricing(getLiveBookPricing());
+    window.addEventListener(CMS_UPDATE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    void fetchLiveSiteSettings().then((s) => {
+      if (s) setLivePricing(getLiveBookPricing(s));
+    });
+    return () => {
+      window.removeEventListener(CMS_UPDATE_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   React.useEffect(() => {
     if (isOpen) {
       setSelectedFormat(initialFormat);
       setConfirmedOrder(null);
+      setLivePricing(getLiveBookPricing());
     }
   }, [initialFormat, isOpen]);
 
@@ -50,7 +66,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
 
   const digitalOption = FORMAT_OPTIONS[0];
   const paperbackOption = FORMAT_OPTIONS[1];
-  const activePricing = getLiveBookPricing()[currency];
+  const activePricing = livePricing[currency];
   const displayPrice = activePricing.digitalFormatted;
 
   const handleSubmitDigitalOrder = (e: React.FormEvent) => {

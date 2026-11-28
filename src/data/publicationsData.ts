@@ -30,6 +30,7 @@ export interface Publication {
   pdfUrl?: string;
   pdfFileName?: string;
   pdfFileSize?: string;
+  featured?: boolean;
   status?: PublicationStatus;
   routeTo?: string;
 }
