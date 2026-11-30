@@ -9,6 +9,7 @@ import { PraiseSection } from '../components/PraiseSection';
 import { FaqSection } from '../components/FaqSection';
 import { Footer } from '../components/Footer';
 import { PreOrderModal } from '../components/PreOrderModal';
+import { PaymentVerificationModal } from '../components/PaymentVerificationModal';
 import { ExcerptModal } from '../components/ExcerptModal';
 import { MobileStickyBar } from '../components/MobileStickyBar';
 import { BookFormat, OrderConfirmation } from '../types/book';
@@ -128,6 +129,8 @@ export const BuiltWithThemPage: React.FC = () => {
         onClose={() => setIsExcerptOpen(false)}
         onOpenPreOrder={handleOpenPreOrder}
       />
+
+      <PaymentVerificationModal backLabel="Back to Book Page" />
     </div>
   );
 };

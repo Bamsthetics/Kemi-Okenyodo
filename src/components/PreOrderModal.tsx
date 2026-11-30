@@ -30,6 +30,7 @@ import {
 import {
   fetchLiveSiteSettings,
   fetchPublicResourceBySlug,
+  isJsonResponse,
   trackKdpClick,
 } from '../utils/apiClient';
 import { Button } from './ui/Button';
@@ -70,6 +71,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderConfirmation | null>(null);
   const [copiedOrderId, setCopiedOrderId] = useState(false);
   const [livePricing, setLivePricing] = useState(() =>
@@ -113,6 +115,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
     if (isOpen) {
       setSelectedFormat(resource ? 'digital' : initialFormat);
       setConfirmedOrder(null);
+      setCheckoutError(null);
       const settings = getSiteSettings();
       const bookPub = getBuiltWithThemPublication();
       setLivePricing(getLiveBookPricing(settings, bookPub));
@@ -138,12 +141,25 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
     DEFAULT_AMAZON_KDP_URL
   );
 
-  const handleSubmitDigitalOrder = (e: React.FormEvent) => {
+  const handleSubmitDigitalOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !email.includes('@')) return;
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
+    if (!trimmedName) {
+      setCheckoutError('Please enter your full name.');
+      return;
+    }
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setCheckoutError('Please enter a valid email address.');
+      return;
+    }
 
+    setCheckoutError(null);
     setIsSubmitting(true);
-    setTimeout(() => {
+
+    const itemSlug = resource ? resource.slug : 'built-with-them';
+
+    const completeLocalPreviewFallback = () => {
       const prefix = isResourceCheckout ? 'RES' : 'BWT';
       const orderRef = `${prefix}-${Math.floor(100000 + Math.random() * 900000)}`;
       const order: OrderConfirmation = {
@@ -159,11 +175,10 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
           : digitalOption.title,
         quantity: 1,
         totalAmount: numericAmount,
-        email,
+        email: trimmedEmail,
         instantBonusUnlocked: !isResourceCheckout,
       };
 
-      // Mirror order into local dashboard store so previews stay synchronized
       try {
         const existingOrders = getStoredOrders();
         saveStoredOrders([
@@ -171,8 +186,8 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
             id: `ord-${Date.now()}`,
             itemTitle: resource ? resource.title : 'Built With Them',
             channel: 'paystack',
-            buyerName: fullName.trim() || 'Reader',
-            buyerEmail: email.trim(),
+            buyerName: trimmedName || 'Reader',
+            buyerEmail: trimmedEmail,
             experience: 'Digital Experience',
             copies: 1,
             amount: numericAmount,
@@ -192,7 +207,56 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
       setConfirmedOrder(order);
       setIsSubmitting(false);
       if (onOrderComplete) onOrderComplete(order);
-    }, 650);
+    };
+
+    try {
+      const res = await fetch('/api/checkout/initialize', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          buyer_name: trimmedName,
+          buyer_email: trimmedEmail,
+          item_slug: itemSlug,
+          currency,
+        }),
+      });
+
+      const isJson = await isJsonResponse(res);
+      if (res.status === 404 || !isJson) {
+        // Preview sandbox fallback when Cloudflare Pages Functions are not mounted
+        completeLocalPreviewFallback();
+        return;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        authorization_url?: string;
+        reference?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.authorization_url) {
+        setCheckoutError(
+          data.error || 'Unable to start Paystack checkout. Please check your details and try again.'
+        );
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (!data.authorization_url.startsWith('https://')) {
+        setCheckoutError('Received an invalid checkout redirect URL.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      window.location.href = data.authorization_url;
+    } catch {
+      setCheckoutError('Network error connecting to checkout. Please try again.');
+      setIsSubmitting(false);
+    }
   };
 
   const handleCopyOrder = () => {
@@ -467,6 +531,12 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                   </div>
                 </div>
 
+                {checkoutError && (
+                  <p className="text-xs font-medium text-terracotta bg-terracotta/10 border border-terracotta/25 rounded-md px-3 py-2 leading-relaxed">
+                    {checkoutError}
+                  </p>
+                )}
+
                 <Button
                   type="submit"
                   tone="terracotta"
@@ -477,7 +547,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                   className="w-full"
                 >
                   {isSubmitting
-                    ? 'Connecting to Paystack...'
+                    ? 'Redirecting to Paystack...'
                     : `Pay with Paystack (${displayPrice})`}
                 </Button>
 

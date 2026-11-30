@@ -71,8 +71,14 @@ import {
 const ADMIN_USER_SESSION_KEY = 'kemi_admin_username';
 const ADMIN_TOKEN_SESSION_KEY = 'kemi_admin_password';
 const ADMIN_PREVIEW_SESSION_KEY = 'kemi_admin_preview_mode';
+const ADMIN_TAB_SESSION_KEY = 'kemi_admin_active_tab';
+const ADMIN_DRAFT_SESSION_KEY = 'kemi_admin_editor_draft';
 
 type AdminTab = 'sales' | 'resources' | 'leads';
+
+function isAdminTab(value: string | null | undefined): value is AdminTab {
+  return value === 'sales' || value === 'resources' || value === 'leads';
+}
 
 interface EditorDraft {
   id: string;
@@ -283,6 +289,69 @@ function draftToPublication(draft: EditorDraft, overrideStatus?: PublicationStat
   };
 }
 
+function readSavedEditorDraft(): EditorDraft | null {
+  try {
+    const raw = sessionStorage.getItem(ADMIN_DRAFT_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<EditorDraft> | null;
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof parsed.id === 'string' &&
+      typeof parsed.title === 'string' &&
+      typeof parsed.bodyMarkdown === 'string'
+    ) {
+      return {
+        ...createBlankDraft(),
+        ...parsed,
+      };
+    }
+  } catch {
+    // Ignore malformed draft storage
+  }
+  return null;
+}
+
+function readInitialEditorDraft(): EditorDraft | null {
+  const savedDraft = readSavedEditorDraft();
+  if (savedDraft) return savedDraft;
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const editParam = params.get('edit')?.trim();
+    if (!editParam) return null;
+    if (editParam === 'new') return createBlankDraft();
+
+    const stored = getStoredResources();
+    const match = stored.find(
+      (pub) => pub.id === editParam || getPublicationSlug(pub) === editParam
+    );
+    if (match) return publicationToDraft(match);
+  } catch {
+    // Ignore URL parsing errors
+  }
+  return null;
+}
+
+function readInitialAdminTab(): AdminTab {
+  if (readSavedEditorDraft()) return 'resources';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('edit')?.trim()) return 'resources';
+    const urlTab = params.get('tab');
+    if (isAdminTab(urlTab)) return urlTab;
+  } catch {
+    // Ignore URL parsing errors
+  }
+  try {
+    const storedTab = sessionStorage.getItem(ADMIN_TAB_SESSION_KEY);
+    if (isAdminTab(storedTab)) return storedTab;
+  } catch {
+    // Ignore storage errors
+  }
+  return 'sales';
+}
+
 export const AdminPage: React.FC = () => {
   const [adminUsername, setAdminUsername] = useState<string>(() => {
     try {
@@ -316,12 +385,22 @@ export const AdminPage: React.FC = () => {
       return false;
     }
   });
-  const [isVerifyingAuth, setIsVerifyingAuth] = useState<boolean>(false);
+  const [isVerifyingAuth, setIsVerifyingAuth] = useState<boolean>(() => {
+    try {
+      const hasCreds =
+        Boolean(sessionStorage.getItem(ADMIN_USER_SESSION_KEY)) &&
+        Boolean(sessionStorage.getItem(ADMIN_TOKEN_SESSION_KEY));
+      const isSandbox = sessionStorage.getItem(ADMIN_PREVIEW_SESSION_KEY) === '1';
+      return hasCreds && !isSandbox;
+    } catch {
+      return false;
+    }
+  });
   const [usernameInput, setUsernameInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('sales');
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => readInitialAdminTab());
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -378,7 +457,18 @@ export const AdminPage: React.FC = () => {
   const [resourceCategoryFilter, setResourceCategoryFilter] = useState<'All' | PublicationCategory>(
     'All'
   );
-  const [editorDraft, setEditorDraft] = useState<EditorDraft | null>(null);
+  const [editorDraft, setEditorDraft] = useState<EditorDraft | null>(() => readInitialEditorDraft());
+  const pendingEditSlugRef = useRef<string | null>(
+    (() => {
+      if (readSavedEditorDraft()) return null;
+      try {
+        const param = new URLSearchParams(window.location.search).get('edit')?.trim() || null;
+        return param && param !== 'new' ? param : null;
+      } catch {
+        return null;
+      }
+    })()
+  );
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [isSavingResource, setIsSavingResource] = useState<boolean>(false);
   const [uploadingCover, setUploadingCover] = useState<boolean>(false);
@@ -388,6 +478,39 @@ export const AdminPage: React.FC = () => {
 
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Persist active admin tab, open publication draft (including unsaved edits), and URL params
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const effectiveTab: AdminTab = editorDraft ? 'resources' : activeTab;
+    try {
+      sessionStorage.setItem(ADMIN_TAB_SESSION_KEY, effectiveTab);
+      if (editorDraft) {
+        sessionStorage.setItem(ADMIN_DRAFT_SESSION_KEY, JSON.stringify(editorDraft));
+      } else {
+        sessionStorage.removeItem(ADMIN_DRAFT_SESSION_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', effectiveTab);
+      if (editorDraft) {
+        url.searchParams.set(
+          'edit',
+          editorDraft.isNew ? 'new' : editorDraft.slug || editorDraft.id
+        );
+      } else {
+        url.searchParams.delete('edit');
+      }
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore history API restrictions
+    }
+  }, [isAuthenticated, activeTab, editorDraft]);
 
   // Tab 3: Researcher Leads
   const [leads, setLeads] = useState<ResourceLead[]>([]);
@@ -526,6 +649,17 @@ export const AdminPage: React.FC = () => {
               ),
             ]);
             setResources(merged);
+            if (pendingEditSlugRef.current) {
+              const targetKey = pendingEditSlugRef.current;
+              const match = merged.find(
+                (p) => p.id === targetKey || getPublicationSlug(p) === targetKey
+              );
+              if (match) {
+                setEditorDraft((prev) => prev ?? publicationToDraft(match));
+                setActiveTab('resources');
+              }
+              pendingEditSlugRef.current = null;
+            }
           }
         }
 
@@ -632,6 +766,14 @@ export const AdminPage: React.FC = () => {
       sessionStorage.removeItem(ADMIN_USER_SESSION_KEY);
       sessionStorage.removeItem(ADMIN_TOKEN_SESSION_KEY);
       sessionStorage.removeItem(ADMIN_PREVIEW_SESSION_KEY);
+      sessionStorage.removeItem(ADMIN_TAB_SESSION_KEY);
+      sessionStorage.removeItem(ADMIN_DRAFT_SESSION_KEY);
+    } catch {}
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('tab');
+      url.searchParams.delete('edit');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
     } catch {}
     setAdminUsername('');
     setAdminToken('');
@@ -640,6 +782,7 @@ export const AdminPage: React.FC = () => {
     setUsernameInput('');
     setPasswordInput('');
     setAuthError(null);
+    setActiveTab('sales');
     setEditorDraft(null);
   };
 
@@ -1316,6 +1459,17 @@ export const AdminPage: React.FC = () => {
   // =========================================================================
   // Render: Minimalist Editorial Login Gate (No Public Navbar / Footer)
   // =========================================================================
+  if (!isAuthenticated && isVerifyingAuth && adminUsername && adminToken) {
+    return (
+      <div className="min-h-screen bg-[#F7F4EE] text-charcoal font-sans flex flex-col items-center justify-center px-4 py-12">
+        <div className="flex items-center gap-3 text-sm font-medium text-[#17332A]">
+          <Loader2 className="w-4 h-4 animate-spin text-[#B55D35]" />
+          <span>Restoring admin workspace…</span>
+        </div>
+      </div>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-[#F7F4EE] text-charcoal font-sans flex flex-col items-center justify-center px-4 py-12">

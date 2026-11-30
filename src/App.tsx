@@ -24,6 +24,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/builtwiththem" element={<BuiltWithThemPage />} />
+        <Route path="/built-with-them" element={<BuiltWithThemPage />} />
         <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/resources/:slug" element={<ResourceReaderPage />} />
         <Route path="/admin" element={<AdminPage />} />

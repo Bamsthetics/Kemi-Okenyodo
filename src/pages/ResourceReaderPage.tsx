@@ -25,6 +25,7 @@ import {
   PaidResourceCheckout,
   PreOrderModal,
 } from '../components/PreOrderModal';
+import { PaymentVerificationModal } from '../components/PaymentVerificationModal';
 import {
   RichMarkdownContent,
   extractMarkdownHeadings,
@@ -858,6 +859,8 @@ export const ResourceReaderPage: React.FC = () => {
         amazonKdpUrl={amazonKdpUrl}
         resource={checkoutResource}
       />
+
+      <PaymentVerificationModal backLabel="Back to Publication" />
     </div>
   );
 };

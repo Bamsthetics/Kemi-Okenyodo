@@ -234,9 +234,20 @@ export function mapD1OrderToTransaction(row: Record<string, unknown>): AdminTran
   const downloadsUsed = Number(row.downloads_used ?? row.downloadsUsed ?? 0) || 0;
   const downloadLimit = experience === 'Digital Experience' ? 5 : 0;
 
+  const rawSlug = String(row.item_slug ?? '').trim();
+  const formattedSlugTitle = rawSlug
+    ? rawSlug === 'built-with-them'
+      ? 'Built With Them'
+      : rawSlug
+          .split('-')
+          .filter(Boolean)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ')
+    : 'Built With Them';
+
   return {
     id: String(row.id ?? row.reference ?? `ord-${Date.now()}`),
-    itemTitle: String(row.item_title ?? row.itemTitle ?? 'Built With Them'),
+    itemTitle: String(row.item_title ?? row.itemTitle ?? formattedSlugTitle),
     channel: String(
       row.channel ??
         (experience === 'Paperback Experience' ? 'amazon_kdp' : 'paystack')

@@ -4,6 +4,8 @@ export interface CloudflareEnv {
   PRIVATE_BUCKET: R2Bucket;
   ADMIN_USERNAME: string;
   ADMIN_PASSWORD: string;
+  PAYSTACK_SECRET_KEY?: string;
+  BREVO_API_KEY?: string;
 }
 
 export function jsonResponse(data: unknown, status = 200): Response {
@@ -16,7 +18,7 @@ export function jsonResponse(data: unknown, status = 200): Response {
   });
 }
 
-function constantTimeEqual(a: string, b: string): boolean {
+export function constantTimeEqual(a: string, b: string): boolean {
   const enc = new TextEncoder();
   const aBytes = enc.encode(a);
   const bBytes = enc.encode(b);
