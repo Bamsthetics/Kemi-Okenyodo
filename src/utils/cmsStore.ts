@@ -83,10 +83,7 @@ export function hydratePublication(pub: Publication): Publication {
       ? pub.pages
       : `${Math.max(5, Math.round(pub.previewPages.length * 4))} min read`);
 
-  const defaultPullQuote =
-    pub.pullQuote ||
-    pub.keyTakeaways[0] ||
-    pub.summary;
+  const normalizedPullQuote = pub.pullQuote?.trim() || undefined;
 
   // Migrate legacy combined "Books & Reports" category from older localStorage snapshots
   let normalizedCategory: Publication['category'] = pub.category;
@@ -140,7 +137,7 @@ export function hydratePublication(pub: Publication): Publication {
     routeTo: isBuiltWithThem ? '/builtwiththem' : pub.routeTo,
     status: pub.status ?? 'Published',
     readTime: defaultReadTime,
-    pullQuote: defaultPullQuote,
+    pullQuote: normalizedPullQuote,
     bodyMarkdown: defaultBody,
   };
 }

@@ -46,6 +46,16 @@ function isSafeHref(url: string): boolean {
   );
 }
 
+function isSafeImageSrc(url: string): boolean {
+  const trimmed = url.trim();
+  return (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('blob:')
+  );
+}
+
 function renderInlineMarkdown(text: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   const tokenRegex = /(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
@@ -169,7 +179,33 @@ export const RichMarkdownContent: React.FC<RichMarkdownContentProps> = ({
       continue;
     }
 
-    // Blockquote
+    // Standalone Markdown Image: ![Optional caption](https://...)
+    const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (imgMatch && isSafeImageSrc(imgMatch[2])) {
+      const caption = imgMatch[1].trim();
+      const src = imgMatch[2].trim();
+      elements.push(
+        <figure key={`img-${blockKey++}`} className="my-7 space-y-2.5">
+          <div className="rounded-lg overflow-hidden border border-ochre/35 bg-[#EFECE6]">
+            <img
+              src={src}
+              alt={caption || 'Article visual'}
+              loading="lazy"
+              className="w-full h-auto max-h-[560px] object-cover block"
+            />
+          </div>
+          {caption && (
+            <figcaption className="text-xs font-sans text-slate-warm leading-relaxed text-center px-2">
+              {caption}
+            </figcaption>
+          )}
+        </figure>
+      );
+      i += 1;
+      continue;
+    }
+
+    // Blockquote / Flexible Inline Pull Quote
     if (trimmed.startsWith('>')) {
       const quoteLines: string[] = [];
       while (i < lines.length && lines[i].trim().startsWith('>')) {
@@ -179,15 +215,9 @@ export const RichMarkdownContent: React.FC<RichMarkdownContentProps> = ({
       elements.push(
         <blockquote
           key={`bq-${blockKey++}`}
-          className="my-6 py-5 px-6 bg-[#EFECE6]/75 rounded-lg border border-[#C58B64]/40 relative"
+          className="my-7 py-5 px-6 sm:px-7 bg-[#EFECE6]/70 border border-ochre/30 border-l-4 border-l-[#B55D35] rounded-r-lg space-y-1.5"
         >
-          <span
-            aria-hidden="true"
-            className="font-serif text-4xl leading-none text-[#B55D35] block mb-1 select-none"
-          >
-            “
-          </span>
-          <p className="font-serif italic text-lg sm:text-xl text-[#17332A] leading-relaxed">
+          <p className="font-serif italic text-xl sm:text-2xl text-[#17332A] leading-snug">
             {renderInlineMarkdown(quoteLines.join(' '))}
           </p>
         </blockquote>
@@ -288,7 +318,7 @@ export const RichMarkdownContent: React.FC<RichMarkdownContentProps> = ({
     while (
       i < lines.length &&
       lines[i].trim() !== '' &&
-      !/^(##\s|###\s|>|[-*]\s|\d+\.\s|\|)/.test(lines[i].trim())
+      !/^(##\s|###\s|>|[-*]\s|\d+\.\s|\||!\[[^\]]*\]\([^)]+\)$)/.test(lines[i].trim())
     ) {
       paraLines.push(lines[i].trim());
       i += 1;

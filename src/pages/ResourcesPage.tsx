@@ -22,6 +22,7 @@ import {
 import {
   Publication,
   PublicationCategory,
+  formatPublicationDate,
   getPublicationSlug,
 } from '../data/publicationsData';
 import {
@@ -97,6 +98,7 @@ export const ResourcesPage: React.FC = () => {
         pub.summary.toLowerCase().includes(query) ||
         pub.institution.toLowerCase().includes(query) ||
         pub.year.toLowerCase().includes(query) ||
+        formatPublicationDate(pub, 'long').toLowerCase().includes(query) ||
         pub.formatLabel.toLowerCase().includes(query) ||
         pub.author.toLowerCase().includes(query)
       );
@@ -292,7 +294,9 @@ export const ResourcesPage: React.FC = () => {
                               {pub.category}
                             </span>
                             <span aria-hidden="true" className="text-ochre">·</span>
-                            <span className="tabular-nums">{pub.year}</span>
+                            <span className="tabular-nums">
+                              {formatPublicationDate(pub, 'short')}
+                            </span>
                             <span aria-hidden="true" className="text-ochre">·</span>
                             <span>{pub.formatLabel}</span>
                           </div>
@@ -339,7 +343,7 @@ export const ResourcesPage: React.FC = () => {
                             to={`/resources/${slug}`}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-sans font-semibold bg-[#17332A] hover:bg-forest-hover text-[#F7F4EE] transition-colors whitespace-nowrap"
                           >
-                            <span>{isPaidResource ? 'Preview Abstract' : 'Read Full Text'}</span>
+                            <span>{isPaidResource ? 'Preview Excerpt' : 'Read Full Text'}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </Link>
 

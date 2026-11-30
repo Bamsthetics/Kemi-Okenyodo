@@ -1,6 +1,6 @@
 import { CloudflareEnv, jsonResponse, requireAdminResponse } from './_env';
 
-const ALLOWED_FOLDERS = new Set(['covers', 'pdfs']);
+const ALLOWED_FOLDERS = new Set(['covers', 'pdfs', 'inline']);
 const ALLOWED_IMAGE_TYPES = new Set([
   'image/jpeg',
   'image/png',
@@ -55,15 +55,15 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
     const contentType =
       fileEntry.type || (folder === 'pdfs' ? 'application/pdf' : 'application/octet-stream');
 
-    if (folder === 'covers') {
+    if (folder === 'covers' || folder === 'inline') {
       if (!ALLOWED_IMAGE_TYPES.has(contentType)) {
         return jsonResponse(
-          { ok: false, error: 'Cover uploads must be PNG, JPEG, WebP, GIF, or AVIF images.' },
+          { ok: false, error: 'Image uploads must be PNG, JPEG, WebP, GIF, or AVIF files.' },
           400
         );
       }
       if (fileEntry.size > MAX_COVER_BYTES) {
-        return jsonResponse({ ok: false, error: 'Cover image exceeds 10 MB limit.' }, 413);
+        return jsonResponse({ ok: false, error: 'Image exceeds 10 MB limit.' }, 413);
       }
     } else if (folder === 'pdfs') {
       const isPdf =

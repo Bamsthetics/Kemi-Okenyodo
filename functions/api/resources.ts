@@ -7,27 +7,56 @@ import {
 } from './_env';
 
 interface ResourceUpsertBody {
-  id?: string;
-  slug?: string;
-  title?: string;
+  id?: string | null;
+  slug?: string | null;
+  title?: string | null;
   subtitle?: string | null;
-  category?: string;
-  publication_year?: number | string;
+  category?: string | null;
+  publication_year?: number | string | null;
+  publication_month?: string | number | null;
+  publication_day?: string | number | null;
   publisher?: string | null;
   read_time?: string | null;
   cover_image_url?: string | null;
   pdf_url?: string | null;
   private_pdf_key?: string | null;
-  is_paid?: boolean | number;
-  price_ngn?: number | string;
-  price_usd?: number | string;
+  is_paid?: boolean | number | null;
+  price_ngn?: number | string | null;
+  price_usd?: number | string | null;
   amazon_kdp_url?: string | null;
+  key_takeaways?: string | string[] | null;
   pull_quote?: string | null;
   excerpt?: string | null;
   body_content?: string | null;
-  featured?: boolean | number;
-  status?: string;
+  featured?: boolean | number | null;
+  status?: string | null;
 }
+
+const PUBLIC_ASSETS_HOST = 'assets.kemiokenyodo.com';
+const PUBLIC_ASSETS_ORIGIN = `https://${PUBLIC_ASSETS_HOST}`;
+
+const EXPECTED_RESOURCE_COLUMNS: ReadonlyArray<{ name: string; sqlType: string }> = [
+  { name: 'subtitle', sqlType: 'TEXT' },
+  { name: 'category', sqlType: 'TEXT' },
+  { name: 'publication_year', sqlType: 'INTEGER' },
+  { name: 'publication_month', sqlType: 'TEXT' },
+  { name: 'publication_day', sqlType: 'TEXT' },
+  { name: 'publisher', sqlType: 'TEXT' },
+  { name: 'read_time', sqlType: 'TEXT' },
+  { name: 'cover_image_url', sqlType: 'TEXT' },
+  { name: 'pdf_url', sqlType: 'TEXT' },
+  { name: 'private_pdf_key', sqlType: 'TEXT' },
+  { name: 'is_paid', sqlType: 'INTEGER DEFAULT 0' },
+  { name: 'price_ngn', sqlType: 'REAL DEFAULT 0' },
+  { name: 'price_usd', sqlType: 'REAL DEFAULT 0' },
+  { name: 'amazon_kdp_url', sqlType: 'TEXT' },
+  { name: 'key_takeaways', sqlType: 'TEXT' },
+  { name: 'pull_quote', sqlType: 'TEXT' },
+  { name: 'excerpt', sqlType: 'TEXT' },
+  { name: 'body_content', sqlType: 'TEXT' },
+  { name: 'featured', sqlType: 'INTEGER DEFAULT 0' },
+  { name: 'status', sqlType: "TEXT DEFAULT 'draft'" },
+];
 
 function slugify(value: string): string {
   return value
@@ -37,9 +66,6 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 120);
 }
-
-const PUBLIC_ASSETS_HOST = 'assets.kemiokenyodo.com';
-const PUBLIC_ASSETS_ORIGIN = `https://${PUBLIC_ASSETS_HOST}`;
 
 function sanitizePdfFilename(rawName: string, fallbackSlug: string): string {
   const withoutTimestamp = rawName.replace(/^\d+-/, '').trim();
@@ -71,13 +97,100 @@ function extractAssetsPublicKey(urlString: string): string | null {
   }
 }
 
-function sanitizePublicRow(row: Record<string, unknown>, isAdmin: boolean): Record<string, unknown> {
+function normalizeBoundValue(value: unknown): string | number | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+  if (typeof value === 'boolean') {
+    return value ? 1 : 0;
+  }
+  return String(value);
+}
+
+function serializeKeyTakeaways(raw: string | string[] | null | undefined): string | null {
+  if (raw === undefined || raw === null) return null;
+  let items: string[] = [];
+
+  if (Array.isArray(raw)) {
+    items = raw.map((item) => String(item ?? '').trim()).filter(Boolean);
+  } else {
+    const trimmed = String(raw).trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          items = parsed.map((item) => String(item ?? '').trim()).filter(Boolean);
+        }
+      } catch {
+        items = trimmed
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+      }
+    } else {
+      items = trimmed
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+    }
+  }
+
+  return items.length > 0 ? JSON.stringify(items) : null;
+}
+
+function sanitizePublicRow(
+  row: Record<string, unknown>,
+  isAdmin: boolean
+): Record<string, unknown> {
   if (isAdmin) return row;
   const { private_pdf_key, ...rest } = row;
   return {
     ...rest,
     has_private_pdf: Boolean(private_pdf_key),
   };
+}
+
+async function getResourceTableColumns(db: D1Database): Promise<Set<string>> {
+  const cols = new Set<string>();
+  try {
+    const info = await db.prepare(`PRAGMA table_info(resources)`).all();
+    for (const row of (info.results || []) as Array<{ name?: string }>) {
+      if (row?.name) {
+        cols.add(String(row.name));
+      }
+    }
+  } catch (err) {
+    console.warn('Unable to inspect resources table columns:', err);
+  }
+  return cols;
+}
+
+async function ensureResourceColumns(db: D1Database): Promise<Set<string>> {
+  let existing = await getResourceTableColumns(db);
+  if (existing.size === 0) {
+    return existing;
+  }
+
+  let addedAny = false;
+  for (const col of EXPECTED_RESOURCE_COLUMNS) {
+    if (!existing.has(col.name)) {
+      try {
+        await db
+          .prepare(`ALTER TABLE resources ADD COLUMN ${col.name} ${col.sqlType}`)
+          .run();
+        addedAny = true;
+      } catch {
+        // Column may already exist or table permissions restrict ALTER
+      }
+    }
+  }
+
+  if (addedAny) {
+    existing = await getResourceTableColumns(db);
+  }
+  return existing;
 }
 
 export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
@@ -99,7 +212,6 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
         return jsonResponse({ ok: false, error: 'Resource not found.' }, 404);
       }
 
-      // If built-with-them lacks amazon_kdp_url in resources, enrich from site_settings if present
       if (
         (slug === 'built-with-them' || String(row.id) === 'book-1') &&
         !row.amazon_kdp_url
@@ -129,8 +241,9 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
     );
     return jsonResponse({ ok: true, resources: rows }, 200);
   } catch (err) {
-    console.error('Error fetching resources from D1:', err);
-    return jsonResponse({ ok: false, error: 'Failed to load resources.' }, 500);
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('Error fetching resources from D1:', message, err);
+    return jsonResponse({ ok: false, error: message || 'Failed to load resources.' }, 500);
   }
 };
 
@@ -140,47 +253,91 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
 
   try {
     const body = (await context.request.json()) as ResourceUpsertBody;
-    const title = (body?.title || '').trim();
+    const title = String(body?.title ?? '').trim();
     if (!title) {
       return jsonResponse({ ok: false, error: 'Title is required.' }, 400);
     }
 
-    const id = (body?.id || '').trim() || `res-${Date.now()}`;
-    const slug = slugify((body?.slug || '').trim() || title) || id;
-    const subtitle = (body?.subtitle || '').trim() || null;
-    const category = (body?.category || 'Research Papers').trim();
-    const publicationYear =
-      Number.parseInt(String(body?.publication_year || new Date().getFullYear()), 10) ||
-      new Date().getFullYear();
-    const publisher = (body?.publisher || '').trim() || null;
-    const readTime = (body?.read_time || '').trim() || null;
-    const coverImageUrl = (body?.cover_image_url || '').trim() || null;
+    let id = String(body?.id ?? '').trim() || crypto.randomUUID();
+    const slug = slugify(String(body?.slug ?? '').trim() || title) || id;
 
-    const isPaid = body?.is_paid ? 1 : 0;
-    const priceNgn = isPaid ? Math.max(0, Number(body?.price_ngn) || 0) : 0;
-    const priceUsd = isPaid ? Math.max(0, Number(body?.price_usd) || 0) : 0;
+    // Ensure all expected CMS columns exist in the live D1 resources table
+    const tableColumns = await ensureResourceColumns(context.env.DB);
 
-    // Fetch existing D1 record to support automatic Paid <-> Free PDF bucket migration
-    const existingRow = (await context.env.DB.prepare(
-      `SELECT pdf_url, private_pdf_key FROM resources WHERE id = ? LIMIT 1`
+    // Fetch existing row by id or slug to avoid UNIQUE(slug) collisions on seeded items
+    let existingRow = (await context.env.DB.prepare(
+      `SELECT id, pdf_url, private_pdf_key FROM resources WHERE id = ? LIMIT 1`
     )
       .bind(id)
       .first()
-      .catch(() => null)) as { pdf_url?: string | null; private_pdf_key?: string | null } | null;
+      .catch(() => null)) as {
+      id?: string;
+      pdf_url?: string | null;
+      private_pdf_key?: string | null;
+    } | null;
+
+    if (!existingRow) {
+      const existingBySlug = (await context.env.DB.prepare(
+        `SELECT id, pdf_url, private_pdf_key FROM resources WHERE slug = ? LIMIT 1`
+      )
+        .bind(slug)
+        .first()
+        .catch(() => null)) as {
+        id?: string;
+        pdf_url?: string | null;
+        private_pdf_key?: string | null;
+      } | null;
+
+      if (existingBySlug?.id) {
+        id = String(existingBySlug.id);
+        existingRow = existingBySlug;
+      }
+    }
+
+    const subtitle = String(body?.subtitle ?? '').trim() || null;
+    const category = String(body?.category ?? 'Research Papers').trim() || 'Research Papers';
+    const parsedYear = Number.parseInt(
+      String(body?.publication_year ?? new Date().getFullYear()),
+      10
+    );
+    const publicationYear = Number.isFinite(parsedYear)
+      ? parsedYear
+      : new Date().getFullYear();
+
+    const rawMonth = Number.parseInt(String(body?.publication_month ?? '').trim(), 10);
+    const publicationMonth =
+      Number.isFinite(rawMonth) && rawMonth >= 1 && rawMonth <= 12
+        ? String(rawMonth).padStart(2, '0')
+        : null;
+
+    const rawDay = Number.parseInt(String(body?.publication_day ?? '').trim(), 10);
+    const publicationDay =
+      Number.isFinite(rawDay) && rawDay >= 1 && rawDay <= 31 ? String(rawDay) : null;
+
+    const publisher = String(body?.publisher ?? '').trim() || null;
+    const readTime = String(body?.read_time ?? '').trim() || null;
+    const coverImageUrl = String(body?.cover_image_url ?? '').trim() || null;
+
+    const isPaid = body?.is_paid ? 1 : 0;
+    const rawNgn = Number(body?.price_ngn ?? 0);
+    const rawUsd = Number(body?.price_usd ?? 0);
+    const priceNgn = isPaid ? Math.max(0, Number.isFinite(rawNgn) ? rawNgn : 0) : 0;
+    const priceUsd = isPaid ? Math.max(0, Number.isFinite(rawUsd) ? rawUsd : 0) : 0;
 
     // Paid resources store private_pdf_key in PRIVATE_BUCKET and never expose a public pdf_url
-    let pdfUrl: string | null = isPaid ? null : (body?.pdf_url || '').trim() || null;
+    let pdfUrl: string | null = isPaid ? null : String(body?.pdf_url ?? '').trim() || null;
     let privatePdfKey: string | null = isPaid
-      ? (body?.private_pdf_key || '').trim().replace(/^\/+/, '').slice(0, 255) || null
+      ? String(body?.private_pdf_key ?? '')
+          .trim()
+          .replace(/^\/+/, '')
+          .slice(0, 255) || null
       : null;
     let migratedPdf: 'paid_to_free' | 'free_to_paid' | null = null;
 
     // 1. Paid -> Free: migrate existing private PDF into PUBLIC_BUCKET and delete private copy
     if (isPaid === 0 && !pdfUrl) {
-      const sourcePrivateKey = (
-        existingRow?.private_pdf_key ||
-        body?.private_pdf_key ||
-        ''
+      const sourcePrivateKey = String(
+        existingRow?.private_pdf_key ?? body?.private_pdf_key ?? ''
       )
         .trim()
         .replace(/^\/+/, '');
@@ -208,7 +365,7 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
 
     // 2. Free -> Paid: migrate existing public PDF from assets.kemiokenyodo.com into PRIVATE_BUCKET and revoke public object
     if (isPaid === 1 && !privatePdfKey) {
-      const sourcePublicUrl = (existingRow?.pdf_url || body?.pdf_url || '').trim();
+      const sourcePublicUrl = String(existingRow?.pdf_url ?? body?.pdf_url ?? '').trim();
       const sourcePublicKey = sourcePublicUrl
         ? extractAssetsPublicKey(sourcePublicUrl)
         : null;
@@ -234,18 +391,20 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
       }
     }
 
-    const pullQuote = (body?.pull_quote || '').trim() || null;
-    const excerpt = (body?.excerpt || '').trim() || null;
-    const bodyContent = (body?.body_content || '').trim() || null;
-    const amazonKdpUrl = (body?.amazon_kdp_url || '').trim() || null;
+    const keyTakeaways = serializeKeyTakeaways(body?.key_takeaways);
+    const pullQuote = String(body?.pull_quote ?? '').trim() || null;
+    const excerpt = String(body?.excerpt ?? '').trim() || null;
+    const bodyContent = String(body?.body_content ?? '').trim() || null;
+    const amazonKdpUrl = String(body?.amazon_kdp_url ?? '').trim() || null;
     const featured = body?.featured ? 1 : 0;
     const normalizedStatus =
-      (body?.status || 'draft').toLowerCase() === 'published' ? 'published' : 'draft';
+      String(body?.status ?? 'draft').toLowerCase() === 'published' ? 'published' : 'draft';
 
     if (
       !isSafeHttpOrRelativeUrl(coverImageUrl) ||
       !isSafeHttpOrRelativeUrl(pdfUrl) ||
-      (amazonKdpUrl && (!isSafeHttpOrRelativeUrl(amazonKdpUrl) || !amazonKdpUrl.startsWith('http')))
+      (amazonKdpUrl &&
+        (!isSafeHttpOrRelativeUrl(amazonKdpUrl) || !amazonKdpUrl.startsWith('http')))
     ) {
       return jsonResponse(
         { ok: false, error: 'Cover, PDF, and Amazon KDP URLs must use valid https:// links.' },
@@ -253,112 +412,52 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
       );
     }
 
-    try {
-      await context.env.DB.prepare(
-        `INSERT INTO resources (
-           id, slug, title, subtitle, category, publication_year, publisher,
-           read_time, cover_image_url, pdf_url, private_pdf_key,
-           is_paid, price_ngn, price_usd, amazon_kdp_url,
-           pull_quote, excerpt, body_content, featured, status
-         )
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET
-           slug = excluded.slug,
-           title = excluded.title,
-           subtitle = excluded.subtitle,
-           category = excluded.category,
-           publication_year = excluded.publication_year,
-           publisher = excluded.publisher,
-           read_time = excluded.read_time,
-           cover_image_url = excluded.cover_image_url,
-           pdf_url = excluded.pdf_url,
-           private_pdf_key = excluded.private_pdf_key,
-           is_paid = excluded.is_paid,
-           price_ngn = excluded.price_ngn,
-           price_usd = excluded.price_usd,
-           amazon_kdp_url = excluded.amazon_kdp_url,
-           pull_quote = excluded.pull_quote,
-           excerpt = excluded.excerpt,
-           body_content = excluded.body_content,
-           featured = excluded.featured,
-           status = excluded.status`
-      )
-        .bind(
-          id,
-          slug,
-          title,
-          subtitle,
-          category,
-          publicationYear,
-          publisher,
-          readTime,
-          coverImageUrl,
-          pdfUrl,
-          privatePdfKey,
-          isPaid,
-          priceNgn,
-          priceUsd,
-          amazonKdpUrl,
-          pullQuote,
-          excerpt,
-          bodyContent,
-          featured,
-          normalizedStatus
-        )
-        .run();
-    } catch {
-      // Fallback for D1 tables that have not yet run ALTER TABLE resources ADD COLUMN amazon_kdp_url TEXT
-      await context.env.DB.prepare(
-        `INSERT INTO resources (
-           id, slug, title, subtitle, category, publication_year, publisher,
-           read_time, cover_image_url, pdf_url, private_pdf_key,
-           is_paid, price_ngn, price_usd,
-           pull_quote, excerpt, body_content, featured, status
-         )
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET
-           slug = excluded.slug,
-           title = excluded.title,
-           subtitle = excluded.subtitle,
-           category = excluded.category,
-           publication_year = excluded.publication_year,
-           publisher = excluded.publisher,
-           read_time = excluded.read_time,
-           cover_image_url = excluded.cover_image_url,
-           pdf_url = excluded.pdf_url,
-           private_pdf_key = excluded.private_pdf_key,
-           is_paid = excluded.is_paid,
-           price_ngn = excluded.price_ngn,
-           price_usd = excluded.price_usd,
-           pull_quote = excluded.pull_quote,
-           excerpt = excluded.excerpt,
-           body_content = excluded.body_content,
-           featured = excluded.featured,
-           status = excluded.status`
-      )
-        .bind(
-          id,
-          slug,
-          title,
-          subtitle,
-          category,
-          publicationYear,
-          publisher,
-          readTime,
-          coverImageUrl,
-          pdfUrl,
-          privatePdfKey,
-          isPaid,
-          priceNgn,
-          priceUsd,
-          pullQuote,
-          excerpt,
-          bodyContent,
-          featured,
-          normalizedStatus
-        )
-        .run();
-    }
+    const allFieldValues: Record<string, string | number | null> = {
+      id: normalizeBoundValue(id),
+      slug: normalizeBoundValue(slug),
+      title: normalizeBoundValue(title),
+      subtitle: normalizeBoundValue(subtitle),
+      category: normalizeBoundValue(category),
+      publication_year: normalizeBoundValue(publicationYear),
+      publication_month: normalizeBoundValue(publicationMonth),
+      publication_day: normalizeBoundValue(publicationDay),
+      publisher: normalizeBoundValue(publisher),
+      read_time: normalizeBoundValue(readTime),
+      cover_image_url: normalizeBoundValue(coverImageUrl),
+      pdf_url: normalizeBoundValue(pdfUrl),
+      private_pdf_key: normalizeBoundValue(privatePdfKey),
+      is_paid: normalizeBoundValue(isPaid),
+      price_ngn: normalizeBoundValue(priceNgn),
+      price_usd: normalizeBoundValue(priceUsd),
+      amazon_kdp_url: normalizeBoundValue(amazonKdpUrl),
+      key_takeaways: normalizeBoundValue(keyTakeaways),
+      pull_quote: normalizeBoundValue(pullQuote),
+      excerpt: normalizeBoundValue(excerpt),
+      body_content: normalizeBoundValue(bodyContent),
+      featured: normalizeBoundValue(featured),
+      status: normalizeBoundValue(normalizedStatus),
+    };
+
+    const columnNames =
+      tableColumns.size > 0
+        ? Object.keys(allFieldValues).filter((col) => tableColumns.has(col))
+        : Object.keys(allFieldValues);
+
+    const placeholders = columnNames.map(() => '?').join(', ');
+    const updateAssignments = columnNames
+      .filter((col) => col !== 'id')
+      .map((col) => `${col} = excluded.${col}`)
+      .join(',\n           ');
+    const boundValues = columnNames.map((col) => allFieldValues[col] ?? null);
+
+    await context.env.DB.prepare(
+      `INSERT INTO resources (${columnNames.join(', ')})
+       VALUES (${placeholders})
+       ON CONFLICT(id) DO UPDATE SET
+           ${updateAssignments}`
+    )
+      .bind(...boundValues)
+      .run();
 
     // Keep site_settings synchronized whenever Built With Them is saved
     if (slug === 'built-with-them' || id === 'book-1') {
@@ -376,7 +475,7 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
             `INSERT INTO site_settings (key, value) VALUES (?, ?)
              ON CONFLICT(key) DO UPDATE SET value = excluded.value`
           )
-            .bind(k, v)
+            .bind(k ?? null, v ?? null)
             .run();
         }
       } catch {
@@ -388,14 +487,27 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
       .bind(id)
       .first()) as Record<string, unknown> | null;
 
-    if (saved && amazonKdpUrl && !saved.amazon_kdp_url) {
-      saved.amazon_kdp_url = amazonKdpUrl;
+    if (saved) {
+      if (amazonKdpUrl && !saved.amazon_kdp_url) saved.amazon_kdp_url = amazonKdpUrl;
+      if (publicationMonth && !saved.publication_month) {
+        saved.publication_month = publicationMonth;
+      }
+      if (publicationDay && !saved.publication_day) {
+        saved.publication_day = publicationDay;
+      }
+      if (keyTakeaways && !saved.key_takeaways) {
+        saved.key_takeaways = keyTakeaways;
+      }
     }
 
     return jsonResponse({ ok: true, resource: saved, migratedPdf }, 200);
   } catch (err) {
-    console.error('Error upserting resource in D1:', err);
-    return jsonResponse({ ok: false, error: 'Failed to save resource.' }, 500);
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('Error upserting resource in D1:', message, err);
+    return jsonResponse(
+      { ok: false, error: message || 'Failed to save resource.' },
+      500
+    );
   }
 };
 
@@ -413,7 +525,11 @@ export const onRequestDelete: PagesFunction<CloudflareEnv> = async (context) => 
     await context.env.DB.prepare(`DELETE FROM resources WHERE id = ?`).bind(id).run();
     return jsonResponse({ ok: true, id }, 200);
   } catch (err) {
-    console.error('Error deleting resource from D1:', err);
-    return jsonResponse({ ok: false, error: 'Failed to delete resource.' }, 500);
+    const message = err instanceof Error ? err.message : String(err);
+    console.error('Error deleting resource from D1:', message, err);
+    return jsonResponse(
+      { ok: false, error: message || 'Failed to delete resource.' },
+      500
+    );
   }
 };

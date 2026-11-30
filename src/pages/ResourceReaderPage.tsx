@@ -6,7 +6,6 @@ import {
   BookOpen,
   Check,
   Clock,
-  Copy,
   Download,
   ExternalLink,
   Eye,
@@ -31,7 +30,11 @@ import {
   extractMarkdownHeadings,
 } from '../components/RichMarkdownContent';
 import { PRESS_ARTICLES, PressArticle } from '../data/pressData';
-import { Publication, getPublicationSlug } from '../data/publicationsData';
+import {
+  Publication,
+  formatPublicationDate,
+  getPublicationSlug,
+} from '../data/publicationsData';
 import {
   CMS_UPDATE_EVENT,
   formatCurrencyPrice,
@@ -58,6 +61,7 @@ interface UnifiedDocument {
   category: string;
   formatLabel: string;
   year: string;
+  publicationDate: string;
   author: string;
   institution: string;
   readTime: string;
@@ -66,7 +70,6 @@ interface UnifiedDocument {
   keyTakeaways: string[];
   pullQuote: string;
   bodyMarkdown: string;
-  references: string[];
   coverImageUrl?: string;
   heroImage?: string;
   heroImageAlt?: string;
@@ -90,29 +93,23 @@ function publicationToUnified(pub: Publication): UnifiedDocument {
       .map((s) => `## ${s.heading}\n\n${s.body}`)
       .join('\n\n');
 
-  const apaCitation = `${pub.author} (${pub.year}). ${pub.title}. ${pub.institution}.`;
-  const chicagoCitation = `${pub.author}. "${pub.title}." ${pub.institution}, ${pub.year}.`;
-
   return {
     id: pub.id,
     slug,
     title: pub.title,
-    subtitle: pub.subtitle || pub.summary,
+    subtitle: (pub.subtitle || '').trim() || undefined,
     category: pub.category,
     formatLabel: pub.formatLabel,
     year: pub.year,
+    publicationDate: formatPublicationDate(pub, 'long'),
     author: pub.author,
     institution: pub.institution,
     readTime: pub.readTime || '12 min read',
     pages: pub.pages,
     abstract: pub.abstract.length > 0 ? pub.abstract : [pub.summary],
-    keyTakeaways: pub.keyTakeaways,
-    pullQuote: pub.pullQuote || pub.keyTakeaways[0] || pub.summary,
+    keyTakeaways: pub.keyTakeaways || [],
+    pullQuote: (pub.pullQuote || '').trim(),
     bodyMarkdown,
-    references:
-      pub.references && pub.references.length > 0
-        ? pub.references
-        : [apaCitation, chicagoCitation],
     coverImageUrl: pub.coverImageUrl,
     pdfUrl: pub.isPaid ? undefined : pub.pdfUrl,
     pdfFileName: pub.pdfFileName,
@@ -160,6 +157,7 @@ function pressArticleToUnified(article: PressArticle): UnifiedDocument {
     category: article.category,
     formatLabel: article.tag,
     year: article.date,
+    publicationDate: article.date,
     author: "Oluwakemi ('Kemi) Okenyodo",
     institution: article.outlet,
     readTime: article.readTime,
@@ -168,7 +166,6 @@ function pressArticleToUnified(article: PressArticle): UnifiedDocument {
     keyTakeaways: article.keyTakeaways,
     pullQuote: article.pullQuote,
     bodyMarkdown,
-    references: [article.citation],
     heroImage: article.image,
     heroImageAlt: article.imageAlt,
     externalUrl: article.externalUrl,
@@ -183,7 +180,6 @@ export const ResourceReaderPage: React.FC = () => {
   const [resources, setResources] = useState<Publication[]>(() =>
     sortPublicationsByLatest(getStoredResources())
   );
-  const [copiedCitation, setCopiedCitation] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [showPdfPreview, setShowPdfPreview] = useState(false);
   const [pendingDownloadPub, setPendingDownloadPub] = useState<Publication | null>(null);
@@ -243,7 +239,7 @@ export const ResourceReaderPage: React.FC = () => {
     if (!doc) return [];
     const baseItems: Array<{ id: string; label: string; indent?: boolean }> = [
       { id: 'doc-title', label: 'Title & Overview' },
-      { id: 'doc-abstract', label: 'Abstract' },
+      { id: 'doc-abstract', label: 'Excerpt' },
     ];
 
     if (doc.keyTakeaways.length > 0) {
@@ -263,7 +259,6 @@ export const ResourceReaderPage: React.FC = () => {
       baseItems.push({ id: 'doc-pdf-preview', label: 'PDF Preview' });
     }
 
-    baseItems.push({ id: 'doc-references', label: 'References' });
     return baseItems;
   }, [doc]);
 
@@ -298,7 +293,7 @@ export const ResourceReaderPage: React.FC = () => {
 
   if (!doc && loadingRemote) {
     return (
-      <div className="min-h-screen bg-[#F7F4EE] text-charcoal flex flex-col font-sans">
+      <div className="min-h-screen bg-[#FDFBF7] text-charcoal flex flex-col font-sans">
         <Navbar />
         <main className="flex-1 flex items-center justify-center py-24">
           <p className="text-sm font-sans text-slate-warm">Loading publication…</p>
@@ -330,18 +325,6 @@ export const ResourceReaderPage: React.FC = () => {
       publisher: doc.institution,
       category: doc.category,
     });
-  };
-
-  const apaCitation = `${doc.author} (${doc.year}). ${doc.title}. ${doc.institution}.`;
-  const chicagoCitation = `${doc.author}. "${doc.title}." ${doc.institution}, ${doc.year}.`;
-
-  const handleCopyCitation = () => {
-    const formatted = `APA:\n${apaCitation}\n\nChicago:\n${chicagoCitation}`;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(formatted).catch(() => {});
-    }
-    setCopiedCitation(true);
-    setTimeout(() => setCopiedCitation(false), 2600);
   };
 
   const executeDownload = (pub: Publication) => {
@@ -384,117 +367,8 @@ export const ResourceReaderPage: React.FC = () => {
   ).slice(0, 3);
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE] text-charcoal flex flex-col font-sans">
+    <div className="min-h-screen bg-[#FDFBF7] text-charcoal flex flex-col font-sans">
       <Navbar />
-
-      {/* Copied Toast Notification */}
-      {copiedCitation && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 bg-[#17332A] text-[#F7F4EE] px-4 py-3 rounded-md shadow-xl border border-ochre/40 text-xs sm:text-sm font-sans flex items-center gap-2"
-        >
-          <Check className="w-4 h-4 text-[#C58B64]" />
-          <span>APA &amp; Chicago citation copied to clipboard.</span>
-        </div>
-      )}
-
-      {/* Academia-Style Sticky Top Action Bar */}
-      <div className="sticky top-0 z-30 bg-[#F7F4EE]/95 backdrop-blur-md border-b border-ochre/30">
-        {/* Hairline scroll depth bar */}
-        <div className="h-[2px] w-full bg-[#EFECE6]">
-          <div
-            className="h-full bg-[#B55D35] transition-[width] duration-150"
-            style={{ width: `${scrollProgress}%` }}
-          />
-        </div>
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-          {/* Left: Breadcrumb & Document Metadata */}
-          <div className="min-w-0 flex-1 flex items-center gap-3">
-            <Link
-              to="/resources"
-              className="inline-flex items-center gap-1.5 text-xs font-sans font-semibold text-[#17332A] hover:text-[#B55D35] transition-colors shrink-0 whitespace-nowrap"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Resources</span>
-            </Link>
-
-            <span aria-hidden="true" className="text-ochre/70 hidden sm:inline">/</span>
-
-            <div className="min-w-0 hidden sm:block">
-              <p className="font-serif text-sm sm:text-base font-semibold text-[#17332A] truncate">
-                {doc.title}
-              </p>
-              <div className="flex items-center gap-2 text-[11px] text-slate-warm font-sans tabular-nums">
-                <span className="font-semibold text-[#B55D35]">{doc.category}</span>
-                <span aria-hidden="true" className="text-ochre">·</span>
-                <span>{doc.pages}</span>
-                <span aria-hidden="true" className="text-ochre">·</span>
-                <span>{doc.readTime}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Copy Citation & Primary Download / Order Action */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleCopyCitation}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-sans font-semibold border border-[#17332A]/30 text-[#17332A] hover:bg-[#EFECE6] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              {copiedCitation ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-[#17332A]" />
-                  <span>Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5 text-[#B55D35]" />
-                  <span>Copy Citation</span>
-                </>
-              )}
-            </button>
-
-            {isPaidBook && doc.routeTo ? (
-              <Link
-                to={doc.routeTo}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-sans font-semibold bg-[#B55D35] hover:bg-terracotta-hover text-white transition-colors whitespace-nowrap"
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Order Book</span>
-              </Link>
-            ) : isPaidResource ? (
-              <button
-                type="button"
-                onClick={openResourceCheckout}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-sans font-semibold bg-[#B55D35] hover:bg-terracotta-hover text-white transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <ShoppingBag className="w-3.5 h-3.5" />
-                <span>Purchase Digital Copy ({formattedResourcePrice})</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleDownloadPdf}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-sans font-semibold bg-[#17332A] hover:bg-forest-hover text-[#F7F4EE] transition-colors whitespace-nowrap cursor-pointer"
-              >
-                {downloaded ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>PDF Ready</span>
-                  </>
-                ) : (
-                  <>
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Download Free PDF</span>
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
 
       {/* Main Two-Column Academia-Style Reading Canvas */}
       <main className="flex-1 py-10 sm:py-14">
@@ -505,6 +379,14 @@ export const ResourceReaderPage: React.FC = () => {
               aria-label="Document outline"
               className="hidden lg:block lg:col-span-3 sticky top-24 space-y-6"
             >
+              <Link
+                to="/resources"
+                className="inline-flex items-center gap-1.5 text-xs font-sans font-semibold text-[#17332A] hover:text-[#B55D35] transition-colors whitespace-nowrap"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>All Resources</span>
+              </Link>
+
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-[11px] font-sans font-semibold uppercase tracking-[0.12em] text-slate-warm">
                   <span>Document Outline</span>
@@ -545,10 +427,21 @@ export const ResourceReaderPage: React.FC = () => {
 
             {/* Right Main Long-Form Reading Column */}
             <article className="lg:col-span-9 max-w-3xl space-y-10">
+              {/* Mobile Back Link */}
+              <div className="lg:hidden">
+                <Link
+                  to="/resources"
+                  className="inline-flex items-center gap-1.5 text-xs font-sans font-semibold text-[#17332A] hover:text-[#B55D35] transition-colors"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>All Resources</span>
+                </Link>
+              </div>
+
               {/* Editorial Document Header */}
               <header
                 id="doc-title"
-                className="scroll-mt-28 pb-8 border-b border-ochre/30 space-y-6"
+                className="scroll-mt-24 pb-8 border-b border-ochre/30 space-y-6"
               >
                 <div className="flex flex-col sm:flex-row gap-6 items-start">
                   <PublicationCoverThumbnail
@@ -565,7 +458,7 @@ export const ResourceReaderPage: React.FC = () => {
                       <span aria-hidden="true" className="text-ochre">·</span>
                       <span className="font-semibold text-[#17332A]">{doc.formatLabel}</span>
                       <span aria-hidden="true" className="text-ochre">·</span>
-                      <span className="tabular-nums">{doc.year}</span>
+                      <span className="tabular-nums">{doc.publicationDate}</span>
                       <span aria-hidden="true" className="text-ochre">·</span>
                       <span className="inline-flex items-center gap-1 tabular-nums">
                         <Clock className="w-3.5 h-3.5 text-ochre" />
@@ -592,7 +485,7 @@ export const ResourceReaderPage: React.FC = () => {
                       </p>
                     )}
 
-                    <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm font-sans text-charcoal/85">
+                    <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm font-sans text-charcoal/85">
                       <span>
                         <strong className="font-semibold text-[#17332A]">Author:</strong> {doc.author}
                       </span>
@@ -601,50 +494,85 @@ export const ResourceReaderPage: React.FC = () => {
                         <strong className="font-semibold text-[#17332A]">Publisher:</strong> {doc.institution}
                       </span>
                     </div>
+
+                    {/* Primary Action Row directly under Title Block Metadata */}
+                    <div className="pt-2 flex flex-wrap items-center gap-2.5">
+                      {isPaidBook && doc.routeTo ? (
+                        <Link
+                          to={doc.routeTo}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md text-xs sm:text-sm font-sans font-semibold bg-[#B55D35] hover:bg-terracotta-hover text-white transition-colors whitespace-nowrap"
+                        >
+                          <BookOpen className="w-4 h-4" />
+                          <span>Order Book</span>
+                        </Link>
+                      ) : isPaidResource ? (
+                        <button
+                          type="button"
+                          onClick={openResourceCheckout}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md text-xs sm:text-sm font-sans font-semibold bg-[#B55D35] hover:bg-terracotta-hover text-white transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <ShoppingBag className="w-4 h-4" />
+                          <span>Purchase Digital Copy ({formattedResourcePrice})</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleDownloadPdf}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md text-xs sm:text-sm font-sans font-semibold bg-[#17332A] hover:bg-forest-hover text-[#F7F4EE] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          {downloaded ? (
+                            <>
+                              <Check className="w-4 h-4" />
+                              <span>PDF Ready</span>
+                            </>
+                          ) : (
+                            <>
+                              <Download className="w-4 h-4" />
+                              <span>Download Free PDF</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+
+                      {doc.pdfUrl && !isPaidResource && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowPdfPreview((prev) => !prev);
+                            setTimeout(() => scrollToSection('doc-pdf-preview'), 80);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md text-xs sm:text-sm font-sans font-semibold bg-[#EFECE6] hover:bg-[#17332A] hover:text-[#F7F4EE] text-[#17332A] border border-ochre/40 transition-colors cursor-pointer"
+                        >
+                          {showPdfPreview ? (
+                            <>
+                              <EyeOff className="w-4 h-4" />
+                              <span>Hide PDF Preview</span>
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="w-4 h-4" />
+                              <span>View Embedded PDF</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+
+                      {doc.externalUrl && (
+                        <Button
+                          tone="forest"
+                          variant="outline"
+                          size="sm"
+                          href={doc.externalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          rightIcon={<ExternalLink className="w-3.5 h-3.5" />}
+                        >
+                          {doc.externalLabel || 'Original Source'}
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </div>
-
-                {/* Embedded PDF / External Source Row */}
-                {(doc.pdfUrl || doc.externalUrl) && (
-                  <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                    {doc.pdfUrl && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowPdfPreview((prev) => !prev);
-                          setTimeout(() => scrollToSection('doc-pdf-preview'), 80);
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-sans font-semibold bg-[#EFECE6] hover:bg-[#17332A] hover:text-[#F7F4EE] text-[#17332A] border border-ochre/40 transition-colors cursor-pointer"
-                      >
-                        {showPdfPreview ? (
-                          <>
-                            <EyeOff className="w-3.5 h-3.5" />
-                            <span>Hide PDF Preview</span>
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>View Embedded PDF</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-
-                    {doc.externalUrl && (
-                      <Button
-                        tone="forest"
-                        variant="outline"
-                        size="sm"
-                        href={doc.externalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        rightIcon={<ExternalLink className="w-3.5 h-3.5" />}
-                      >
-                        {doc.externalLabel || 'Original Source'}
-                      </Button>
-                    )}
-                  </div>
-                )}
               </header>
 
               {/* Optional Press Hero Image */}
@@ -659,7 +587,7 @@ export const ResourceReaderPage: React.FC = () => {
                   </div>
                   <figcaption className="text-xs font-sans text-slate-warm flex items-center justify-between gap-2">
                     <span>{doc.institution}</span>
-                    <span className="tabular-nums">{doc.year}</span>
+                    <span className="tabular-nums">{doc.publicationDate}</span>
                   </figcaption>
                 </figure>
               )}
@@ -671,7 +599,7 @@ export const ResourceReaderPage: React.FC = () => {
               >
                 <div className="space-y-3">
                   <p className="text-xs font-sans font-semibold text-[#17332A] uppercase tracking-[0.12em]">
-                    Abstract
+                    Excerpt
                   </p>
                   <div className="space-y-3 text-sm sm:text-base font-sans text-charcoal/90 leading-relaxed">
                     {doc.abstract.map((para, idx) => (
@@ -704,7 +632,7 @@ export const ResourceReaderPage: React.FC = () => {
 
               {/* Styled Editorial Pull Quote Block (#B55D35 accent quote mark) */}
               {doc.pullQuote && (
-                <blockquote className="py-6 px-6 sm:px-8 border-y border-ochre/40 bg-[#F7F4EE] space-y-2">
+                <blockquote className="py-6 px-6 sm:px-8 border-y border-ochre/40 bg-[#FDFBF7] space-y-2">
                   <span
                     aria-hidden="true"
                     className="font-serif text-5xl leading-none text-[#B55D35] block -mb-2 select-none"
@@ -715,7 +643,7 @@ export const ResourceReaderPage: React.FC = () => {
                     {doc.pullQuote}
                   </p>
                   <footer className="text-xs font-sans text-slate-warm pt-1">
-                    — {doc.author}, <span className="italic">{doc.institution}</span> ({doc.year})
+                    — {doc.author}, <span className="italic">{doc.institution}</span> ({doc.publicationDate})
                   </footer>
                 </blockquote>
               )}
@@ -813,43 +741,8 @@ export const ResourceReaderPage: React.FC = () => {
                 </section>
               )}
 
-              {/* References & Formatted Citations */}
-              <section
-                id="doc-references"
-                className="scroll-mt-28 pt-8 border-t border-ochre/30 space-y-4"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="font-serif text-2xl font-semibold text-[#17332A]">
-                    References &amp; Citation
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={handleCopyCitation}
-                    className="inline-flex items-center gap-1.5 text-xs font-sans font-semibold text-[#B55D35] hover:text-[#17332A] underline underline-offset-4 cursor-pointer"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>{copiedCitation ? 'Citation Copied' : 'Copy Citation'}</span>
-                  </button>
-                </div>
-
-                <div className="bg-[#EFECE6]/70 border border-ochre/30 rounded-lg p-5 space-y-3 text-xs sm:text-sm font-sans text-slate-warm leading-relaxed">
-                  <div>
-                    <span className="font-semibold text-[#17332A] uppercase tracking-[0.06em] text-[11px] block mb-0.5">
-                      APA Format
-                    </span>
-                    <p>{apaCitation}</p>
-                  </div>
-                  <div className="pt-2.5 border-t border-ochre/20">
-                    <span className="font-semibold text-[#17332A] uppercase tracking-[0.06em] text-[11px] block mb-0.5">
-                      Chicago Format
-                    </span>
-                    <p>{chicagoCitation}</p>
-                  </div>
-                </div>
-              </section>
-
               {/* Institutional Advisory & Speaking Callout */}
-              <section className="bg-[#17332A] text-[#F7F4EE] rounded-xl p-6 sm:p-8 border border-ochre/35 space-y-4">
+              <section className="!mt-[200px] bg-[#17332A] text-[#F7F4EE] rounded-xl p-6 sm:p-8 border border-ochre/35 space-y-4">
                 <div className="space-y-2">
                   <p className="text-xs font-sans font-semibold text-[#C58B64] uppercase tracking-[0.12em]">
                     Institutional Advisory &amp; Speaking
@@ -926,7 +819,7 @@ export const ResourceReaderPage: React.FC = () => {
                       <div className="min-w-0 flex-1 flex flex-col justify-between gap-3">
                         <div className="space-y-1.5">
                           <p className="text-[11px] font-sans font-semibold text-[#B55D35]">
-                            {item.category} · {item.year}
+                            {item.category} · {formatPublicationDate(item, 'short')}
                           </p>
                           <h3 className="font-serif text-lg font-semibold text-[#17332A] leading-snug line-clamp-3 group-hover:text-[#B55D35] transition-colors">
                             <Link to={`/resources/${itemSlug}`}>{item.title}</Link>

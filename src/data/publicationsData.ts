@@ -15,6 +15,8 @@ export interface Publication {
   category: PublicationCategory;
   formatLabel: string;
   year: string;
+  publicationMonth?: string;
+  publicationDay?: string;
   author: string;
   institution: string;
   pages: string;
@@ -41,6 +43,70 @@ export interface Publication {
   routeTo?: string;
 }
 
+export const PUBLICATION_MONTHS: ReadonlyArray<{
+  value: string;
+  label: string;
+  short: string;
+}> = [
+  { value: '01', label: 'January', short: 'Jan' },
+  { value: '02', label: 'February', short: 'Feb' },
+  { value: '03', label: 'March', short: 'Mar' },
+  { value: '04', label: 'April', short: 'Apr' },
+  { value: '05', label: 'May', short: 'May' },
+  { value: '06', label: 'June', short: 'Jun' },
+  { value: '07', label: 'July', short: 'Jul' },
+  { value: '08', label: 'August', short: 'Aug' },
+  { value: '09', label: 'September', short: 'Sep' },
+  { value: '10', label: 'October', short: 'Oct' },
+  { value: '11', label: 'November', short: 'Nov' },
+  { value: '12', label: 'December', short: 'Dec' },
+];
+
+export function normalizePublicationMonth(raw?: string | number | null): string {
+  const value = String(raw ?? '').trim();
+  if (!value) return '';
+  const num = Number.parseInt(value, 10);
+  if (!Number.isNaN(num) && num >= 1 && num <= 12) {
+    return String(num).padStart(2, '0');
+  }
+  const lower = value.toLowerCase();
+  const matched = PUBLICATION_MONTHS.find(
+    (m) => m.label.toLowerCase() === lower || m.short.toLowerCase() === lower
+  );
+  return matched ? matched.value : '';
+}
+
+export function normalizePublicationDay(raw?: string | number | null): string {
+  const value = String(raw ?? '').trim();
+  if (!value) return '';
+  const num = Number.parseInt(value, 10);
+  if (!Number.isNaN(num) && num >= 1 && num <= 31) {
+    return String(num);
+  }
+  return '';
+}
+
+export function formatPublicationDate(
+  pub: Pick<Publication, 'year' | 'publicationMonth' | 'publicationDay'>,
+  style: 'long' | 'short' = 'long'
+): string {
+  const year = (pub.year || '').trim();
+  const monthCode = normalizePublicationMonth(pub.publicationMonth);
+  const day = normalizePublicationDay(pub.publicationDay);
+  const monthObj = monthCode
+    ? PUBLICATION_MONTHS.find((m) => m.value === monthCode)
+    : undefined;
+
+  if (monthObj) {
+    const monthLabel = style === 'short' ? monthObj.short : monthObj.label;
+    if (day && year) return `${day} ${monthLabel} ${year}`;
+    if (year) return `${monthLabel} ${year}`;
+    return day ? `${day} ${monthLabel}` : monthLabel;
+  }
+
+  return year;
+}
+
 export function slugifyTitle(text: string): string {
   return text
     .toLowerCase()
@@ -54,7 +120,30 @@ export function getPublicationSlug(pub: Pick<Publication, 'slug' | 'title' | 'id
   return pub.slug?.trim() || slugifyTitle(pub.title) || pub.id;
 }
 
-export const PUBLICATIONS: Publication[] = [
+export function parseKeyTakeaways(raw?: string | string[] | null): string[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw.map((item) => String(item ?? '').trim()).filter(Boolean);
+  }
+  const trimmed = String(raw).trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => String(item ?? '').trim()).filter(Boolean);
+      }
+    } catch {
+      // Fall through to newline split
+    }
+  }
+  return trimmed
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+const RAW_PUBLICATIONS: Publication[] = [
   // =========================================================================
   // RESEARCH PAPERS (8)
   // =========================================================================
@@ -523,3 +612,8 @@ export const PUBLICATIONS: Publication[] = [
     ],
   },
 ];
+
+export const PUBLICATIONS: Publication[] = RAW_PUBLICATIONS.map((pub) => ({
+  ...pub,
+  subtitle: pub.subtitle !== undefined ? pub.subtitle : pub.summary,
+}));

@@ -3,6 +3,9 @@ import {
   Publication,
   PublicationCategory,
   getPublicationSlug,
+  normalizePublicationDay,
+  normalizePublicationMonth,
+  parseKeyTakeaways,
 } from '../data/publicationsData';
 import {
   DEFAULT_SITE_SETTINGS,
@@ -21,6 +24,8 @@ export interface D1ResourceRow {
   subtitle?: string | null;
   category?: string | null;
   publication_year?: number | string | null;
+  publication_month?: string | number | null;
+  publication_day?: string | number | null;
   publisher?: string | null;
   read_time?: string | null;
   cover_image_url?: string | null;
@@ -31,6 +36,7 @@ export interface D1ResourceRow {
   private_pdf_key?: string | null;
   has_private_pdf?: boolean | null;
   amazon_kdp_url?: string | null;
+  key_takeaways?: string | string[] | null;
   pull_quote?: string | null;
   excerpt?: string | null;
   body_content?: string | null;
@@ -59,14 +65,30 @@ function parseYearNumeric(year?: string | number | null): number {
   return match ? Number.parseInt(match[0], 10) : 0;
 }
 
+function parseMonthNumeric(month?: string | number | null): number {
+  const normalized = normalizePublicationMonth(month);
+  return normalized ? Number.parseInt(normalized, 10) : 0;
+}
+
+function parseDayNumeric(day?: string | number | null): number {
+  const normalized = normalizePublicationDay(day);
+  return normalized ? Number.parseInt(normalized, 10) : 0;
+}
+
 /**
- * Sorts publications strictly from latest publication year to earliest.
+ * Sorts publications strictly from latest publication date (year, month, day) to earliest.
  * Ties preserve featured works first and then alphabetical order.
  */
 export function sortPublicationsByLatest(items: Publication[]): Publication[] {
   return [...items].sort((a, b) => {
     const yearDiff = parseYearNumeric(b.year) - parseYearNumeric(a.year);
     if (yearDiff !== 0) return yearDiff;
+    const monthDiff =
+      parseMonthNumeric(b.publicationMonth) - parseMonthNumeric(a.publicationMonth);
+    if (monthDiff !== 0) return monthDiff;
+    const dayDiff =
+      parseDayNumeric(b.publicationDay) - parseDayNumeric(a.publicationDay);
+    if (dayDiff !== 0) return dayDiff;
     const featDiff = Number(Boolean(b.featured)) - Number(Boolean(a.featured));
     if (featDiff !== 0) return featDiff;
     return a.title.localeCompare(b.title);
@@ -116,6 +138,8 @@ export function mapD1RowToPublication(row: D1ResourceRow): Publication {
         ? 'Major Report'
         : 'Research Paper',
     year: String(row.publication_year || new Date().getFullYear()),
+    publicationMonth: normalizePublicationMonth(row.publication_month) || undefined,
+    publicationDay: normalizePublicationDay(row.publication_day) || undefined,
     author: "Oluwakemi ('Kemi) Okenyodo",
     institution:
       row.publisher ||
@@ -124,8 +148,8 @@ export function mapD1RowToPublication(row: D1ResourceRow): Publication {
     readTime: row.read_time || '10 min read',
     summary: paragraphs[0] || row.subtitle || row.title,
     abstract: paragraphs.length > 0 ? paragraphs : [row.subtitle || row.title],
-    keyTakeaways: [],
-    pullQuote: row.pull_quote || undefined,
+    keyTakeaways: parseKeyTakeaways(row.key_takeaways),
+    pullQuote: (row.pull_quote || '').trim() || undefined,
     bodyMarkdown,
     previewPages: [
       {
@@ -167,6 +191,8 @@ export function mapPublicationToD1Payload(pub: Publication) {
     subtitle: pub.subtitle || null,
     category: pub.category,
     publication_year: Number.parseInt(pub.year, 10) || new Date().getFullYear(),
+    publication_month: normalizePublicationMonth(pub.publicationMonth) || null,
+    publication_day: normalizePublicationDay(pub.publicationDay) || null,
     publisher: pub.institution || null,
     read_time: pub.readTime || pub.pages || null,
     cover_image_url: pub.coverImageUrl || null,
@@ -176,7 +202,11 @@ export function mapPublicationToD1Payload(pub: Publication) {
     price_usd: isPaid ? Number(pub.priceUsd ?? 0) : 0,
     private_pdf_key: isPaid ? pub.privatePdfKey || null : null,
     amazon_kdp_url: pub.amazonKdpUrl || null,
-    pull_quote: pub.pullQuote || null,
+    key_takeaways:
+      pub.keyTakeaways && pub.keyTakeaways.length > 0
+        ? JSON.stringify(pub.keyTakeaways)
+        : null,
+    pull_quote: pub.pullQuote?.trim() || null,
     excerpt: pub.abstract.length > 0 ? pub.abstract.join('\n\n') : pub.summary,
     body_content: pub.bodyMarkdown || '',
     featured: Boolean(pub.featured),

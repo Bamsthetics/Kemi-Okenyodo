@@ -8,7 +8,6 @@ import {
   Copy,
   Download,
   ExternalLink,
-  Eye,
   FileText,
   FileUp,
   Heading2,
@@ -41,10 +40,15 @@ import { PublicationCoverThumbnail } from '../components/PublicationCoverThumbna
 import { RichMarkdownContent } from '../components/RichMarkdownContent';
 import { AdminTransaction, BookExperienceType } from '../data/adminData';
 import {
+  PUBLICATION_MONTHS,
   Publication,
   PublicationCategory,
   PublicationStatus,
+  formatPublicationDate,
   getPublicationSlug,
+  normalizePublicationDay,
+  normalizePublicationMonth,
+  parseKeyTakeaways,
   slugifyTitle,
 } from '../data/publicationsData';
 import {
@@ -86,9 +90,12 @@ interface EditorDraft {
   subtitle: string;
   category: PublicationCategory;
   year: string;
+  publicationMonth: string;
+  publicationDay: string;
   publisher: string;
   readTime: string;
   excerpt: string;
+  keyTakeawaysText: string;
   pullQuote: string;
   bodyMarkdown: string;
   coverImageUrl: string;
@@ -119,9 +126,12 @@ function createBlankDraft(): EditorDraft {
     subtitle: '',
     category: 'Research Papers',
     year: String(new Date().getFullYear()),
+    publicationMonth: '',
+    publicationDay: '',
     publisher: 'Partners West Africa Nigeria (PWAN)',
     readTime: '12 min read',
     excerpt: '',
+    keyTakeawaysText: '',
     pullQuote: '',
     bodyMarkdown:
       '## Executive Summary\n\nEnter the opening analysis for this publication here.\n\n## Main Findings\n\n- Key institutional finding one\n- Key institutional finding two\n\n## Recommendations\n\nOutline actionable recommendations for justice and security sector stakeholders.',
@@ -155,9 +165,12 @@ function publicationToDraft(pub: Publication): EditorDraft {
     subtitle: pub.subtitle || '',
     category: pub.category,
     year: pub.year,
+    publicationMonth: normalizePublicationMonth(pub.publicationMonth),
+    publicationDay: normalizePublicationDay(pub.publicationDay),
     publisher: pub.institution,
     readTime: pub.readTime || '10 min read',
     excerpt: pub.abstract.length > 0 ? pub.abstract.join('\n\n') : pub.summary,
+    keyTakeawaysText: (pub.keyTakeaways || []).join('\n'),
     pullQuote: pub.pullQuote || '',
     bodyMarkdown: pub.bodyMarkdown || fallbackMarkdown,
     coverImageUrl: pub.coverImageUrl || '',
@@ -228,13 +241,15 @@ function draftToPublication(draft: EditorDraft, overrideStatus?: PublicationStat
         ? 'Major Report'
         : 'Research Paper',
     year: draft.year.trim() || String(new Date().getFullYear()),
+    publicationMonth: normalizePublicationMonth(draft.publicationMonth) || undefined,
+    publicationDay: normalizePublicationDay(draft.publicationDay) || undefined,
     author: "Oluwakemi ('Kemi) Okenyodo",
     institution: draft.publisher.trim() || 'Partners West Africa Nigeria (PWAN)',
     pages: draft.readTime.trim() || 'Full Text',
     readTime: draft.readTime.trim() || '10 min read',
     summary: excerptParas[0] || draft.subtitle.trim() || cleanTitle,
     abstract: excerptParas.length > 0 ? excerptParas : [cleanTitle],
-    keyTakeaways: [],
+    keyTakeaways: parseKeyTakeaways(draft.keyTakeawaysText),
     pullQuote: draft.pullQuote.trim() || undefined,
     bodyMarkdown: draft.bodyMarkdown.trim(),
     previewPages:
@@ -359,12 +374,14 @@ export const AdminPage: React.FC = () => {
   const [isSavingResource, setIsSavingResource] = useState<boolean>(false);
   const [uploadingCover, setUploadingCover] = useState<boolean>(false);
   const [uploadingPdf, setUploadingPdf] = useState<boolean>(false);
+  const [uploadingInlineImage, setUploadingInlineImage] = useState<boolean>(false);
   const [coverDragOver, setCoverDragOver] = useState(false);
   const [pdfDragOver, setPdfDragOver] = useState(false);
 
   const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const inlineImageInputRef = useRef<HTMLInputElement | null>(null);
 
   // Tab 3: Researcher Leads
   const [leads, setLeads] = useState<ResourceLead[]>([]);
@@ -373,11 +390,11 @@ export const AdminPage: React.FC = () => {
   // Mirror of site_settings for KDP paperback reference defaults
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => getSiteSettings());
 
-  const showFeedback = useCallback((msg: string) => {
+  const showFeedback = useCallback((msg: string, durationMs = 4500) => {
     setActionFeedback(msg);
     window.setTimeout(() => {
       setActionFeedback((prev) => (prev === msg ? null : prev));
-    }, 3800);
+    }, durationMs);
   }, []);
 
   const authHeaders = useCallback(
@@ -1001,7 +1018,7 @@ export const AdminPage: React.FC = () => {
         saveSiteSettings(syncedSettings);
       }
 
-      setEditorDraft(null);
+      setEditorDraft(publicationToDraft(savedPub));
       const migrationSuffix = migrated
         ? savedPub.isPaid
           ? ' PDF migrated to private storage.'
@@ -1048,7 +1065,12 @@ export const AdminPage: React.FC = () => {
 
       if (!res.ok) {
         const errData = (await res.json().catch(() => ({}))) as { error?: string };
-        showFeedback(errData.error || 'Failed to save publication.');
+        showFeedback(
+          errData.error
+            ? `Save failed: ${errData.error}`
+            : `Failed to save publication (HTTP ${res.status}).`,
+          7000
+        );
         return;
       }
 
@@ -1075,7 +1097,7 @@ export const AdminPage: React.FC = () => {
 
   const uploadBinaryToR2 = async (
     file: File,
-    folder: 'covers' | 'pdfs',
+    folder: 'covers' | 'pdfs' | 'inline',
     visibility: 'public' | 'private' = 'public'
   ): Promise<{ url?: string; key?: string; localPreview?: boolean } | null> => {
     const buildLocalPreview = () => {
@@ -1121,7 +1143,8 @@ export const AdminPage: React.FC = () => {
       const errBody = (await res.json().catch(() => ({}))) as { error?: string };
       showFeedback(
         errBody.error ||
-          `Failed to upload ${folder === 'covers' ? 'cover image' : 'PDF'} to R2.`
+          `Failed to upload ${folder === 'pdfs' ? 'PDF' : 'image'} to R2.`,
+        6000
       );
       return null;
     }
@@ -1202,6 +1225,59 @@ export const AdminPage: React.FC = () => {
     }
   };
 
+  const handleInlineImageFile = async (file: File | undefined) => {
+    if (!file || !editorDraft) return;
+    if (!file.type.startsWith('image/')) {
+      showFeedback('Please select a PNG, JPG, WebP, or GIF image to insert.');
+      return;
+    }
+
+    const textarea = bodyTextareaRef.current;
+    const insertStart = textarea ? textarea.selectionStart : editorDraft.bodyMarkdown.length;
+    const insertEnd = textarea ? textarea.selectionEnd : editorDraft.bodyMarkdown.length;
+
+    setUploadingInlineImage(true);
+    try {
+      const result = await uploadBinaryToR2(file, 'inline', 'public');
+      if (result?.url) {
+        const captionPlaceholder = 'Image caption';
+        const snippet = `\n\n![${captionPlaceholder}](${result.url})\n\n`;
+        setEditorDraft((prev) => {
+          if (!prev) return prev;
+          const safeStart = Math.min(insertStart, prev.bodyMarkdown.length);
+          const safeEnd = Math.min(insertEnd, prev.bodyMarkdown.length);
+          return {
+            ...prev,
+            bodyMarkdown:
+              prev.bodyMarkdown.slice(0, safeStart) +
+              snippet +
+              prev.bodyMarkdown.slice(safeEnd),
+          };
+        });
+
+        showFeedback(
+          result.localPreview
+            ? `Inserted local preview image: ${file.name}`
+            : `Uploaded inline image to R2: ${file.name}`
+        );
+
+        window.requestAnimationFrame(() => {
+          const el = bodyTextareaRef.current;
+          if (el) {
+            el.focus();
+            const captionStart = insertStart + 4; // after "\n\n!["
+            el.setSelectionRange(captionStart, captionStart + captionPlaceholder.length);
+          }
+        });
+      }
+    } finally {
+      setUploadingInlineImage(false);
+      if (inlineImageInputRef.current) {
+        inlineImageInputRef.current.value = '';
+      }
+    }
+  };
+
   const applyMarkdownFormatting = (
     type: 'bold' | 'italic' | 'h2' | 'h3' | 'quote' | 'ul' | 'ol' | 'link'
   ) => {
@@ -1227,7 +1303,7 @@ export const AdminPage: React.FC = () => {
         insertion = `\n### ${selected || 'Subsection Heading'}\n`;
         break;
       case 'quote':
-        insertion = `\n> ${selected || 'Key insight or institutional quote'}\n`;
+        insertion = `\n\n> "${selected || 'Your pull quote here'}"\n\n`;
         break;
       case 'ul':
         insertion = `\n- ${selected || 'First point\n- Second point'}\n`;
@@ -1465,20 +1541,8 @@ export const AdminPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Primary Action Button */}
-      <div className="px-4 pt-5 pb-4">
-        <button
-          type="button"
-          onClick={handleOpenNewResource}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#B55D35] hover:bg-[#9C4C28] text-[#F7F4EE] text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <Plus className="w-4 h-4 shrink-0" />
-          <span>New Publication</span>
-        </button>
-      </div>
-
       {/* Vertical Nav Items */}
-      <nav aria-label="Admin sections" className="px-3 space-y-1 flex-1 overflow-y-auto">
+      <nav aria-label="Admin sections" className="px-3 pt-4 space-y-1 flex-1 overflow-y-auto">
         {navTabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -1599,25 +1663,50 @@ export const AdminPage: React.FC = () => {
 
             <div className="flex items-center gap-2.5 shrink-0">
               {activeTab === 'sales' && (
+                <>
+                  <Button
+                    type="button"
+                    tone="forest"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleOpenNewResource}
+                    leftIcon={<Plus className="w-4 h-4" />}
+                  >
+                    New Publication
+                  </Button>
+                  <Button
+                    type="button"
+                    tone="terracotta"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      setKdpSaleForm({
+                        itemTitle: 'Built With Them',
+                        buyerName: '',
+                        copies: 1,
+                        currency: 'USD',
+                        amount: siteSettings.pricing.USD.paperback,
+                        date: new Date().toISOString().slice(0, 10),
+                      });
+                      setIsLogKdpModalOpen(true);
+                    }}
+                    leftIcon={<Plus className="w-4 h-4" />}
+                  >
+                    Log KDP Sale
+                  </Button>
+                </>
+              )}
+
+              {activeTab === 'resources' && !editorDraft && (
                 <Button
                   type="button"
                   tone="terracotta"
                   variant="primary"
                   size="sm"
-                  onClick={() => {
-                    setKdpSaleForm({
-                      itemTitle: 'Built With Them',
-                      buyerName: '',
-                      copies: 1,
-                      currency: 'USD',
-                      amount: siteSettings.pricing.USD.paperback,
-                      date: new Date().toISOString().slice(0, 10),
-                    });
-                    setIsLogKdpModalOpen(true);
-                  }}
+                  onClick={handleOpenNewResource}
                   leftIcon={<Plus className="w-4 h-4" />}
                 >
-                  Log KDP Sale
+                  New Publication
                 </Button>
               )}
 
@@ -1942,15 +2031,15 @@ export const AdminPage: React.FC = () => {
 
             <div className="bg-paper border border-[#17332A]/12 rounded-xl overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[780px]">
+                <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-[#EFECE6] border-b border-[#17332A]/12 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C5852]">
-                      <th className="py-3.5 px-4">Publication</th>
-                      <th className="py-3.5 px-4">Category</th>
-                      <th className="py-3.5 px-4">Year</th>
-                      <th className="py-3.5 px-4">Status</th>
-                      <th className="py-3.5 px-4">PDF</th>
-                      <th className="py-3.5 px-4 text-right">Actions</th>
+                      <th className="py-3.5 px-3.5">Publication</th>
+                      <th className="py-3.5 px-3.5">Category</th>
+                      <th className="py-3.5 px-3.5">Date</th>
+                      <th className="py-3.5 px-3.5">Status</th>
+                      <th className="py-3.5 px-3.5">PDF</th>
+                      <th className="py-3.5 px-3.5 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#17332A]/10 text-sm">
@@ -1962,7 +2051,6 @@ export const AdminPage: React.FC = () => {
                       </tr>
                     ) : (
                       filteredResources.map((pub) => {
-                        const slug = getPublicationSlug(pub);
                         const isPublished = (pub.status ?? 'Published') === 'Published';
                         const isConfirming = deleteConfirmId === pub.id;
                         return (
@@ -1970,8 +2058,8 @@ export const AdminPage: React.FC = () => {
                             key={pub.id}
                             className="hover:bg-[#EFECE6]/45 transition-colors align-middle"
                           >
-                            <td className="py-3.5 px-4">
-                              <div className="flex items-start gap-3.5">
+                            <td className="py-3.5 px-3.5">
+                              <div className="flex items-center gap-3.5">
                                 <PublicationCoverThumbnail publication={pub} size="xs" />
                                 <div className="min-w-0">
                                   <button
@@ -1981,9 +2069,6 @@ export const AdminPage: React.FC = () => {
                                   >
                                     {pub.title}
                                   </button>
-                                  <p className="text-[11px] font-mono text-[#5C5852] mt-0.5 truncate max-w-sm">
-                                    /resources/{slug}
-                                  </p>
                                 </div>
                               </div>
                             </td>
@@ -1992,8 +2077,8 @@ export const AdminPage: React.FC = () => {
                               {pub.category}
                             </td>
 
-                            <td className="py-3.5 px-4 text-xs font-semibold text-[#17332A] tabular-nums">
-                              {pub.year}
+                            <td className="py-3.5 px-4 text-xs font-semibold text-[#17332A] tabular-nums whitespace-nowrap">
+                              {formatPublicationDate(pub, 'short')}
                             </td>
 
                             <td className="py-3.5 px-4">
@@ -2040,7 +2125,7 @@ export const AdminPage: React.FC = () => {
                               )}
                             </td>
 
-                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                            <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
                               {isConfirming ? (
                                 <div className="inline-flex items-center gap-2">
                                   <button
@@ -2068,13 +2153,6 @@ export const AdminPage: React.FC = () => {
                                     <Pencil className="w-3 h-3" />
                                     Edit
                                   </button>
-                                  <Link
-                                    to={pub.routeTo || `/resources/${slug}`}
-                                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-[#17332A]/15 bg-[#F7F4EE] text-xs text-[#5C5852] hover:text-[#17332A]"
-                                    title="View live page"
-                                  >
-                                    <Eye className="w-3.5 h-3.5" />
-                                  </Link>
                                   <button
                                     type="button"
                                     onClick={() => setDeleteConfirmId(pub.id)}
@@ -2201,7 +2279,7 @@ export const AdminPage: React.FC = () => {
                       htmlFor="cms-excerpt"
                       className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#17332A] mb-1.5"
                     >
-                      Excerpt / Abstract
+                      Excerpt
                     </label>
                     <textarea
                       id="cms-excerpt"
@@ -2212,7 +2290,28 @@ export const AdminPage: React.FC = () => {
                           prev ? { ...prev, excerpt: e.target.value } : prev
                         )
                       }
-                      placeholder="Summary and abstract shown on the Resources Library card and Reader overview..."
+                      placeholder="Excerpt shown on the Resources Library card and Reader overview..."
+                      className="w-full px-3.5 py-2.5 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-sm text-[#17332A] leading-relaxed focus:outline-none focus:border-[#17332A]"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cms-key-takeaways"
+                      className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#17332A] mb-1.5"
+                    >
+                      Key Takeaways (Optional — one per line)
+                    </label>
+                    <textarea
+                      id="cms-key-takeaways"
+                      rows={3}
+                      value={editorDraft.keyTakeawaysText}
+                      onChange={(e) =>
+                        setEditorDraft((prev) =>
+                          prev ? { ...prev, keyTakeawaysText: e.target.value } : prev
+                        )
+                      }
+                      placeholder="Leave blank to hide Key Takeaways on the reader page, or enter one takeaway per line..."
                       className="w-full px-3.5 py-2.5 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-sm text-[#17332A] leading-relaxed focus:outline-none focus:border-[#17332A]"
                     />
                   </div>
@@ -2222,7 +2321,7 @@ export const AdminPage: React.FC = () => {
                       htmlFor="cms-pullquote"
                       className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#17332A] mb-1.5"
                     >
-                      Editorial Pull Quote
+                      Top Pull Quote (Optional)
                     </label>
                     <textarea
                       id="cms-pullquote"
@@ -2233,7 +2332,7 @@ export const AdminPage: React.FC = () => {
                           prev ? { ...prev, pullQuote: e.target.value } : prev
                         )
                       }
-                      placeholder="Standout sentence styled with burnt terracotta quotation marks."
+                      placeholder="Optional featured pull quote below the Excerpt (leave blank to hide, or use the Pull Quote toolbar button to place quotes anywhere in the body)."
                       className="w-full px-3.5 py-2.5 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg font-serif italic text-base text-[#17332A] focus:outline-none focus:border-[#17332A]"
                     />
                   </div>
@@ -2279,14 +2378,6 @@ export const AdminPage: React.FC = () => {
                       <span className="w-px h-4 bg-[#17332A]/15 mx-1" />
                       <button
                         type="button"
-                        onClick={() => applyMarkdownFormatting('quote')}
-                        title="Blockquote"
-                        className="p-1.5 rounded hover:bg-[#17332A]/10 text-[#17332A] cursor-pointer"
-                      >
-                        <Quote className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
                         onClick={() => applyMarkdownFormatting('ul')}
                         title="Bullet List"
                         className="p-1.5 rounded hover:bg-[#17332A]/10 text-[#17332A] cursor-pointer"
@@ -2309,6 +2400,37 @@ export const AdminPage: React.FC = () => {
                       >
                         <Link2 className="w-4 h-4" />
                       </button>
+                      <span className="w-px h-4 bg-[#17332A]/15 mx-1" />
+                      <button
+                        type="button"
+                        onClick={() => applyMarkdownFormatting('quote')}
+                        title="Insert Pull Quote at cursor"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#F7F4EE] border border-[#17332A]/15 hover:border-[#B55D35] text-[11px] font-semibold text-[#17332A] transition-colors cursor-pointer"
+                      >
+                        <Quote className="w-3.5 h-3.5 text-[#B55D35]" />
+                        <span>Pull Quote</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={uploadingInlineImage}
+                        onClick={() => inlineImageInputRef.current?.click()}
+                        title="Upload and insert an inline image at cursor"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#F7F4EE] border border-[#17332A]/15 hover:border-[#17332A] text-[11px] font-semibold text-[#17332A] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {uploadingInlineImage ? (
+                          <Loader2 className="w-3.5 h-3.5 text-[#B55D35] animate-spin" />
+                        ) : (
+                          <ImagePlus className="w-3.5 h-3.5 text-[#17332A]" />
+                        )}
+                        <span>{uploadingInlineImage ? 'Uploading…' : 'Insert Image'}</span>
+                      </button>
+                      <input
+                        ref={inlineImageInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => void handleInlineImageFile(e.target.files?.[0])}
+                      />
                     </div>
 
                     <div className="inline-flex rounded-lg border border-[#17332A]/15 bg-[#F7F4EE] p-0.5 text-xs font-semibold">
@@ -2439,16 +2561,71 @@ export const AdminPage: React.FC = () => {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C5852] mb-1">
-                        Publication Year
+                        Year
                       </label>
                       <input
                         type="text"
+                        inputMode="numeric"
+                        maxLength={4}
                         value={editorDraft.year}
                         onChange={(e) =>
                           setEditorDraft((prev) =>
                             prev ? { ...prev, year: e.target.value } : prev
                           )
                         }
+                        placeholder="2026"
+                        className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs text-[#17332A] tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C5852] mb-1">
+                        Month
+                      </label>
+                      <select
+                        value={editorDraft.publicationMonth}
+                        onChange={(e) =>
+                          setEditorDraft((prev) =>
+                            prev ? { ...prev, publicationMonth: e.target.value } : prev
+                          )
+                        }
+                        className="w-full px-2.5 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs text-[#17332A]"
+                      >
+                        <option value="">Optional</option>
+                        {PUBLICATION_MONTHS.map((m) => (
+                          <option key={m.value} value={m.value}>
+                            {m.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C5852] mb-1">
+                        Date (Day)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={31}
+                        value={editorDraft.publicationDay}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          if (raw === '') {
+                            setEditorDraft((prev) =>
+                              prev ? { ...prev, publicationDay: '' } : prev
+                            );
+                            return;
+                          }
+                          const num = Number.parseInt(raw, 10);
+                          if (!Number.isNaN(num) && num >= 1 && num <= 31) {
+                            setEditorDraft((prev) =>
+                              prev ? { ...prev, publicationDay: String(num) } : prev
+                            );
+                          }
+                        }}
+                        placeholder="e.g. 15"
                         className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs text-[#17332A] tabular-nums"
                       />
                     </div>
@@ -2503,10 +2680,10 @@ export const AdminPage: React.FC = () => {
                   </label>
                 </div>
 
-                {/* Cover Image Uploader (R2 folder=covers) */}
+                {/* Cover Image Uploader */}
                 <div className="bg-paper border border-[#17332A]/12 rounded-xl p-5 space-y-3.5">
                   <h2 className="font-serif text-lg font-semibold text-[#17332A]">
-                    Cover Image (R2)
+                    Cover Image
                   </h2>
 
                   <div className="flex items-start gap-4">
@@ -2546,9 +2723,8 @@ export const AdminPage: React.FC = () => {
                           <ImagePlus className="w-4 h-4 mx-auto text-[#17332A] mb-1" />
                         )}
                         <p className="text-[11px] font-semibold text-[#17332A]">
-                          {uploadingCover ? 'Uploading to R2…' : 'Upload Cover Image'}
+                          {uploadingCover ? 'Uploading…' : 'Upload Cover Image'}
                         </p>
-                        <p className="text-[10px] text-[#5C5852]">POST /api/upload · covers/</p>
                       </div>
 
                       <input
@@ -2617,9 +2793,6 @@ export const AdminPage: React.FC = () => {
                         </span>
                         {!editorDraft.isPaid && <Check className="w-3.5 h-3.5 text-[#17332A]" />}
                       </div>
-                      <p className="text-[11px] text-[#5C5852] mt-0.5">
-                        Public R2 bucket · One-time email capture before download
-                      </p>
                     </button>
 
                     <button
@@ -2639,9 +2812,6 @@ export const AdminPage: React.FC = () => {
                         </span>
                         {editorDraft.isPaid && <Check className="w-3.5 h-3.5 text-[#B55D35]" />}
                       </div>
-                      <p className="text-[11px] text-[#5C5852] mt-0.5">
-                        Private R2 bucket · Regional checkout + 5-download limit
-                      </p>
                     </button>
                   </div>
 
@@ -2727,17 +2897,14 @@ export const AdminPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* Downloadable PDF Uploader (Public R2 vs Private R2) */}
+                {/* Downloadable PDF Uploader */}
                 <div className="bg-paper border border-[#17332A]/12 rounded-xl p-5 space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-serif text-lg font-semibold text-[#17332A]">
-                      {editorDraft.isPaid ? 'Protected PDF (Private R2)' : 'Downloadable PDF (R2)'}
+                      {editorDraft.isPaid ? 'Protected PDF' : 'Downloadable PDF'}
                     </h2>
                     {editorDraft.isPaid && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#B55D35]/12 text-[10px] font-semibold text-[#B55D35]">
-                        <Lock className="w-3 h-3" />
-                        kemi-private
-                      </span>
+                      <Lock className="w-3.5 h-3.5 text-[#B55D35]" />
                     )}
                   </div>
 
@@ -2765,18 +2932,7 @@ export const AdminPage: React.FC = () => {
                       <FileUp className="w-5 h-5 mx-auto text-[#17332A] mb-1.5" />
                     )}
                     <p className="text-xs font-semibold text-[#17332A]">
-                      {uploadingPdf
-                        ? editorDraft.isPaid
-                          ? 'Uploading to PRIVATE_BUCKET…'
-                          : 'Uploading PDF to R2…'
-                        : editorDraft.isPaid
-                        ? 'Drop Paid PDF (Uploads to Private Bucket)'
-                        : 'Drop PDF or click to upload'}
-                    </p>
-                    <p className="text-[11px] text-[#5C5852] mt-0.5">
-                      {editorDraft.isPaid
-                        ? 'Stored in PRIVATE_BUCKET (kemi-private) · Never exposed publicly'
-                        : 'Uploads to PUBLIC_BUCKET (assets.kemiokenyodo.com/pdfs/)'}
+                      {uploadingPdf ? 'Uploading PDF…' : 'Drop PDF or click to upload'}
                     </p>
                   </div>
 
