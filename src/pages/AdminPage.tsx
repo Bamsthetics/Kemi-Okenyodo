@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Bold,
   BookOpen,
   Check,
   Copy,
@@ -10,21 +9,14 @@ import {
   ExternalLink,
   FileText,
   FileUp,
-  Heading2,
-  Heading3,
   ImagePlus,
-  Italic,
   KeyRound,
-  Link2,
-  List,
-  ListOrdered,
   Loader2,
   Lock,
   LogOut,
   Menu,
   Pencil,
   Plus,
-  Quote,
   RefreshCw,
   RotateCcw,
   Search,
@@ -37,7 +29,8 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { PublicationCoverThumbnail } from '../components/PublicationCoverThumbnail';
-import { RichMarkdownContent } from '../components/RichMarkdownContent';
+import { RichTextEditor } from '../components/RichTextEditor';
+import { isHtmlContent } from '../utils/contentFormat';
 import { AdminTransaction, BookExperienceType } from '../data/adminData';
 import {
   PUBLICATION_MONTHS,
@@ -134,7 +127,7 @@ function createBlankDraft(): EditorDraft {
     keyTakeawaysText: '',
     pullQuote: '',
     bodyMarkdown:
-      '## Executive Summary\n\nEnter the opening analysis for this publication here.\n\n## Main Findings\n\n- Key institutional finding one\n- Key institutional finding two\n\n## Recommendations\n\nOutline actionable recommendations for justice and security sector stakeholders.',
+      '<h2>Executive Summary</h2><p>Enter the opening analysis for this publication here.</p><h2>Main Findings</h2><ul><li><p>Key institutional finding one</p></li><li><p>Key institutional finding two</p></li></ul><h2>Recommendations</h2><p>Outline actionable recommendations for justice and security sector stakeholders.</p>',
     coverImageUrl: '',
     pdfUrl: '',
     pdfFileName: '',
@@ -214,13 +207,30 @@ function draftToPublication(draft: EditorDraft, overrideStatus?: PublicationStat
     .filter(Boolean);
 
   const sections: { pageNumber: string; heading: string; body: string }[] = [];
-  const rawBlocks = draft.bodyMarkdown.split(/^##\s+/m).filter((b) => b.trim());
-  rawBlocks.forEach((block, idx) => {
-    const [firstLine, ...rest] = block.split(/\r?\n/);
-    const heading = firstLine?.trim() || `Section ${idx + 1}`;
-    const body = rest.join('\n').trim() || excerptParas[0] || cleanTitle;
-    sections.push({ pageNumber: `Section ${idx + 1}`, heading, body });
-  });
+  if (isHtmlContent(draft.bodyMarkdown)) {
+    const stripTags = (html: string) =>
+      html
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const parts = draft.bodyMarkdown.split(/<h2\b[^>]*>/i).filter((part) => part.trim());
+    parts.forEach((part, idx) => {
+      const closeIdx = part.search(/<\/h2>/i);
+      if (closeIdx !== -1) {
+        const heading = stripTags(part.slice(0, closeIdx)) || `Section ${idx + 1}`;
+        const body = stripTags(part.slice(closeIdx + 5)) || excerptParas[0] || cleanTitle;
+        sections.push({ pageNumber: `Section ${idx + 1}`, heading, body });
+      }
+    });
+  } else {
+    const rawBlocks = draft.bodyMarkdown.split(/^##\s+/m).filter((b) => b.trim());
+    rawBlocks.forEach((block, idx) => {
+      const [firstLine, ...rest] = block.split(/\r?\n/);
+      const heading = firstLine?.trim() || `Section ${idx + 1}`;
+      const body = rest.join('\n').trim() || excerptParas[0] || cleanTitle;
+      sections.push({ pageNumber: `Section ${idx + 1}`, heading, body });
+    });
+  }
 
   const isPaid = Boolean(draft.isPaid);
   const showKdp = draft.category === 'Books' || isBuiltWithThemEntry({ id: draft.id, slug: cleanSlug });
@@ -369,19 +379,15 @@ export const AdminPage: React.FC = () => {
     'All'
   );
   const [editorDraft, setEditorDraft] = useState<EditorDraft | null>(null);
-  const [editorPreviewMode, setEditorPreviewMode] = useState<'write' | 'preview'>('write');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [isSavingResource, setIsSavingResource] = useState<boolean>(false);
   const [uploadingCover, setUploadingCover] = useState<boolean>(false);
   const [uploadingPdf, setUploadingPdf] = useState<boolean>(false);
-  const [uploadingInlineImage, setUploadingInlineImage] = useState<boolean>(false);
   const [coverDragOver, setCoverDragOver] = useState(false);
   const [pdfDragOver, setPdfDragOver] = useState(false);
 
-  const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
-  const inlineImageInputRef = useRef<HTMLInputElement | null>(null);
 
   // Tab 3: Researcher Leads
   const [leads, setLeads] = useState<ResourceLead[]>([]);
@@ -863,7 +869,6 @@ export const AdminPage: React.FC = () => {
   const handleOpenNewResource = () => {
     setActiveTab('resources');
     setEditorDraft(createBlankDraft());
-    setEditorPreviewMode('write');
     setMobileSidebarOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -871,7 +876,6 @@ export const AdminPage: React.FC = () => {
   const handleEditResource = (pub: Publication) => {
     setActiveTab('resources');
     setEditorDraft(publicationToDraft(pub));
-    setEditorPreviewMode('write');
     setMobileSidebarOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -897,7 +901,8 @@ export const AdminPage: React.FC = () => {
     }
 
     try {
-      const res = await fetch(`/api/resources?id=${encodeURIComponent(id)}`, {
+      const slugParam = target ? `&slug=${encodeURIComponent(getPublicationSlug(target))}` : '';
+      const res = await fetch(`/api/resources?id=${encodeURIComponent(id)}${slugParam}`, {
         method: 'DELETE',
         headers: authHeaders(adminUsername, adminToken),
       });
@@ -979,10 +984,16 @@ export const AdminPage: React.FC = () => {
     };
 
     const finalizeSave = (savedPub: Publication, isLocal: boolean, migrated = false) => {
-      const exists = resources.some((r) => r.id === savedPub.id);
+      const draftPrevId = editorDraft.id;
+      const savedSlug = getPublicationSlug(savedPub);
+      const matchesTarget = (r: Publication) =>
+        r.id === savedPub.id ||
+        r.id === draftPrevId ||
+        getPublicationSlug(r) === savedSlug;
+      const exists = resources.some(matchesTarget);
       const updated = sortPublicationsByLatest(
         exists
-          ? resources.map((r) => (r.id === savedPub.id ? savedPub : r))
+          ? resources.map((r) => (matchesTarget(r) ? savedPub : r))
           : [savedPub, ...resources]
       );
 
@@ -1225,107 +1236,23 @@ export const AdminPage: React.FC = () => {
     }
   };
 
-  const handleInlineImageFile = async (file: File | undefined) => {
-    if (!file || !editorDraft) return;
+  const handleUploadEditorImage = async (file: File): Promise<string | null> => {
     if (!file.type.startsWith('image/')) {
       showFeedback('Please select a PNG, JPG, WebP, or GIF image to insert.');
-      return;
+      return null;
     }
 
-    const textarea = bodyTextareaRef.current;
-    const insertStart = textarea ? textarea.selectionStart : editorDraft.bodyMarkdown.length;
-    const insertEnd = textarea ? textarea.selectionEnd : editorDraft.bodyMarkdown.length;
-
-    setUploadingInlineImage(true);
-    try {
-      const result = await uploadBinaryToR2(file, 'inline', 'public');
-      if (result?.url) {
-        const captionPlaceholder = 'Image caption';
-        const snippet = `\n\n![${captionPlaceholder}](${result.url})\n\n`;
-        setEditorDraft((prev) => {
-          if (!prev) return prev;
-          const safeStart = Math.min(insertStart, prev.bodyMarkdown.length);
-          const safeEnd = Math.min(insertEnd, prev.bodyMarkdown.length);
-          return {
-            ...prev,
-            bodyMarkdown:
-              prev.bodyMarkdown.slice(0, safeStart) +
-              snippet +
-              prev.bodyMarkdown.slice(safeEnd),
-          };
-        });
-
-        showFeedback(
-          result.localPreview
-            ? `Inserted local preview image: ${file.name}`
-            : `Uploaded inline image to R2: ${file.name}`
-        );
-
-        window.requestAnimationFrame(() => {
-          const el = bodyTextareaRef.current;
-          if (el) {
-            el.focus();
-            const captionStart = insertStart + 4; // after "\n\n!["
-            el.setSelectionRange(captionStart, captionStart + captionPlaceholder.length);
-          }
-        });
-      }
-    } finally {
-      setUploadingInlineImage(false);
-      if (inlineImageInputRef.current) {
-        inlineImageInputRef.current.value = '';
-      }
-    }
-  };
-
-  const applyMarkdownFormatting = (
-    type: 'bold' | 'italic' | 'h2' | 'h3' | 'quote' | 'ul' | 'ol' | 'link'
-  ) => {
-    if (!editorDraft) return;
-    const textarea = bodyTextareaRef.current;
-    const current = editorDraft.bodyMarkdown;
-    const start = textarea ? textarea.selectionStart : current.length;
-    const end = textarea ? textarea.selectionEnd : current.length;
-    const selected = current.slice(start, end);
-
-    let insertion = '';
-    switch (type) {
-      case 'bold':
-        insertion = `**${selected || 'bold text'}**`;
-        break;
-      case 'italic':
-        insertion = `*${selected || 'italic text'}*`;
-        break;
-      case 'h2':
-        insertion = `\n## ${selected || 'Section Heading'}\n`;
-        break;
-      case 'h3':
-        insertion = `\n### ${selected || 'Subsection Heading'}\n`;
-        break;
-      case 'quote':
-        insertion = `\n\n> "${selected || 'Your pull quote here'}"\n\n`;
-        break;
-      case 'ul':
-        insertion = `\n- ${selected || 'First point\n- Second point'}\n`;
-        break;
-      case 'ol':
-        insertion = `\n1. ${selected || 'First point\n2. Second point'}\n`;
-        break;
-      case 'link':
-        insertion = `[${selected || 'Reference Link'}](https://kemiokenyodo.com)`;
-        break;
+    const result = await uploadBinaryToR2(file, 'inline', 'public');
+    if (result?.url) {
+      showFeedback(
+        result.localPreview
+          ? `Inserted preview image: ${file.name}`
+          : `Uploaded image: ${file.name}`
+      );
+      return result.url;
     }
 
-    const updatedText = current.slice(0, start) + insertion + current.slice(end);
-    setEditorDraft((prev) => (prev ? { ...prev, bodyMarkdown: updatedText } : prev));
-
-    window.requestAnimationFrame(() => {
-      if (textarea) {
-        textarea.focus();
-        const nextPos = start + insertion.length;
-        textarea.setSelectionRange(nextPos, nextPos);
-      }
-    });
+    return null;
   };
 
   // =========================================================================
@@ -2338,151 +2265,17 @@ export const AdminPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Rich Text / Markdown Content Editor */}
-                <div className="bg-paper border border-[#17332A]/12 rounded-xl overflow-hidden">
-                  <div className="bg-[#EFECE6] border-b border-[#17332A]/12 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => applyMarkdownFormatting('bold')}
-                        title="Bold"
-                        className="p-1.5 rounded hover:bg-[#17332A]/10 text-[#17332A] cursor-pointer"
-                      >
-                        <Bold className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyMarkdownFormatting('italic')}
-                        title="Italic"
-                        className="p-1.5 rounded hover:bg-[#17332A]/10 text-[#17332A] cursor-pointer"
-                      >
-                        <Italic className="w-4 h-4" />
-                      </button>
-                      <span className="w-px h-4 bg-[#17332A]/15 mx-1" />
-                      <button
-                        type="button"
-                        onClick={() => applyMarkdownFormatting('h2')}
-                        title="Heading 2"
-                        className="p-1.5 rounded hover:bg-[#17332A]/10 text-[#17332A] cursor-pointer"
-                      >
-                        <Heading2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyMarkdownFormatting('h3')}
-                        title="Heading 3"
-                        className="p-1.5 rounded hover:bg-[#17332A]/10 text-[#17332A] cursor-pointer"
-                      >
-                        <Heading3 className="w-4 h-4" />
-                      </button>
-                      <span className="w-px h-4 bg-[#17332A]/15 mx-1" />
-                      <button
-                        type="button"
-                        onClick={() => applyMarkdownFormatting('ul')}
-                        title="Bullet List"
-                        className="p-1.5 rounded hover:bg-[#17332A]/10 text-[#17332A] cursor-pointer"
-                      >
-                        <List className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyMarkdownFormatting('ol')}
-                        title="Numbered List"
-                        className="p-1.5 rounded hover:bg-[#17332A]/10 text-[#17332A] cursor-pointer"
-                      >
-                        <ListOrdered className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyMarkdownFormatting('link')}
-                        title="Link"
-                        className="p-1.5 rounded hover:bg-[#17332A]/10 text-[#17332A] cursor-pointer"
-                      >
-                        <Link2 className="w-4 h-4" />
-                      </button>
-                      <span className="w-px h-4 bg-[#17332A]/15 mx-1" />
-                      <button
-                        type="button"
-                        onClick={() => applyMarkdownFormatting('quote')}
-                        title="Insert Pull Quote at cursor"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#F7F4EE] border border-[#17332A]/15 hover:border-[#B55D35] text-[11px] font-semibold text-[#17332A] transition-colors cursor-pointer"
-                      >
-                        <Quote className="w-3.5 h-3.5 text-[#B55D35]" />
-                        <span>Pull Quote</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={uploadingInlineImage}
-                        onClick={() => inlineImageInputRef.current?.click()}
-                        title="Upload and insert an inline image at cursor"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#F7F4EE] border border-[#17332A]/15 hover:border-[#17332A] text-[11px] font-semibold text-[#17332A] transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        {uploadingInlineImage ? (
-                          <Loader2 className="w-3.5 h-3.5 text-[#B55D35] animate-spin" />
-                        ) : (
-                          <ImagePlus className="w-3.5 h-3.5 text-[#17332A]" />
-                        )}
-                        <span>{uploadingInlineImage ? 'Uploading…' : 'Insert Image'}</span>
-                      </button>
-                      <input
-                        ref={inlineImageInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => void handleInlineImageFile(e.target.files?.[0])}
-                      />
-                    </div>
-
-                    <div className="inline-flex rounded-lg border border-[#17332A]/15 bg-[#F7F4EE] p-0.5 text-xs font-semibold">
-                      <button
-                        type="button"
-                        onClick={() => setEditorPreviewMode('write')}
-                        className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
-                          editorPreviewMode === 'write'
-                            ? 'bg-[#17332A] text-[#F7F4EE]'
-                            : 'text-[#5C5852] hover:text-[#17332A]'
-                        }`}
-                      >
-                        Write
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditorPreviewMode('preview')}
-                        className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
-                          editorPreviewMode === 'preview'
-                            ? 'bg-[#17332A] text-[#F7F4EE]'
-                            : 'text-[#5C5852] hover:text-[#17332A]'
-                        }`}
-                      >
-                        Preview
-                      </button>
-                    </div>
-                  </div>
-
-                  {editorPreviewMode === 'write' ? (
-                    <div className="p-4">
-                      <textarea
-                        ref={bodyTextareaRef}
-                        rows={16}
-                        value={editorDraft.bodyMarkdown}
-                        onChange={(e) =>
-                          setEditorDraft((prev) =>
-                            prev ? { ...prev, bodyMarkdown: e.target.value } : prev
-                          )
-                        }
-                        placeholder="Write Markdown body content. Use ## Heading for sections to populate the reader outline."
-                        className="w-full px-3.5 py-3 bg-[#F7F4EE] border border-[#17332A]/15 rounded-lg font-mono text-[13px] leading-relaxed text-[#17332A] focus:outline-none focus:border-[#17332A]"
-                      />
-                    </div>
-                  ) : (
-                    <div className="p-6 sm:p-8 bg-[#F7F4EE]/60 min-h-[340px]">
-                      <RichMarkdownContent
-                        markdown={editorDraft.bodyMarkdown || '*No content written yet.*'}
-                        proseSizeClass="text-sm sm:text-base leading-[1.75]"
-                      />
-                    </div>
-                  )}
-                </div>
+                {/* Visual WYSIWYG Editorial Content Editor */}
+                <RichTextEditor
+                  editorKey={editorDraft.id}
+                  value={editorDraft.bodyMarkdown}
+                  onChange={(html) =>
+                    setEditorDraft((prev) =>
+                      prev ? { ...prev, bodyMarkdown: html } : prev
+                    )
+                  }
+                  onUploadImage={handleUploadEditorImage}
+                />
               </div>
 
               {/* Right Settings Sidebar */}

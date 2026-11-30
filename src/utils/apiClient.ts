@@ -18,14 +18,14 @@ import {
 } from './cmsStore';
 
 export interface D1ResourceRow {
-  id: string;
+  id: number | string;
   slug: string;
   title: string;
   subtitle?: string | null;
   category?: string | null;
   publication_year?: number | string | null;
   publication_month?: string | number | null;
-  publication_day?: string | number | null;
+  publication_day?: number | string | null;
   publisher?: string | null;
   read_time?: string | null;
   cover_image_url?: string | null;
@@ -110,12 +110,13 @@ function normalizeCategory(raw?: string | null, slug?: string): PublicationCateg
 }
 
 export function mapD1RowToPublication(row: D1ResourceRow): Publication {
-  const slug = (row.slug || '').trim() || row.id;
+  const idStr = String(row.id);
+  const slug = (row.slug || '').trim() || idStr;
   const category = normalizeCategory(row.category, slug);
   const excerpt = (row.excerpt || '').trim();
   const bodyMarkdown = (row.body_content || '').trim();
   const isBuiltWithThem =
-    row.id === 'book-1' || slug.includes('built-with-them');
+    idStr === 'book-1' || slug.includes('built-with-them');
   const isPaid = Boolean(row.is_paid);
 
   const paragraphs = excerpt
@@ -126,7 +127,7 @@ export function mapD1RowToPublication(row: D1ResourceRow): Publication {
     : [];
 
   return hydratePublication({
-    id: String(row.id),
+    id: idStr,
     slug,
     title: row.title || 'Untitled Publication',
     subtitle: row.subtitle || undefined,
@@ -184,32 +185,39 @@ export function mapD1RowToPublication(row: D1ResourceRow): Publication {
 
 export function mapPublicationToD1Payload(pub: Publication) {
   const isPaid = Boolean(pub.isPaid);
+  const numericId = /^\d+$/.test(String(pub.id || '').trim())
+    ? Number.parseInt(String(pub.id).trim(), 10)
+    : undefined;
+  const normalizedDay = normalizePublicationDay(pub.publicationDay);
+  const parsedDay = normalizedDay ? Number.parseInt(normalizedDay, 10) : null;
+  const parsedYear = Number.parseInt(pub.year, 10);
+
   return {
-    id: pub.id,
+    ...(numericId !== undefined ? { id: numericId } : {}),
     slug: getPublicationSlug(pub),
     title: pub.title,
-    subtitle: pub.subtitle || null,
+    subtitle: pub.subtitle?.trim() || null,
     category: pub.category,
-    publication_year: Number.parseInt(pub.year, 10) || new Date().getFullYear(),
+    publication_year: Number.isFinite(parsedYear) ? parsedYear : new Date().getFullYear(),
     publication_month: normalizePublicationMonth(pub.publicationMonth) || null,
-    publication_day: normalizePublicationDay(pub.publicationDay) || null,
-    publisher: pub.institution || null,
-    read_time: pub.readTime || pub.pages || null,
-    cover_image_url: pub.coverImageUrl || null,
-    pdf_url: isPaid ? null : pub.pdfUrl || null,
-    is_paid: isPaid,
-    price_ngn: isPaid ? Number(pub.priceNgn ?? 0) : 0,
-    price_usd: isPaid ? Number(pub.priceUsd ?? 0) : 0,
-    private_pdf_key: isPaid ? pub.privatePdfKey || null : null,
-    amazon_kdp_url: pub.amazonKdpUrl || null,
+    publication_day: parsedDay !== null && Number.isFinite(parsedDay) ? parsedDay : null,
+    publisher: pub.institution?.trim() || null,
+    read_time: pub.readTime?.trim() || pub.pages?.trim() || null,
+    cover_image_url: pub.coverImageUrl?.trim() || null,
+    pdf_url: isPaid ? null : pub.pdfUrl?.trim() || null,
+    is_paid: isPaid ? 1 : 0,
+    price_ngn: isPaid ? Number(pub.priceNgn ?? 0) || 0 : 0,
+    price_usd: isPaid ? Number(pub.priceUsd ?? 0) || 0 : 0,
+    private_pdf_key: isPaid ? pub.privatePdfKey?.trim() || null : null,
+    amazon_kdp_url: pub.amazonKdpUrl?.trim() || null,
     key_takeaways:
       pub.keyTakeaways && pub.keyTakeaways.length > 0
         ? JSON.stringify(pub.keyTakeaways)
         : null,
     pull_quote: pub.pullQuote?.trim() || null,
     excerpt: pub.abstract.length > 0 ? pub.abstract.join('\n\n') : pub.summary,
-    body_content: pub.bodyMarkdown || '',
-    featured: Boolean(pub.featured),
+    body_content: pub.bodyMarkdown ?? '',
+    featured: pub.featured ? 1 : 0,
     status: (pub.status ?? 'Published') === 'Published' ? 'published' : 'draft',
   };
 }
