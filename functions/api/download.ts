@@ -1,5 +1,5 @@
-import { CloudflareEnv, jsonResponse } from '../_env';
-import { DOWNLOAD_LIMIT, escapeHtml } from '../_fulfillment';
+import { CloudflareEnv, jsonResponse } from './_env';
+import { DOWNLOAD_LIMIT, escapeHtml } from './_fulfillment';
 
 interface DownloadOrderRow {
   reference: string;

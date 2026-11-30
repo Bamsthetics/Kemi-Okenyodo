@@ -3,16 +3,12 @@ import {
   ArrowRight,
   BookOpen,
   Check,
-  CheckCheck,
-  Copy,
-  Download,
   ExternalLink,
   FileText,
   ShieldCheck,
   Smartphone,
   X,
 } from 'lucide-react';
-import { FORMAT_OPTIONS } from '../data/bookContent';
 import { BookFormat, OrderConfirmation } from '../types/book';
 import { BookPriceTier, CurrencyCode } from '../config/pricing';
 import {
@@ -23,9 +19,7 @@ import {
   getLiveAmazonKdpUrl,
   getLiveBookPricing,
   getSiteSettings,
-  getStoredOrders,
   sanitizeExternalUrl,
-  saveStoredOrders,
 } from '../utils/cmsStore';
 import {
   fetchLiveSiteSettings,
@@ -72,8 +66,6 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [confirmedOrder, setConfirmedOrder] = useState<OrderConfirmation | null>(null);
-  const [copiedOrderId, setCopiedOrderId] = useState(false);
   const [livePricing, setLivePricing] = useState(() =>
     getLiveBookPricing(getSiteSettings(), getBuiltWithThemPublication())
   );
@@ -114,8 +106,8 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
   React.useEffect(() => {
     if (isOpen) {
       setSelectedFormat(resource ? 'digital' : initialFormat);
-      setConfirmedOrder(null);
       setCheckoutError(null);
+      setIsSubmitting(false);
       const settings = getSiteSettings();
       const bookPub = getBuiltWithThemPublication();
       setLivePricing(getLiveBookPricing(settings, bookPub));
@@ -126,7 +118,6 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
   if (!isOpen) return null;
 
   const isResourceCheckout = Boolean(resource);
-  const digitalOption = FORMAT_OPTIONS[0];
   const activePricing = price ?? livePricing[currency];
 
   const numericAmount = resource
@@ -159,56 +150,6 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
 
     const itemSlug = resource ? resource.slug : 'built-with-them';
 
-    const completeLocalPreviewFallback = () => {
-      const prefix = isResourceCheckout ? 'RES' : 'BWT';
-      const orderRef = `${prefix}-${Math.floor(100000 + Math.random() * 900000)}`;
-      const order: OrderConfirmation = {
-        orderId: orderRef,
-        createdAt: new Date().toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        }),
-        format: 'digital',
-        formatTitle: isResourceCheckout
-          ? 'Digital Copy (Protected PDF · 5 Downloads)'
-          : digitalOption.title,
-        quantity: 1,
-        totalAmount: numericAmount,
-        email: trimmedEmail,
-        instantBonusUnlocked: !isResourceCheckout,
-      };
-
-      try {
-        const existingOrders = getStoredOrders();
-        saveStoredOrders([
-          {
-            id: `ord-${Date.now()}`,
-            itemTitle: resource ? resource.title : 'Built With Them',
-            channel: 'paystack',
-            buyerName: trimmedName || 'Reader',
-            buyerEmail: trimmedEmail,
-            experience: 'Digital Experience',
-            copies: 1,
-            amount: numericAmount,
-            currency,
-            paystackRef: `PSK_${orderRef.replace('-', '_')}`,
-            downloadsUsed: 0,
-            downloadLimit: 5,
-            date: new Date().toISOString().slice(0, 10),
-            status: 'Verified',
-          },
-          ...existingOrders,
-        ]);
-      } catch {
-        // Non-blocking
-      }
-
-      setConfirmedOrder(order);
-      setIsSubmitting(false);
-      if (onOrderComplete) onOrderComplete(order);
-    };
-
     try {
       const res = await fetch('/api/checkout/initialize', {
         method: 'POST',
@@ -226,8 +167,10 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
 
       const isJson = await isJsonResponse(res);
       if (res.status === 404 || !isJson) {
-        // Preview sandbox fallback when Cloudflare Pages Functions are not mounted
-        completeLocalPreviewFallback();
+        setCheckoutError(
+          'Live Paystack checkout endpoint (/api/checkout/initialize) is not available in this preview environment. Deploy to Cloudflare Pages to process live payments.'
+        );
+        setIsSubmitting(false);
         return;
       }
 
@@ -256,14 +199,6 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
     } catch {
       setCheckoutError('Network error connecting to checkout. Please try again.');
       setIsSubmitting(false);
-    }
-  };
-
-  const handleCopyOrder = () => {
-    if (confirmedOrder) {
-      navigator.clipboard.writeText(confirmedOrder.orderId).catch(() => {});
-      setCopiedOrderId(true);
-      setTimeout(() => setCopiedOrderId(false), 2000);
     }
   };
 
@@ -305,102 +240,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        {confirmedOrder ? (
-          <div className="p-6 sm:p-8 space-y-6">
-            <div className="text-center space-y-2">
-              <div className="w-14 h-14 rounded-full bg-forest/10 text-forest flex items-center justify-center mx-auto border border-forest/20">
-                <Check className="w-7 h-7 stroke-[2.5]" />
-              </div>
-              <h4 className="font-serif text-2xl font-semibold text-forest">
-                Digital Order Confirmed
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-warm max-w-md mx-auto">
-                Your secure PDF download link (valid for up to 5 downloads) has been sent to{' '}
-                <strong className="text-charcoal">{confirmedOrder.email}</strong>. Need help? Email{' '}
-                <a
-                  href="mailto:tech@kemiokenyodo.com?subject=Digital%20Order%20Support"
-                  className="text-forest font-semibold underline underline-offset-2"
-                >
-                  tech@kemiokenyodo.com
-                </a>
-                .
-              </p>
-            </div>
-
-            {/* Receipt Summary Card */}
-            <div className="p-4 sm:p-5 bg-sand rounded-lg border border-ochre/35 text-xs sm:text-sm space-y-2.5">
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-slate-warm font-medium">Reference</span>
-                <button
-                  type="button"
-                  onClick={handleCopyOrder}
-                  className="font-sans font-semibold text-terracotta hover:underline flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span>{confirmedOrder.orderId}</span>
-                  {copiedOrderId ? (
-                    <CheckCheck className="w-3.5 h-3.5 text-forest" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5 text-ochre" />
-                  )}
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-slate-warm font-medium">Publication</span>
-                <span className="font-semibold text-charcoal text-right">
-                  {resource ? resource.title : 'Built With Them'}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-slate-warm font-medium">Delivery</span>
-                <span className="font-semibold text-charcoal text-right">
-                  Protected PDF · 5 Downloads Included
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-ochre/25">
-                <span className="text-slate-warm font-medium">Amount</span>
-                <span className="font-semibold text-forest font-serif text-lg tabular-nums">
-                  {displayPrice}
-                </span>
-              </div>
-            </div>
-
-            {!isResourceCheckout && (
-              <div className="p-4 bg-paper rounded-lg border border-ochre/45 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div>
-                  <span className="text-xs font-semibold text-terracotta block">
-                    Instant Reading Access
-                  </span>
-                  <h5 className="font-serif font-semibold text-charcoal text-base">
-                    Chapter 1 Preview Ready Now
-                  </h5>
-                </div>
-
-                <a
-                  href="#inside"
-                  onClick={onClose}
-                  className="px-4 py-2 bg-terracotta hover:bg-terracotta-hover text-white rounded-md text-xs font-semibold flex items-center gap-1.5 transition-[transform,background-color] duration-200 hover:-translate-y-0.5 shrink-0"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Read Preview</span>
-                </a>
-              </div>
-            )}
-
-            <Button
-              tone="forest"
-              variant="primary"
-              size="md"
-              onClick={onClose}
-              className="w-full"
-            >
-              {isResourceCheckout ? 'Back to Publication' : 'Back to Book Page'}
-            </Button>
-          </div>
-        ) : (
-          <div className="p-5 sm:p-6 space-y-6">
+        <div className="p-5 sm:p-6 space-y-6">
             {/* Experience Switcher — shown for Built With Them, hidden for single paid digital resource */}
             {!isResourceCheckout ? (
               <div className="space-y-2.5">
@@ -597,7 +437,6 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
               </div>
             )}
           </div>
-        )}
       </div>
     </div>
   );
