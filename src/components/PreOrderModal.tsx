@@ -3,6 +3,8 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  CheckCircle2,
+  Download,
   ExternalLink,
   FileText,
   ShieldCheck,
@@ -27,6 +29,12 @@ import {
   isJsonResponse,
   trackKdpClick,
 } from '../utils/apiClient';
+import {
+  PURCHASED_ORDERS_UPDATE_EVENT,
+  PurchasedOrderRecord,
+  getPurchasedOrderForSlug,
+} from '../utils/purchasedOrders';
+import { OrderRecoveryForm } from './OrderRecoveryModal';
 import { Button } from './ui/Button';
 
 export interface PaidResourceCheckout {
@@ -66,6 +74,11 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [showRecovery, setShowRecovery] = useState(false);
+  const targetSlug = resource ? resource.slug : 'built-with-them';
+  const [ownedOrder, setOwnedOrder] = useState<PurchasedOrderRecord | null>(() =>
+    getPurchasedOrderForSlug(targetSlug)
+  );
   const [livePricing, setLivePricing] = useState(() =>
     getLiveBookPricing(getSiteSettings(), getBuiltWithThemPublication())
   );
@@ -104,16 +117,29 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
   }, []);
 
   React.useEffect(() => {
+    const syncOwned = () => setOwnedOrder(getPurchasedOrderForSlug(targetSlug));
+    syncOwned();
+    window.addEventListener(PURCHASED_ORDERS_UPDATE_EVENT, syncOwned);
+    window.addEventListener('storage', syncOwned);
+    return () => {
+      window.removeEventListener(PURCHASED_ORDERS_UPDATE_EVENT, syncOwned);
+      window.removeEventListener('storage', syncOwned);
+    };
+  }, [targetSlug]);
+
+  React.useEffect(() => {
     if (isOpen) {
       setSelectedFormat(resource ? 'digital' : initialFormat);
       setCheckoutError(null);
       setIsSubmitting(false);
+      setShowRecovery(false);
+      setOwnedOrder(getPurchasedOrderForSlug(targetSlug));
       const settings = getSiteSettings();
       const bookPub = getBuiltWithThemPublication();
       setLivePricing(getLiveBookPricing(settings, bookPub));
       setLiveKdpUrl(getLiveAmazonKdpUrl(bookPub, settings));
     }
-  }, [initialFormat, isOpen, resource]);
+  }, [initialFormat, isOpen, resource, targetSlug]);
 
   if (!isOpen) return null;
 
@@ -241,6 +267,13 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
 
         {/* Modal Body */}
         <div className="p-5 sm:p-6 space-y-6">
+          {showRecovery ? (
+            <OrderRecoveryForm
+              onBack={() => setShowRecovery(false)}
+              backLabel="Back to Checkout"
+            />
+          ) : (
+            <>
             {/* Experience Switcher — shown for Built With Them, hidden for single paid digital resource */}
             {!isResourceCheckout ? (
               <div className="space-y-2.5">
@@ -260,7 +293,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                     <div className="flex items-center justify-between mb-1">
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-charcoal">
                         <Smartphone className="w-3.5 h-3.5 text-terracotta" />
-                        <span>Digital Experience (PDF)</span>
+                        <span>Digital Experience</span>
                       </span>
                       {selectedFormat === 'digital' && (
                         <Check className="w-3.5 h-3.5 text-terracotta shrink-0" />
@@ -319,7 +352,31 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
             )}
 
             {selectedFormat === 'digital' || isResourceCheckout ? (
-              <form onSubmit={handleSubmitDigitalOrder} className="space-y-5">
+              <div className="space-y-5">
+                {ownedOrder && (
+                  <div className="p-3.5 sm:p-4 rounded-lg bg-sand border border-terracotta/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <CheckCircle2 className="w-4 h-4 text-terracotta shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-forest">
+                          You already own this digital edition
+                        </p>
+                        <p className="text-[11px] font-mono text-slate-warm truncate">
+                          Ref: {ownedOrder.reference}
+                        </p>
+                      </div>
+                    </div>
+                    <a
+                      href={ownedOrder.download_url}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-terracotta hover:bg-terracotta-hover text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
+                    </a>
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmitDigitalOrder} className="space-y-5">
                 {/* Buyer Info */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
@@ -351,25 +408,6 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                   </div>
                 </div>
 
-                {/* Summary */}
-                <div className="border-t border-ochre/25 pt-3.5 space-y-1.5 text-xs text-slate-warm">
-                  <div className="flex justify-between gap-4">
-                    <span className="truncate">
-                      {isResourceCheckout
-                        ? `Digital PDF (${resource?.category || 'Paid Publication'})`
-                        : 'Digital Experience (High-Res PDF · All 16 Chapters)'}
-                    </span>
-                    <span className="font-semibold text-charcoal tabular-nums shrink-0">
-                      {displayPrice}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <span>Fulfillment</span>
-                    <span className="font-medium text-forest text-right">
-                      Instant Tokenized PDF (Up to 5 Downloads)
-                    </span>
-                  </div>
-                </div>
 
                 {checkoutError && (
                   <p className="text-xs font-medium text-terracotta bg-terracotta/10 border border-terracotta/25 rounded-md px-3 py-2 leading-relaxed">
@@ -394,7 +432,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                 <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-warm text-center">
                   <ShieldCheck className="w-3.5 h-3.5 text-forest shrink-0" />
                   <span>
-                    Secure regional checkout ({currency}). For order support, contact{' '}
+                    For order support, contact{' '}
                     <a
                       href="mailto:tech@kemiokenyodo.com"
                       className="text-forest font-semibold underline underline-offset-2"
@@ -404,7 +442,18 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                     .
                   </span>
                 </div>
+
+                <div className="pt-1 text-center border-t border-ochre/20">
+                  <button
+                    type="button"
+                    onClick={() => setShowRecovery(true)}
+                    className="text-xs font-medium text-forest hover:text-terracotta underline underline-offset-4 decoration-ochre/60 hover:decoration-terracotta transition-colors cursor-pointer"
+                  >
+                    Already purchased? Retrieve your download link
+                  </button>
+                </div>
               </form>
+              </div>
             ) : (
               /* Paperback Fulfillment — Exclusively via Amazon KDP */
               <div className="space-y-4">
@@ -436,6 +485,8 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                 </div>
               </div>
             )}
+            </>
+          )}
           </div>
       </div>
     </div>

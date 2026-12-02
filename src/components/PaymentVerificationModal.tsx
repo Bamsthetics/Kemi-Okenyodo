@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { formatCurrencyPrice } from '../utils/cmsStore';
 import { isJsonResponse } from '../utils/apiClient';
+import { isSafeDownloadUrl, savePurchasedOrder } from '../utils/purchasedOrders';
 import { Button } from './ui/Button';
 
 interface VerifiedOrderPayload {
@@ -30,15 +31,6 @@ interface VerifiedOrderPayload {
 
 interface PaymentVerificationModalProps {
   backLabel?: string;
-}
-
-function isSafeDownloadUrl(url: string): boolean {
-  const trimmed = url.trim();
-  return (
-    trimmed.startsWith('/api/download?') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://')
-  );
 }
 
 export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> = ({
@@ -106,6 +98,14 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
         downloads_used: Number(data.downloads_used ?? 0) || 0,
         downloads_remaining: remaining,
       };
+
+      savePurchasedOrder({
+        reference: verified.reference,
+        item_slug: verified.item_slug,
+        item_title: verified.item_title,
+        download_url: verified.download_url,
+        buyer_email: verified.buyer_email,
+      });
 
       setVerifiedOrder(verified);
       setDownloadsRemaining(remaining);

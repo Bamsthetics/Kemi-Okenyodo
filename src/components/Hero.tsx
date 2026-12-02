@@ -5,6 +5,7 @@ import { BOOK_ASSETS } from '../data/bookContent';
 import { BookFormat } from '../types/book';
 import { BOOK_PRICING, BookPriceTier } from '../config/pricing';
 import { Button } from './ui/Button';
+import { EDITORIAL_EASE, HeroItem, HeroStagger } from './MotionPrimitives';
 
 interface HeroProps {
   onOpenPreOrder: (format?: BookFormat) => void;
@@ -33,77 +34,94 @@ export const Hero: React.FC<HeroProps> = ({
   const activeMockup = HERO_MOCKUPS[activeMockupIdx];
 
   return (
-    <section id="overview" className="relative pt-8 pb-16 md:pt-14 md:pb-24 overflow-hidden border-b border-ochre/25 bg-paper">
+    <section id="overview" className="relative pt-2 pb-14 sm:pb-16 md:pt-6 md:pb-24 overflow-hidden border-b border-ochre/25 bg-paper">
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_80%_60%_at_50%_-15%,rgba(164,86,48,0.08),rgba(253,251,247,0))]" />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-8 items-center">
           {/* Left Column: Editorial Headline & Actions (7 cols) */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-sans font-semibold uppercase tracking-[0.12em] text-slate-warm">
-              <span className="text-terracotta">New Release</span>
-              <span aria-hidden="true" className="text-ochre">·</span>
-              <span className="text-charcoal">By ‘Kemi Okenyodo</span>
-            </div>
+          <HeroStagger className="lg:col-span-7 space-y-5 sm:space-y-6">
+            <HeroItem>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-sans font-semibold uppercase tracking-[0.12em] text-slate-warm">
+                <span className="text-terracotta">New Release</span>
+                <span aria-hidden="true" className="text-ochre">·</span>
+                <span className="text-charcoal">By ‘Kemi Okenyodo</span>
+              </div>
+            </HeroItem>
 
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.35rem] font-semibold tracking-tight text-charcoal leading-[1.12] text-balance">
-              Built With Them: A Life in Public Safety, Justice and the Leadership of Women
-            </h1>
+            <HeroItem>
+              <h1 className="font-serif text-[2.1rem] sm:text-5xl lg:text-[3.35rem] font-semibold tracking-tight text-charcoal leading-[1.12] text-balance">
+                Built With Them: A Life in Public Safety, Justice and the Leadership of Women
+              </h1>
+            </HeroItem>
 
-            <p className="text-sm sm:text-base text-slate-warm leading-relaxed font-sans max-w-xl text-balance">
-              In this groundbreaking work, ‘Kemi Okenyodo draws on over two decades in public safety, policing accountability, and governance across Nigeria and West Africa to show how lasting institutional change is only possible when built from the ground up.
-            </p>
+            <HeroItem>
+              <p className="text-sm sm:text-base text-slate-warm leading-relaxed font-sans max-w-xl text-balance">
+                In this groundbreaking work, ‘Kemi Okenyodo draws on over two decades in public safety, policing accountability, and governance across Nigeria and West Africa to show how lasting institutional change is only possible when built from the ground up.
+              </p>
+            </HeroItem>
 
             {/* Key Quote / Verbatim Thesis */}
-            <blockquote className="py-4 px-5 rounded-lg bg-sand border border-ochre/35 max-w-xl">
-              <p className="font-serif italic text-base sm:text-lg text-charcoal leading-snug">
-                “Security cannot be sustainably delivered to people. It has to be built with them.”
-              </p>
-            </blockquote>
+            <HeroItem>
+              <blockquote className="py-4 px-5 rounded-lg bg-sand border border-ochre/35 max-w-xl">
+                <p className="font-serif italic text-base sm:text-lg text-charcoal leading-snug">
+                  “Security cannot be sustainably delivered to people. It has to be built with them.”
+                </p>
+              </blockquote>
+            </HeroItem>
 
             {/* Book Conversion Buttons (Terracotta Accent) */}
-            <div className="space-y-4 pt-2">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-                <Button
-                  tone="terracotta"
-                  variant="primary"
-                  size="lg"
-                  rightIcon={<ArrowRight className="w-4 h-4" />}
-                  onClick={() => onOpenPreOrder('digital')}
-                >
-                  Order Digital — {price.digitalFormatted}
-                </Button>
+            <HeroItem>
+              <div className="space-y-4 pt-2">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3.5">
+                  <Button
+                    tone="terracotta"
+                    variant="primary"
+                    size="lg"
+                    rightIcon={<ArrowRight className="w-4 h-4" />}
+                    onClick={() => onOpenPreOrder('digital')}
+                    className="w-full sm:w-auto"
+                  >
+                    Order Digital — {price.digitalFormatted}
+                  </Button>
 
-                <Button
-                  tone="terracotta"
-                  variant="secondary"
-                  size="lg"
-                  onClick={() => onOpenPreOrder('paperback')}
-                >
-                  Order Paperback — {price.paperbackFormatted}
-                </Button>
-              </div>
+                  <Button
+                    tone="terracotta"
+                    variant="secondary"
+                    size="lg"
+                    onClick={() => onOpenPreOrder('paperback')}
+                    className="w-full sm:w-auto"
+                  >
+                    Order Paperback — {price.paperbackFormatted}
+                  </Button>
+                </div>
 
-              {/* Trust signals */}
-              <div className="flex flex-wrap items-center gap-y-2 gap-x-5 text-xs text-slate-warm pt-1">
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-forest shrink-0" />
-                  <span>Instant Paystack checkout (₦ / $)</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-terracotta shrink-0" />
-                  <span>Instant Digital PDF access</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-forest shrink-0" />
-                  <span>Paperback exclusively via Amazon KDP</span>
+                {/* Trust signals */}
+                <div className="flex flex-wrap items-center gap-y-2 gap-x-5 text-xs text-slate-warm pt-1">
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-forest shrink-0" />
+                    <span>Instant Paystack checkout (₦ / $)</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-terracotta shrink-0" />
+                    <span>Instant Digital PDF access</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-forest shrink-0" />
+                    <span>Paperback exclusively via Amazon KDP</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
+            </HeroItem>
+          </HeroStagger>
 
           {/* Right Column: Hero Mockup / Video Slideshow (right-aligned to match Navbar CTA rail) */}
-          <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.14, ease: EDITORIAL_EASE }}
+            className="lg:col-span-5 flex flex-col items-center lg:items-end"
+          >
             <div className="w-full max-w-md flex flex-col items-center">
               <div className="relative w-full aspect-[4/5] flex items-center justify-center">
               <AnimatePresence mode="wait">
@@ -180,7 +198,7 @@ export const Hero: React.FC<HeroProps> = ({
             </div>
 
             {/* Quick format indicators */}
-            <div className="mt-3 flex items-center gap-4 text-xs text-slate-warm font-medium">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-warm font-medium">
               <span>Available in:</span>
               <button
                 type="button"
@@ -199,7 +217,7 @@ export const Hero: React.FC<HeroProps> = ({
               </button>
             </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

@@ -140,7 +140,7 @@ samp {
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 34s linear infinite;
+  animation: marquee-scroll 48s linear infinite;
   will-change: transform;
 }
 

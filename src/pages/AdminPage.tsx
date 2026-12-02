@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   BookOpen,
+  Briefcase,
   Check,
   Copy,
   Download,
@@ -14,6 +15,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Mail,
   Menu,
   Pencil,
   Plus,
@@ -67,6 +69,14 @@ import {
   mapPublicationToD1Payload,
   sortPublicationsByLatest,
 } from '../utils/apiClient';
+import {
+  CONSULTATION_STATUSES,
+  ConsultationRecord,
+  ConsultationStatus,
+  getStoredConsultations,
+  normalizeConsultationRow,
+  saveStoredConsultations,
+} from '../data/consultationsData';
 
 const ADMIN_USER_SESSION_KEY = 'kemi_admin_username';
 const ADMIN_TOKEN_SESSION_KEY = 'kemi_admin_password';
@@ -74,10 +84,15 @@ const ADMIN_PREVIEW_SESSION_KEY = 'kemi_admin_preview_mode';
 const ADMIN_TAB_SESSION_KEY = 'kemi_admin_active_tab';
 const ADMIN_DRAFT_SESSION_KEY = 'kemi_admin_editor_draft';
 
-type AdminTab = 'sales' | 'resources' | 'leads';
+type AdminTab = 'sales' | 'resources' | 'leads' | 'consultations';
 
 function isAdminTab(value: string | null | undefined): value is AdminTab {
-  return value === 'sales' || value === 'resources' || value === 'leads';
+  return (
+    value === 'sales' ||
+    value === 'resources' ||
+    value === 'leads' ||
+    value === 'consultations'
+  );
 }
 
 interface EditorDraft {
@@ -516,6 +531,16 @@ export const AdminPage: React.FC = () => {
   const [leads, setLeads] = useState<ResourceLead[]>([]);
   const [leadSearch, setLeadSearch] = useState('');
 
+  // Tab 4: Executive Consultations
+  const [consultations, setConsultations] = useState<ConsultationRecord[]>(() =>
+    getStoredConsultations()
+  );
+  const [consultationSearch, setConsultationSearch] = useState('');
+  const [consultationStatusFilter, setConsultationStatusFilter] = useState<
+    'All' | ConsultationStatus
+  >('All');
+  const [updatingConsultationId, setUpdatingConsultationId] = useState<number | null>(null);
+
   // Mirror of site_settings for KDP paperback reference defaults
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => getSiteSettings());
 
@@ -661,6 +686,26 @@ export const AdminPage: React.FC = () => {
               pendingEditSlugRef.current = null;
             }
           }
+        }
+
+        // Also fetch executive consultation inquiries from D1
+        try {
+          const consultResponse = await fetch('/api/admin/consultations', {
+            headers: authHeaders(username, token),
+          });
+          if (consultResponse.ok && (await isJsonResponse(consultResponse))) {
+            const consultData = (await consultResponse.json()) as {
+              ok?: boolean;
+              consultations?: Record<string, unknown>[];
+            };
+            if (Array.isArray(consultData.consultations)) {
+              const normalized = consultData.consultations.map(normalizeConsultationRow);
+              setConsultations(normalized);
+              saveStoredConsultations(normalized);
+            }
+          }
+        } catch {
+          // Keep current consultation records if optional fetch fails
         }
 
         setIsSyncing(false);
@@ -1441,10 +1486,111 @@ export const AdminPage: React.FC = () => {
     showFeedback(`Exported ${filteredLeads.length} researcher leads to CSV.`);
   };
 
+  // =========================================================================
+  // Tab 4: Executive Consultations Computations & Status Update
+  // =========================================================================
+  const consultationMetrics = useMemo(() => {
+    const newCount = consultations.filter((c) => c.status === 'New').length;
+    const inReviewCount = consultations.filter((c) => c.status === 'In Review').length;
+    const scheduledCount = consultations.filter((c) => c.status === 'Scheduled').length;
+    return {
+      total: consultations.length,
+      newCount,
+      inReviewCount,
+      scheduledCount,
+    };
+  }, [consultations]);
+
+  const filteredConsultations = useMemo(() => {
+    const q = consultationSearch.trim().toLowerCase();
+    return consultations.filter((item) => {
+      const matchesStatus =
+        consultationStatusFilter === 'All' || item.status === consultationStatusFilter;
+      if (!matchesStatus) return false;
+      if (!q) return true;
+      return (
+        item.full_name.toLowerCase().includes(q) ||
+        item.organization.toLowerCase().includes(q) ||
+        item.work_email.toLowerCase().includes(q) ||
+        item.engagement_type.toLowerCase().includes(q) ||
+        item.timeline_region.toLowerCase().includes(q) ||
+        item.mandate_overview.toLowerCase().includes(q)
+      );
+    });
+  }, [consultations, consultationSearch, consultationStatusFilter]);
+
+  const handleUpdateConsultationStatus = async (
+    id: number,
+    nextStatus: ConsultationStatus
+  ) => {
+    const applyLocalUpdate = () => {
+      setConsultations((prev) => {
+        const updated = prev.map((item) =>
+          item.id === id ? { ...item, status: nextStatus } : item
+        );
+        saveStoredConsultations(updated);
+        return updated;
+      });
+    };
+
+    if (previewSandboxMode) {
+      applyLocalUpdate();
+      showFeedback(`Updated inquiry status to "${nextStatus}" (Preview Sandbox Mode).`);
+      return;
+    }
+
+    setUpdatingConsultationId(id);
+    try {
+      const res = await fetch('/api/admin/consultations', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders(adminUsername, adminToken),
+        },
+        body: JSON.stringify({ id, status: nextStatus }),
+      });
+
+      const isJson = await isJsonResponse(res);
+      if (res.status === 404 || !isJson) {
+        applyLocalUpdate();
+        showFeedback(`Updated inquiry status to "${nextStatus}" locally.`);
+        return;
+      }
+
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        showFeedback(errData.error || 'Failed to update consultation status.', 6000);
+        return;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        consultation?: Record<string, unknown>;
+      };
+
+      if (data.consultation) {
+        const normalized = normalizeConsultationRow(data.consultation);
+        setConsultations((prev) => {
+          const updated = prev.map((item) => (item.id === id ? normalized : item));
+          saveStoredConsultations(updated);
+          return updated;
+        });
+      } else {
+        applyLocalUpdate();
+      }
+      showFeedback(`Consultation marked as "${nextStatus}".`);
+    } catch {
+      showFeedback('Network error while updating consultation status.');
+    } finally {
+      setUpdatingConsultationId(null);
+    }
+  };
+
   const handleSync = () => {
     if (previewSandboxMode) {
       setTransactions(getStoredOrders());
       setResources(sortPublicationsByLatest(getStoredResources()));
+      setConsultations(getStoredConsultations());
       setSiteSettings(getSiteSettings());
       showFeedback('Synced local sandbox data.');
     } else {
@@ -1568,7 +1714,13 @@ export const AdminPage: React.FC = () => {
   // =========================================================================
   // Render: WordPress-Style Left Sidebar Admin Workspace (No Public Header/Footer)
   // =========================================================================
-  const navTabs: Array<{ id: AdminTab; label: string; count: number; icon: React.ReactNode }> = [
+  const navTabs: Array<{
+    id: AdminTab;
+    label: string;
+    count: number;
+    unreadBadge?: number;
+    icon: React.ReactNode;
+  }> = [
     {
       id: 'sales',
       label: 'Sales & Orders',
@@ -1587,6 +1739,13 @@ export const AdminPage: React.FC = () => {
       count: leads.length,
       icon: <Users className="w-4 h-4 shrink-0" />,
     },
+    {
+      id: 'consultations',
+      label: 'Consultations',
+      count: consultations.length,
+      unreadBadge: consultationMetrics.newCount,
+      icon: <Briefcase className="w-4 h-4 shrink-0" />,
+    },
   ];
 
   const pageTitle =
@@ -1594,6 +1753,8 @@ export const AdminPage: React.FC = () => {
       ? 'Sales & Orders'
       : activeTab === 'leads'
       ? 'Researcher Leads'
+      : activeTab === 'consultations'
+      ? 'Consultations'
       : editorDraft
       ? editorDraft.isNew
         ? 'New Publication'
@@ -1626,6 +1787,7 @@ export const AdminPage: React.FC = () => {
       <nav aria-label="Admin sections" className="px-3 pt-4 space-y-1 flex-1 overflow-y-auto">
         {navTabs.map((tab) => {
           const active = activeTab === tab.id;
+          const hasUnread = Boolean(tab.unreadBadge && tab.unreadBadge > 0);
           return (
             <button
               key={tab.id}
@@ -1645,15 +1807,24 @@ export const AdminPage: React.FC = () => {
                 <span className={active ? 'text-[#C58B64]' : 'text-[#F7F4EE]/60'}>{tab.icon}</span>
                 <span className="truncate">{tab.label}</span>
               </span>
-              <span
-                className={`text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded ${
-                  active
-                    ? 'bg-[#C58B64]/20 text-[#F7F4EE]'
-                    : 'text-[#F7F4EE]/55'
-                }`}
-              >
-                {tab.count}
-              </span>
+              {hasUnread ? (
+                <span
+                  title={`${tab.unreadBadge} new consultation ${tab.unreadBadge === 1 ? 'inquiry' : 'inquiries'}`}
+                  className="text-[10px] font-mono font-semibold tabular-nums px-1.5 py-0.5 rounded bg-[#B55D35] text-white"
+                >
+                  {tab.unreadBadge} new
+                </span>
+              ) : (
+                <span
+                  className={`text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded ${
+                    active
+                      ? 'bg-[#C58B64]/20 text-[#F7F4EE]'
+                      : 'text-[#F7F4EE]/55'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              )}
             </button>
           );
         })}
@@ -3053,6 +3224,205 @@ export const AdminPage: React.FC = () => {
                 </table>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ================================================================ */}
+        {/* TAB 4: EXECUTIVE CONSULTATIONS (consultations)                   */}
+        {/* ================================================================ */}
+        {activeTab === 'consultations' && (
+          <div className="space-y-6">
+            {/* Summary Metrics */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5852]">
+                  Total Inquiries
+                </p>
+                <p className="mt-2 font-serif text-3xl font-semibold text-[#17332A] tabular-nums">
+                  {consultationMetrics.total}
+                </p>
+              </div>
+              <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5852]">
+                  New / Unreviewed
+                </p>
+                <p className="mt-2 font-serif text-3xl font-semibold text-[#B55D35] tabular-nums">
+                  {consultationMetrics.newCount}
+                </p>
+              </div>
+              <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5852]">
+                  In Review
+                </p>
+                <p className="mt-2 font-serif text-3xl font-semibold text-[#17332A] tabular-nums">
+                  {consultationMetrics.inReviewCount}
+                </p>
+              </div>
+              <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5852]">
+                  Scheduled
+                </p>
+                <p className="mt-2 font-serif text-3xl font-semibold text-[#17332A] tabular-nums">
+                  {consultationMetrics.scheduledCount}
+                </p>
+              </div>
+            </div>
+
+            {/* Filter & Search Bar */}
+            <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(['All', ...CONSULTATION_STATUSES] as const).map((statusOption) => {
+                  const active = consultationStatusFilter === statusOption;
+                  return (
+                    <button
+                      key={statusOption}
+                      type="button"
+                      onClick={() => setConsultationStatusFilter(statusOption)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#17332A] text-[#F7F4EE]'
+                          : 'bg-[#F7F4EE] text-[#5C5852] hover:text-[#17332A] border border-[#17332A]/12'
+                      }`}
+                    >
+                      {statusOption}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="relative w-full lg:w-80">
+                <Search className="w-4 h-4 text-[#5C5852] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={consultationSearch}
+                  onChange={(e) => setConsultationSearch(e.target.value)}
+                  placeholder="Search requester, institution, mandate..."
+                  className="w-full pl-9 pr-3 py-2 bg-[#F7F4EE] border border-[#17332A]/15 rounded-lg text-xs text-[#17332A]"
+                />
+              </div>
+            </div>
+
+            {/* Consultations List */}
+            {filteredConsultations.length === 0 ? (
+              <div className="bg-paper border border-[#17332A]/12 rounded-xl py-14 px-6 text-center space-y-2">
+                <p className="font-serif text-xl text-[#17332A]">
+                  No consultation inquiries found
+                </p>
+                <p className="text-xs sm:text-sm text-[#5C5852]">
+                  {consultations.length === 0
+                    ? 'Submitted requests from /consult will appear here automatically.'
+                    : 'Try adjusting your status filter or search query.'}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredConsultations.map((inquiry) => {
+                  const isSafeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(inquiry.work_email);
+                  const dateLabel = inquiry.created_at
+                    ? String(inquiry.created_at).replace('T', ' ').slice(0, 16)
+                    : '—';
+                  const isUpdating = updatingConsultationId === inquiry.id;
+                  const statusToneClass =
+                    inquiry.status === 'New'
+                      ? 'border-[#B55D35]/45 bg-[#B55D35]/10 text-[#B55D35]'
+                      : inquiry.status === 'Scheduled'
+                      ? 'border-[#17332A]/35 bg-[#17332A]/10 text-[#17332A]'
+                      : inquiry.status === 'In Review'
+                      ? 'border-[#C58B64]/50 bg-[#C58B64]/12 text-[#7A4B2A]'
+                      : 'border-[#5C5852]/25 bg-[#EFECE6] text-[#5C5852]';
+
+                  return (
+                    <article
+                      key={inquiry.id}
+                      className="bg-paper border border-[#17332A]/12 rounded-xl p-5 sm:p-6 space-y-4"
+                    >
+                      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-4 border-b border-[#17332A]/10">
+                        <div className="space-y-1.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.1em] px-2.5 py-1 rounded-md bg-[#EFECE6] text-[#17332A] border border-[#17332A]/12">
+                              {inquiry.engagement_type}
+                            </span>
+                            <span className="text-xs font-mono text-[#5C5852] tabular-nums">
+                              {dateLabel}
+                            </span>
+                          </div>
+
+                          <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#17332A] leading-snug">
+                            {inquiry.full_name}
+                            <span className="font-sans text-sm font-normal text-[#5C5852]">
+                              {' '}
+                              · {inquiry.organization}
+                            </span>
+                          </h3>
+
+                          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#5C5852]">
+                            {isSafeEmail ? (
+                              <a
+                                href={`mailto:${inquiry.work_email}?subject=${encodeURIComponent(
+                                  `Re: ${inquiry.engagement_type} — ${inquiry.organization}`
+                                )}`}
+                                className="inline-flex items-center gap-1.5 font-medium text-[#B55D35] hover:text-[#17332A] underline underline-offset-2 transition-colors"
+                              >
+                                <Mail className="w-3.5 h-3.5 shrink-0" />
+                                <span>{inquiry.work_email}</span>
+                              </a>
+                            ) : (
+                              <span>{inquiry.work_email}</span>
+                            )}
+                            <span>
+                              <strong className="font-semibold text-[#17332A]">
+                                Timeline / Region:
+                              </strong>{' '}
+                              {inquiry.timeline_region || '—'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <label
+                            htmlFor={`consult-status-${inquiry.id}`}
+                            className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5C5852]"
+                          >
+                            Status
+                          </label>
+                          <select
+                            id={`consult-status-${inquiry.id}`}
+                            value={inquiry.status}
+                            disabled={isUpdating}
+                            onChange={(e) =>
+                              void handleUpdateConsultationStatus(
+                                inquiry.id,
+                                e.target.value as ConsultationStatus
+                              )
+                            }
+                            className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#17332A]/25 disabled:opacity-60 ${statusToneClass}`}
+                          >
+                            {CONSULTATION_STATUSES.map((statusOpt) => (
+                              <option
+                                key={statusOpt}
+                                value={statusOpt}
+                                className="bg-white text-[#17332A]"
+                              >
+                                {statusOpt}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C5852] mb-1.5">
+                          Mandate Overview
+                        </p>
+                        <p className="text-sm text-[#2B2B2B] leading-relaxed whitespace-pre-line">
+                          {inquiry.mandate_overview}
+                        </p>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 

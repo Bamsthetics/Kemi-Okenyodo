@@ -30,10 +30,10 @@ export const MockupGallery: React.FC<MockupGalleryProps> = ({ onOpenPreOrder }) 
         {/* Section Header */}
         <div className="max-w-3xl mx-auto text-center mb-12 space-y-2.5">
           <div className="text-xs font-sans font-semibold text-terracotta uppercase tracking-[0.12em]">
-            Edition Architecture &amp; Craft
+            The Book in Focus
           </div>
           <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-forest tracking-tight text-balance">
-            Crafted for Hands, Minds, and Fieldwork
+            Built for Reformers, Leaders, and Frontline Practice
           </h2>
           <p className="text-slate-warm text-base sm:text-lg leading-relaxed font-sans">
             Designed from cover to binding for practitioners who annotate, dog-ear, and carry frameworks into frontline meetings.

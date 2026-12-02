@@ -84,17 +84,31 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
 
         {/* Zone 3: Single Conversion Action + Mobile Toggle */}
         <div className="flex items-center gap-3 shrink-0">
-          <Button
-            tone={isBookPage ? 'terracotta' : 'forest'}
-            variant="primary"
-            size="sm"
-            href="mailto:contact@kemiokenyodo.com?subject=Consultation%20Inquiry%20-%20Oluwakemi%20Okenyodo"
-            rightIcon={<ArrowRight className="w-4 h-4" />}
-            onClick={() => setMobileMenuOpen(false)}
-            className="hidden sm:inline-flex !text-[14px]"
-          >
-            Consult Kemi
-          </Button>
+          {isBookPage ? (
+            <Button
+              type="button"
+              tone="terracotta"
+              variant="primary"
+              size="sm"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              onClick={handleBookModalCta}
+              className="hidden sm:inline-flex !text-[14px]"
+            >
+              Order Book
+            </Button>
+          ) : (
+            <Button
+              tone="forest"
+              variant="primary"
+              size="sm"
+              to="/consult"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              onClick={() => setMobileMenuOpen(false)}
+              className="hidden sm:inline-flex !text-[14px]"
+            >
+              Consult Kemi
+            </Button>
+          )}
 
           <button
             type="button"
@@ -136,17 +150,31 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
           </nav>
 
           <div className="pt-2 border-t border-ochre/20 sm:hidden">
-            <Button
-              tone={isBookPage ? 'terracotta' : 'forest'}
-              variant="primary"
-              size="md"
-              href="mailto:contact@kemiokenyodo.com?subject=Consultation%20Inquiry%20-%20Oluwakemi%20Okenyodo"
-              rightIcon={<ArrowRight className="w-4 h-4" />}
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full !text-[16px]"
-            >
-              Consult Kemi
-            </Button>
+            {isBookPage ? (
+              <Button
+                type="button"
+                tone="terracotta"
+                variant="primary"
+                size="md"
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+                onClick={handleBookModalCta}
+                className="w-full !text-[16px]"
+              >
+                Order Book
+              </Button>
+            ) : (
+              <Button
+                tone="forest"
+                variant="primary"
+                size="md"
+                to="/consult"
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full !text-[16px]"
+              >
+                Consult Kemi
+              </Button>
+            )}
           </div>
         </div>
       )}

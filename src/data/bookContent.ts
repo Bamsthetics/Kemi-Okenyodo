@@ -62,7 +62,7 @@ export const BOOK_ASSETS = {
 export const FORMAT_OPTIONS: FormatOption[] = [
   {
     id: 'digital',
-    title: 'Digital Experience (PDF)',
+    title: 'Digital Experience',
     tagline:
       'Instant Paystack checkout for immediate access to the complete high-resolution PDF experience.',
     price: BOOK_PRICING.USD.digital,
@@ -213,7 +213,7 @@ export const TESTIMONIALS: Testimonial[] = [
 export const FAQS: FaqItem[] = [
   {
     category: 'Orders',
-    question: 'How does the Digital Experience (PDF) checkout work?',
+    question: 'How does the Digital Experience checkout work?',
     answer:
       'Digital orders are processed instantly via Paystack—supporting African Naira (₦) cards and bank transfers as well as international USD ($) cards. Right after payment confirmation, you receive immediate access to your high-resolution PDF copy.',
   },
@@ -233,7 +233,7 @@ export const FAQS: FaqItem[] = [
     category: 'Orders',
     question: 'What is the best option for readers in Africa?',
     answer:
-      'Readers across Africa can purchase the Digital Experience (PDF) in Naira (₦) via Paystack for instant digital access. Physical paperback copies are available exclusively through Amazon KDP.',
+      'Readers across Africa can purchase the Digital Experience in Naira (₦) via Paystack for instant digital access. Physical paperback copies are available exclusively through Amazon KDP.',
   },
   {
     category: 'Orders',

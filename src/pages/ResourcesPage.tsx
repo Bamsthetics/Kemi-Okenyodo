@@ -20,6 +20,12 @@ import {
   PreOrderModal,
 } from '../components/PreOrderModal';
 import {
+  HeroItem,
+  HeroStagger,
+  StaggerGroup,
+  StaggerItem,
+} from '../components/MotionPrimitives';
+import {
   Publication,
   PublicationCategory,
   formatPublicationDate,
@@ -150,21 +156,25 @@ export const ResourcesPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE] text-charcoal flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F7F4EE] text-charcoal flex flex-col font-sans overflow-x-clip">
       <Navbar />
 
-      <main className="flex-1 py-14 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <main className="flex-1 pt-6 pb-14 sm:pt-12 sm:pb-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
           {/* Header */}
-          <div className="pb-8 border-b border-ochre/30">
-            <div className="max-w-2xl space-y-3">
-              <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-[#17332A] leading-tight text-balance">
-                Resources Library
-              </h1>
-              <p className="font-sans text-base text-slate-warm leading-relaxed">
-                Research papers, election security threat assessments, policy briefs, and major reports authored and led by Oluwakemi (’Kemi) Okenyodo across governance, police accountability, and women’s security leadership.
-              </p>
-            </div>
+          <div className="pb-6 sm:pb-8 border-b border-ochre/30">
+            <HeroStagger className="max-w-2xl space-y-3">
+              <HeroItem>
+                <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-[#17332A] leading-tight text-balance">
+                  Resources Library
+                </h1>
+              </HeroItem>
+              <HeroItem>
+                <p className="font-sans text-sm sm:text-base text-slate-warm leading-relaxed">
+                  Research papers, election security threat assessments, policy briefs, and major reports authored and led by Oluwakemi (’Kemi) Okenyodo across governance, police accountability, and women’s security leadership.
+                </p>
+              </HeroItem>
+            </HeroStagger>
           </div>
 
           {/* Filter Tabs & Search Bar */}
@@ -172,7 +182,7 @@ export const ResourcesPage: React.FC = () => {
             <div
               role="tablist"
               aria-label="Filter publications by category"
-              className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#EFECE6] border border-ochre/35 rounded-md self-start"
+              className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#EFECE6] border border-ochre/35 rounded-md w-full md:w-auto self-start"
             >
               {filterTabs.map((tab) => (
                 <button
@@ -245,7 +255,7 @@ export const ResourcesPage: React.FC = () => {
               </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            <StaggerGroup className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
               {filteredPublications.map((pub) => {
                 const isPaidBook = Boolean(pub.routeTo);
                 const isPaidResource = Boolean(pub.isPaid) && !isPaidBook;
@@ -261,14 +271,14 @@ export const ResourcesPage: React.FC = () => {
                   : null;
 
                 return (
-                  <article
-                    key={pub.id}
-                    className={`group rounded-lg p-5 sm:p-6 flex flex-col sm:flex-row gap-6 border transition-[border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-[#B55D35] hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(181,93,53,0.28)] ${
-                      isPaidBook
-                        ? 'bg-paper border-[#B55D35]/55'
-                        : 'bg-[#EFECE6] border-ochre/35'
-                    }`}
-                  >
+                  <StaggerItem key={pub.id}>
+                    <article
+                      className={`group h-full rounded-lg p-5 sm:p-6 flex flex-col sm:flex-row gap-5 sm:gap-6 border transition-[border-color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-[#B55D35] hover:-translate-y-1 hover:shadow-[0_14px_30px_-12px_rgba(181,93,53,0.28)] ${
+                        isPaidBook
+                          ? 'bg-paper border-[#B55D35]/55'
+                          : 'bg-[#EFECE6] border-ochre/35'
+                      }`}
+                    >
                     {/* Left Side: Crisp Vertical Document / Book Cover Thumbnail (2x size) */}
                     <Link
                       to={`/resources/${slug}`}
@@ -386,10 +396,11 @@ export const ResourcesPage: React.FC = () => {
                         </div>
                       </div>
                     </div>
-                  </article>
+                    </article>
+                  </StaggerItem>
                 );
               })}
-            </div>
+            </StaggerGroup>
           )}
         </div>
       </main>

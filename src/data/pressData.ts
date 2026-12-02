@@ -1,5 +1,11 @@
 export type MediaCategory =
   | 'All'
+  | 'Featured Press'
+  | 'Broadcast & Video'
+  | 'Keynotes & Panels';
+
+export type LegacyMediaCategory =
+  | 'All'
   | 'Press & Interviews'
   | 'Op-Eds & Briefings'
   | 'Keynotes & Panels';
@@ -12,7 +18,7 @@ export interface PressArticleSection {
 export interface PressArticle {
   slug: string;
   id: string;
-  category: Exclude<MediaCategory, 'All'>;
+  category: Exclude<LegacyMediaCategory, 'All'>;
   tag: string;
   outlet: string;
   date: string;
@@ -29,12 +35,162 @@ export interface PressArticle {
   citation: string;
 }
 
+export interface FeaturedPressRecognition {
+  id: string;
+  category: Exclude<MediaCategory, 'All'>;
+  kicker: string;
+  outlet: string;
+  date: string;
+  title: string;
+  subtitle: string;
+  summary: string;
+  externalUrl: string;
+  actionLabel: string;
+  /** Ready for Cloudflare R2 image URL (e.g. https://assets.kemiokenyodo.com/media/business-minds-media.jpg) */
+  imageUrl: string;
+  fallbackImage: string;
+  imageAlt: string;
+}
+
+export interface BroadcastVideoFeature {
+  id: string;
+  category: Exclude<MediaCategory, 'All'>;
+  kicker: string;
+  programme: string;
+  date: string;
+  title: string;
+  summary: string;
+  youtubeEmbedUrl: string;
+  watchUrl: string;
+  keyThemes: string[];
+}
+
+export interface MediaAppearanceCard {
+  id: string;
+  category: Exclude<MediaCategory, 'All'>;
+  formatLabel: string;
+  outlet: string;
+  locationOrDate: string;
+  title: string;
+  summary: string;
+  /** Ready for Cloudflare R2 image URL (falls back cleanly to local editorial image if not yet uploaded) */
+  imageUrl: string;
+  fallbackImage: string;
+  imageAlt: string;
+  externalUrl?: string;
+  actionLabel?: string;
+  internalTo?: string;
+}
+
+export const FEATURED_PRESS_RECOGNITION: FeaturedPressRecognition = {
+  id: 'featured-business-minds-media',
+  category: 'Featured Press',
+  kicker: 'Featured Press · Executive Recognition',
+  outlet: 'Business Minds Media',
+  date: 'Editorial Feature',
+  title: "Africa's 10 Most Influential Executive Leaders Driving the Continent's Future",
+  subtitle: 'Profiled for 22+ years of transformative leadership in rule of law, security sector governance, and women’s institutional leadership.',
+  summary:
+    'Business Minds Media recognizes Oluwakemi (’Kemi) Okenyodo among Africa’s ten most influential executive leaders—highlighting her work founding Partners West Africa Nigeria (PWAN), advancing statutory police reform, and advising multilateral institutions across the continent.',
+  externalUrl: 'https://businessmindsmedia.com/kemi-okenyodo-partners-west-africa-nigeria/',
+  actionLabel: 'Read Feature on Business Minds Media',
+  imageUrl: 'https://assets.kemiokenyodo.com/images/1-1-1-2048x1379.webp',
+  fallbackImage: '/images/media-women-keynote.jpg',
+  imageAlt:
+    "Business Minds Media editorial feature recognizing Kemi Okenyodo among Africa's 10 Most Influential Executive Leaders",
+};
+
+export const FEATURED_BROADCAST_VIDEO: BroadcastVideoFeature = {
+  id: 'video-state-policing-matters-that-matter',
+  category: 'Broadcast & Video',
+  kicker: 'Broadcast Policy Panel · Video Feature',
+  programme: 'Matters That Matter',
+  date: 'Policy Analysis',
+  title: "Is State Policing the Answer? Nigeria's Security Coordination Crisis Explained",
+  summary:
+    'An incisive broadcast examination of Nigeria’s state policing debate—dissecting constitutional mandates, funding realities, statutory accountability guardrails, and why interagency coordination and civilian oversight must anchor any decentralized policing model.',
+  youtubeEmbedUrl: 'https://www.youtube.com/embed/4u8pGcngq2A',
+  watchUrl: 'https://www.youtube.com/watch?v=4u8pGcngq2A',
+  keyThemes: [
+    'Constitutional & statutory oversight mechanisms required before decentralizing policing powers',
+    'Bridging federal-state intelligence and operational coordination gaps across Nigeria',
+    'Safeguarding democratic accountability and community trust in local policing structures',
+  ],
+};
+
+export const BROADCAST_AND_SPEAKING_APPEARANCES: MediaAppearanceCard[] = [
+  {
+    id: 'ait-women-politics-electoral-integrity',
+    category: 'Broadcast & Video',
+    formatLabel: 'Television Interview',
+    outlet: 'AIT Television',
+    locationOrDate: 'Broadcast Feature',
+    title: 'Women in Politics & Electoral Integrity',
+    summary:
+      'National television interview examining structural barriers confronting women political aspirants, electoral security risks, and policy reforms needed to protect democratic participation.',
+    imageUrl:
+      'https://assets.kemiokenyodo.com/images/WhatsApp%20Image%202026-11-30%20at%2012.10.16%20PM%20(3).jpeg',
+    fallbackImage: '/images/media-election-briefing.jpg',
+    imageAlt: 'AIT Television interview on Women in Politics and Electoral Integrity',
+    externalUrl: 'https://www.instagram.com/reels/Dd60nHxO507/',
+    actionLabel: 'Watch AIT Interview',
+  },
+  {
+    id: 'northwest-peacebuilding-press-briefing',
+    category: 'Broadcast & Video',
+    formatLabel: 'Press Briefing',
+    outlet: 'News Central / ADBN',
+    locationOrDate: 'Northwest Nigeria',
+    title: 'Strengthening Inclusive Peacebuilding and Access to Justice in Northwest Nigeria',
+    summary:
+      'Press briefing alongside regional stakeholders detailing community-led peace architectures, women’s inclusion in mediation, and localized access-to-justice pathways across Northwest Nigeria.',
+    imageUrl:
+      'https://assets.kemiokenyodo.com/images/WhatsApp%20Image%202026-11-30%20at%2012.10.14%20PM%20(2).jpeg',
+    fallbackImage: '/images/media-security-governance.jpg',
+    imageAlt: 'Press briefing with News Central and ADBN on inclusive peacebuilding in Northwest Nigeria',
+    externalUrl: 'https://www.facebook.com/reel/917017401052499',
+    actionLabel: 'Watch Press Briefing',
+  },
+  {
+    id: 'ipcr-national-youth-dialogue-2026',
+    category: 'Keynotes & Panels',
+    formatLabel: 'Policy Dialogue',
+    outlet: 'Institute for Peace and Conflict Resolution (IPCR)',
+    locationOrDate: 'Abuja · February 2026',
+    title: 'National Youth Dialogue on Justice, Governance & Police Accountability',
+    summary:
+      'High-level Abuja policy dialogue engaging youth leaders, security actors, and governance institutions on participatory accountability, civic trust, and youth leadership in criminal justice reform.',
+    imageUrl:
+      'https://assets.kemiokenyodo.com/images/WhatsApp%20Image%202026-11-30%20at%2012.10.16%20PM%20(2).jpeg',
+    fallbackImage: '/images/media-police-reform.jpg',
+    imageAlt: 'National Youth Dialogue on Justice, Governance and Police Accountability at IPCR Abuja',
+    externalUrl: 'https://www.facebook.com/share/p/18vtDCQitb/',
+    actionLabel: 'View Dialogue Highlights',
+  },
+  {
+    id: 'pwan-young-women-leadership-keynote',
+    category: 'Keynotes & Panels',
+    formatLabel: 'Executive Keynote',
+    outlet: 'Partners West Africa Nigeria (PWAN)',
+    locationOrDate: 'Abuja · Executive Program',
+    title: 'Young Women Leadership & Mentorship Program',
+    summary:
+      'Executive keynote mentoring emerging Nigerian women leaders across law, civic governance, and public safety—equipping the next generation to lead institutional accountability reforms.',
+    imageUrl:
+      'https://assets.kemiokenyodo.com/images/151662757_2516401288662300_3520375696342010994_n.jpg',
+    fallbackImage: '/images/media-women-keynote.jpg',
+    imageAlt: 'PWAN Young Women Leadership and Mentorship Program Executive Keynote',
+    externalUrl: 'https://www.facebook.com/share/p/1D4VURhDi5/',
+    actionLabel: 'View Keynote Highlights',
+  },
+];
+
 export const FEATURED_BOOK_SPOTLIGHT = {
   id: 'featured-built-with-them',
   category: 'Press & Interviews' as const,
   tag: 'Featured Release · Book Spotlight · 2026',
   title:
-    'Inside “Built With Them”: Lessons from Two Decades of Security & Justice Reform',
+    'Inside “Built With Them”: Lessons from 22+ Years of Security & Justice Reform',
   summary:
     'Across 16 candid chapters—from her early days at CLEEN Foundation and the 16-year journey to pass the Nigeria Police Act to founding Partners West Africa – Nigeria (PWAN)—‘Kemi Okenyodo makes a compelling case: reform can never be built for people; it must be built with them.',
   actionLabel: 'Explore the Book',
@@ -160,7 +316,7 @@ export const PRESS_ARTICLES: PressArticle[] = [
         heading: 'Accountability Across Political Transition Cycles',
         paragraphs: [
           'Hosted in partnership with the Rosa Luxemburg Foundation and covered by Intervention Nigeria, the policy forum convened legal scholars, governance practitioners, and civil society leaders to evaluate Nigeria’s democratic trajectory and the state of security sector accountability.',
-          'Contributing from two decades of direct reform leadership, Kemi Okenyodo examined why reform momentum often fragments during political transitions unless anchored in independent statutory oversight and organized citizen constituencies.',
+          'Contributing from over 22 years of direct reform leadership, Kemi Okenyodo examined why reform momentum often fragments during political transitions unless anchored in independent statutory oversight and organized citizen constituencies.',
         ],
       },
       {

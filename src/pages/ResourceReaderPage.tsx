@@ -372,8 +372,8 @@ export const ResourceReaderPage: React.FC = () => {
       <Navbar />
 
       {/* Main Two-Column Academia-Style Reading Canvas */}
-      <main className="flex-1 py-10 sm:py-14">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 pt-3 pb-10 sm:pt-6 sm:pb-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
             {/* Left Sticky Outline Rail (Desktop) */}
             <aside

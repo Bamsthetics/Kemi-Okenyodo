@@ -145,8 +145,110 @@ export function parseKeyTakeaways(raw?: string | string[] | null): string[] {
 
 const RAW_PUBLICATIONS: Publication[] = [
   // =========================================================================
-  // RESEARCH PAPERS (8)
+  // RESEARCH PAPERS & ADVISORY BRIEFS (CV-ALIGNED)
   // =========================================================================
+  {
+    id: 'paper-undp-2024',
+    slug: 'gender-responsive-police-reform-nigeria-undp',
+    title: 'Mainstreaming Gender in Democratic Policing: Institutional Pathways for Nigeria Police Reform',
+    category: 'Research Papers',
+    formatLabel: 'Advisory Policy Paper',
+    year: '2024',
+    author: 'Oluwakemi Okenyodo (Senior Gender Advisor)',
+    institution: 'UNDP Police Reform Program',
+    pages: '38 pages · Advisory Brief',
+    summary:
+      'Strategic gender-mainstreaming framework advancing institutional inclusion, survivor-centered policing protocols, and leadership pipelines within the Nigeria Police Force.',
+    abstract: [
+      'Developed under the UNDP Police Reform Program, this advisory paper examines structural and operational pathways for embedding gender responsiveness across recruitment, training, command leadership, and precinct-level service delivery within the Nigeria Police Force.',
+      'Drawing on multi-state consultations with police gender desk officers, civil society oversight monitors, and community leaders, the study outlines actionable benchmarks that align internal policing standards with Nigeria’s Police Act and international human rights norms.',
+    ],
+    keyTakeaways: [
+      'Maps institutional entry points for integrating gender parity and accountability into police training curricula and promotion metrics.',
+      'Establishes operational protocols for divisional gender desks linked with state Sexual Assault Referral Centres (SARCs).',
+      'Outlines joint police-civilian monitoring scorecards to track survivor trust and response quality over time.',
+    ],
+    previewPages: [
+      {
+        pageNumber: 'Page 01',
+        heading: '1. Gender as an Institutional Capability',
+        body: 'Gender-responsive policing is not an auxiliary welfare project; it is a core measure of operational effectiveness, public legitimacy, and democratic accountability across every police command.',
+      },
+      {
+        pageNumber: 'Page 19',
+        heading: '2. Precinct Accountability & Referral Pathways',
+        body: 'Standardized intake procedures, confidential interview spaces, and verifiable referral coordination with legal aid and health actors markedly reduce case attrition for gender-based violence survivors.',
+      },
+    ],
+  },
+  {
+    id: 'paper-hiil-2024',
+    slug: 'people-centered-justice-delivery-nigeria-hiil',
+    title: 'People-Centered Justice in Nigeria: Bridging Informal Resolution and Statutory Courts',
+    category: 'Reports',
+    formatLabel: 'National Consultancy Report',
+    year: '2024',
+    author: 'Oluwakemi Okenyodo (National Consultant)',
+    institution: 'HiiL / Dutch Ministry of Foreign Affairs',
+    pages: '48 pages · National Study',
+    summary:
+      'National justice sector diagnostic evaluating citizen legal needs, everyday dispute pathways, and practical models connecting community mediation with formal statutory courts.',
+    abstract: [
+      'Prepared in collaboration with The Hague Institute for Innovation of Law (HiiL) and the Dutch Ministry of Foreign Affairs, this 2024 national consultancy study assesses how ordinary Nigerian citizens navigate everyday justice problems across family, land, community safety, and commercial disputes.',
+      'The report recommends scalable people-centered justice innovations that lower cost and delay while embedding human rights safeguards across both statutory courts and community dispute resolution mechanisms.',
+    ],
+    keyTakeaways: [
+      'Synthesizes citizen justice-journey bottlenecks from initial grievance reporting through enforceable resolution.',
+      'Proposes pragmatic linkage protocols between customary/community mediators and state magistrates’ courts.',
+      'Highlights data-driven court management reforms that expand access to justice for women and low-income households.',
+    ],
+    previewPages: [
+      {
+        pageNumber: 'Page 01',
+        heading: '1. Measuring Justice from the Citizen’s Perspective',
+        body: 'Reform succeeds when evaluated not merely by statutory enactments, but by whether citizens resolve pressing legal challenges fairly, affordably, and within a reasonable timeframe.',
+      },
+      {
+        pageNumber: 'Page 31',
+        heading: '2. Institutionalizing Community-Court Linkages',
+        body: 'Clear jurisdictional guidelines, mediator accreditation, and gender-equality guardrails enable informal mechanisms to relieve court congestion without compromising constitutional rights.',
+      },
+    ],
+  },
+  {
+    id: 'paper-bhc-wps-2024',
+    slug: 'women-peace-security-northwest-nigeria-wps-helpdesk',
+    title: 'Advancing Women, Peace & Security (WPS) in Sub-National Conflict Mediation',
+    category: 'Research Papers',
+    formatLabel: 'WPS Help Desk Brief',
+    year: '2024',
+    author: 'Oluwakemi Okenyodo (Expert Researcher)',
+    institution: 'British High Commission — WPS Help Desk',
+    pages: '32 pages · Research Brief',
+    summary:
+      'Evidence-led rapid research brief examining women’s leadership in local conflict prevention, community early warning, and sub-national peace compacts across Northern Nigeria.',
+    abstract: [
+      'Commissioned through the British High Commission Women, Peace & Security (WPS) Help Desk, this brief synthesizes field evidence on how women peacebuilders, faith leaders, and grassroots associations strengthen conflict prevention and social cohesion in fragile states.',
+      'It delivers targeted operational guidance for diplomatic partners, state peace commissions, and security agencies seeking to institutionalize women’s meaningful participation in peace negotiations and early-warning desks.',
+    ],
+    keyTakeaways: [
+      'Demonstrates measurable reductions in localized dispute escalation when women mediators participate directly in community peace committees.',
+      'Identifies practical funding and security protections required for grassroots women peacebuilders operating in high-risk corridors.',
+      'Aligns sub-national WPS action plans with formal policing and conflict early-warning architectures.',
+    ],
+    previewPages: [
+      {
+        pageNumber: 'Page 01',
+        heading: '1. From Representation to Decision-Making Authority',
+        body: 'Durable community peace depends on moving women from symbolic observers to resourced decision-makers inside local mediation and early-warning architectures.',
+      },
+      {
+        pageNumber: 'Page 24',
+        heading: '2. Diplomatic & Institutional Support Levers',
+        body: 'Coordinated technical support linking state peace commissions, security commanders, and women-led civic coalitions sustains peace compacts beyond short project cycles.',
+      },
+    ],
+  },
   {
     id: 'paper-1',
     title: 'PWAN Vol. 2 Executive Summary: Security Threat Assessment Presidential Elections',
@@ -470,15 +572,15 @@ const RAW_PUBLICATIONS: Publication[] = [
     priceUsd: 14.99,
     amazonKdpUrl: 'https://www.amazon.com/s?k=Built+With+Them+Kemi+Okenyodo',
     summary:
-      'Kemi Okenyodo’s landmark book chronicling over two decades of frontline governance reform, participatory public safety, and the transformative power of women’s leadership in justice institutions.',
+      'Kemi Okenyodo’s landmark book chronicling 22+ years of frontline governance reform, participatory public safety, and the transformative power of women’s leadership in justice institutions.',
     abstract: [
-      'Built With Them synthesizes twenty-five years of frontline experience navigating the intersection of citizen security, rule of law, and democratic institution building across Nigeria and West Africa.',
+      'Built With Them synthesizes over 22 years of frontline experience navigating the intersection of citizen security, rule of law, human rights, and democratic institution building across Nigeria and West Africa.',
       'Rejecting top-down reform decrees that crumble upon contact with local reality, Okenyodo presents a deeply human narrative and practical playbook showing how lasting policy transformation emerges when communities, reformers, and women leaders co-author the architecture of safety.',
     ],
     keyTakeaways: [
       'Introduces the participatory governance framework from diagnostic listening to statutory codification.',
       'Chronicles firsthand institutional breakthroughs including Nigeria’s Police Act reforms and citizen-led court monitoring.',
-      'Available in Digital Experience (PDF) and Paperback Experience via Amazon KDP.',
+      'Available in Digital Experience and Paperback Experience via Amazon KDP.',
     ],
     pullQuote:
       'Security cannot be sustainably delivered to people. It has to be built with them.',
