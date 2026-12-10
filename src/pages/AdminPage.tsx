@@ -1124,7 +1124,7 @@ export const AdminPage: React.FC = () => {
     if (showKdp && editorDraft.amazonKdpUrl.trim()) {
       const validUrl = sanitizeExternalUrl(editorDraft.amazonKdpUrl.trim(), '');
       if (!validUrl) {
-        showFeedback('Please enter a valid https:// Amazon KDP Paperback URL.');
+        showFeedback('Please enter a valid https:// Amazon Paperback URL.');
         return;
       }
     }
@@ -2059,7 +2059,7 @@ export const AdminPage: React.FC = () => {
               <div className="bg-[#EFECE6] border border-[#17332A]/12 rounded-xl p-5 flex flex-col justify-between">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5852]">
-                    Amazon KDP Paperback
+                    Amazon Paperback
                   </p>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#B55D35]/12 border border-[#B55D35]/30 text-[10px] font-semibold text-[#B55D35] tabular-nums shrink-0">
                     {kdpClickCount} Outbound Clicks
@@ -2069,7 +2069,7 @@ export const AdminPage: React.FC = () => {
                   {salesMetrics.paperbackCopies}
                 </p>
                 <p className="mt-1 text-xs text-[#5C5852] tabular-nums">
-                  {salesMetrics.paperbackCopies} logged KDP copies ({salesMetrics.paperbackCount}{' '}
+                  {salesMetrics.paperbackCopies} logged paperback copies ({salesMetrics.paperbackCount}{' '}
                   {salesMetrics.paperbackCount === 1 ? 'batch' : 'batches'})
                 </p>
               </div>
@@ -2994,7 +2994,7 @@ export const AdminPage: React.FC = () => {
                         htmlFor="cms-amazon-kdp-url"
                         className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#17332A]"
                       >
-                        Amazon KDP Paperback URL
+                        Amazon Paperback URL
                       </label>
                       <input
                         id="cms-amazon-kdp-url"

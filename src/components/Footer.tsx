@@ -4,6 +4,7 @@ import { ArrowUp, Mail, Phone } from 'lucide-react';
 import { BookFormat } from '../types/book';
 import { BookPriceTier } from '../config/pricing';
 import { OrderRecoveryModal } from './OrderRecoveryModal';
+import { SOCIAL_LINKS } from './SocialLinks';
 
 interface FooterProps {
   onOpenPreOrder?: (format?: BookFormat) => void;
@@ -54,6 +55,21 @@ export const Footer: React.FC<FooterProps> = ({
                 <Phone className="w-4 h-4 shrink-0" />
                 <span>+234 809 125 7245</span>
               </a>
+            </div>
+            <div className="pt-2 flex items-center gap-2.5" aria-label="Social media links">
+              {SOCIAL_LINKS.map((social) => (
+                <a
+                  key={social.name}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Follow Kemi Okenyodo on ${social.name}`}
+                  title={social.name}
+                  className="w-9 h-9 rounded-full border border-ochre/45 bg-paper/5 text-ochre hover:bg-ochre hover:border-ochre hover:text-forest flex items-center justify-center transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ochre"
+                >
+                  {social.icon}
+                </a>
+              ))}
             </div>
           </div>
 

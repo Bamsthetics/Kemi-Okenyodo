@@ -17,6 +17,7 @@ import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { InstitutionalMarquee } from '../components/InstitutionalMarquee';
 import { MediaPressShowcase } from '../components/MediaPressShowcase';
+import { SOCIAL_LINKS } from '../components/SocialLinks';
 import { Button } from '../components/ui/Button';
 import {
   AnimatedCounter,
@@ -155,38 +156,6 @@ const FOCUS_AREAS = [
   },
 ];
 
-const SOCIAL_LINKS = [
-  {
-    name: 'LinkedIn',
-    href: 'https://www.linkedin.com/in/kemiokenyodo/',
-    icon: (
-      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-      </svg>
-    ),
-  },
-  {
-    name: 'Facebook',
-    href: 'https://www.facebook.com/kemi.okenyodo',
-    icon: (
-      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z" />
-      </svg>
-    ),
-  },
-  {
-    name: 'Instagram',
-    href: 'https://www.instagram.com/kemiokenyodo/',
-    icon: (
-      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-      </svg>
-    ),
-  },
-];
-
 export const HomePage: React.FC = () => {
   const [showFullBioCv, setShowFullBioCv] = useState(false);
 
@@ -199,14 +168,14 @@ export const HomePage: React.FC = () => {
         <section className="relative bg-[#F9F6EF] text-charcoal overflow-hidden border-b border-ochre/25">
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-6 lg:pt-8 pb-0">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center lg:items-end">
-              {/* Left Block: Vertical Social Rail + Editorial Hero Content */}
+              {/* Left Block: Vertical Social Rail (right side on mobile, left side on sm+) + Editorial Hero Content */}
               <div className="lg:col-span-7 flex items-start gap-3 sm:gap-6 lg:gap-8 pb-2 sm:pb-4 lg:pb-16">
                 {/* Vertical Social Rail */}
                 <motion.div
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.15, ease: EDITORIAL_EASE }}
-                  className="shrink-0 flex flex-col items-center gap-2 sm:gap-3 pt-1 sm:pt-2"
+                  className="order-2 sm:order-1 shrink-0 flex flex-col items-center gap-2 sm:gap-3 pt-1 sm:pt-2"
                 >
                   <span className="w-px h-5 sm:h-10 bg-ochre/50" aria-hidden="true" />
                   {SOCIAL_LINKS.map((social) => (
@@ -226,7 +195,7 @@ export const HomePage: React.FC = () => {
                 </motion.div>
 
                 {/* Editorial Content + CTA Buttons + Animated Stats */}
-                <HeroStagger className="flex-1 min-w-0 space-y-4 sm:space-y-6">
+                <HeroStagger className="order-1 sm:order-2 flex-1 min-w-0 space-y-4 sm:space-y-6">
                   <HeroItem>
                     <p className="text-[10px] sm:text-xs font-sans font-semibold text-forest uppercase tracking-[0.12em] sm:tracking-[0.14em] leading-relaxed">
                       Official Website · Governance · Rule of Law &amp; Public Safety
