@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { BOOK_ASSETS } from '../data/bookContent';
 import { BookFormat } from '../types/book';
 import { BOOK_PRICING, BookPriceTier } from '../config/pricing';
+import { isLiveAmazonProductUrl } from '../utils/cmsStore';
 import { Button } from './ui/Button';
 import { EDITORIAL_EASE, HeroItem, HeroStagger } from './MotionPrimitives';
 
@@ -11,6 +12,7 @@ interface HeroProps {
   onOpenPreOrder: (format?: BookFormat) => void;
   onOpenExcerpt?: () => void;
   price?: BookPriceTier;
+  amazonKdpUrl?: string;
 }
 
 const HERO_MOCKUPS = BOOK_ASSETS.mockups.filter(
@@ -20,7 +22,9 @@ const HERO_MOCKUPS = BOOK_ASSETS.mockups.filter(
 export const Hero: React.FC<HeroProps> = ({
   onOpenPreOrder,
   price = BOOK_PRICING.NGN,
+  amazonKdpUrl,
 }) => {
+  const hasLiveAmazonUrl = isLiveAmazonProductUrl(amazonKdpUrl);
   const [activeMockupIdx, setActiveMockupIdx] = useState(0);
 
   useEffect(() => {
@@ -42,10 +46,8 @@ export const Hero: React.FC<HeroProps> = ({
           {/* Left Column: Editorial Headline & Actions (7 cols) */}
           <HeroStagger className="lg:col-span-7 space-y-5 sm:space-y-6">
             <HeroItem>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-sans font-semibold uppercase tracking-[0.12em] text-slate-warm">
-                <span className="text-terracotta">New Release</span>
-                <span aria-hidden="true" className="text-ochre">·</span>
-                <span className="text-charcoal">By ‘Kemi Okenyodo</span>
+              <div className="inline-flex items-center px-3 py-1 rounded-full bg-terracotta/12 border border-terracotta/30 text-[11px] font-sans font-semibold uppercase tracking-[0.12em] text-terracotta">
+                EARLY READER ACCESS • 20% OFF UNTIL DEC 16
               </div>
             </HeroItem>
 
@@ -72,7 +74,7 @@ export const Hero: React.FC<HeroProps> = ({
 
             {/* Book Conversion Buttons (Terracotta Accent) */}
             <HeroItem>
-              <div className="space-y-4 pt-2">
+              <div className="space-y-3.5 pt-2">
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3.5">
                   <Button
                     tone="terracotta"
@@ -82,19 +84,36 @@ export const Hero: React.FC<HeroProps> = ({
                     onClick={() => onOpenPreOrder('digital')}
                     className="w-full sm:w-auto"
                   >
-                    Order Digital — {price.digitalFormatted}
+                    Get Early Digital Access
                   </Button>
 
-                  <Button
-                    tone="terracotta"
-                    variant="secondary"
-                    size="lg"
-                    onClick={() => onOpenPreOrder('paperback')}
-                    className="w-full sm:w-auto"
-                  >
-                    Order Paperback — {price.paperbackFormatted}
-                  </Button>
+                  {hasLiveAmazonUrl ? (
+                    <Button
+                      tone="terracotta"
+                      variant="secondary"
+                      size="lg"
+                      onClick={() => onOpenPreOrder('paperback')}
+                      className="w-full sm:w-auto"
+                    >
+                      Order Paperback — {price.paperbackFormatted}
+                    </Button>
+                  ) : (
+                    <Button
+                      tone="forest"
+                      variant="secondary"
+                      size="lg"
+                      href="#formats"
+                      className="w-full sm:w-auto"
+                    >
+                      Print Edition — Coming Soon
+                    </Button>
+                  )}
                 </div>
+
+                {/* Subtle pre-launch sub-caption */}
+                <p className="text-xs sm:text-[13px] font-sans text-slate-warm leading-relaxed">
+                  Instant PDF download available now at 20% off (offer ends Dec 16).
+                </p>
 
                 {/* Trust signals */}
                 <div className="flex flex-wrap items-center gap-y-2 gap-x-5 text-xs text-slate-warm pt-1">
@@ -108,7 +127,11 @@ export const Hero: React.FC<HeroProps> = ({
                   </div>
                   <div className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-forest shrink-0" />
-                    <span>Paperback exclusively via Amazon KDP</span>
+                    <span>
+                      {hasLiveAmazonUrl
+                        ? 'Paperback via Amazon'
+                        : 'Print Edition coming soon on Amazon'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -208,13 +231,22 @@ export const Hero: React.FC<HeroProps> = ({
                 Digital PDF (Paystack)
               </button>
               <span aria-hidden="true" className="text-ochre">·</span>
-              <button
-                type="button"
-                onClick={() => onOpenPreOrder('paperback')}
-                className="text-charcoal hover:text-terracotta underline underline-offset-2 transition-colors cursor-pointer"
-              >
-                Paperback (Amazon KDP)
-              </button>
+              {hasLiveAmazonUrl ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenPreOrder('paperback')}
+                  className="text-charcoal hover:text-terracotta underline underline-offset-2 transition-colors cursor-pointer"
+                >
+                  Paperback (Amazon)
+                </button>
+              ) : (
+                <a
+                  href="#formats"
+                  className="text-slate-warm hover:text-forest underline underline-offset-2 transition-colors"
+                >
+                  Print Edition (Coming Soon on Amazon)
+                </a>
+              )}
             </div>
             </div>
           </motion.div>

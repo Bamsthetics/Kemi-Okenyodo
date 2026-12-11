@@ -153,8 +153,8 @@ function createBlankDraft(): EditorDraft {
     pdfUrl: '',
     pdfFileName: '',
     isPaid: false,
-    priceNgn: 15000,
-    priceUsd: 19.99,
+    priceNgn: 16000,
+    priceUsd: 16,
     privatePdfKey: '',
     amazonKdpUrl: '',
     featured: false,
@@ -202,13 +202,13 @@ function publicationToDraft(pub: Publication): EditorDraft {
         ? pub.priceNgn
         : isBookMain
         ? siteSettings.pricing.NGN.digital
-        : 15000,
+        : 16000,
     priceUsd:
       typeof pub.priceUsd === 'number' && pub.priceUsd >= 0
         ? pub.priceUsd
         : isBookMain
         ? siteSettings.pricing.USD.digital
-        : 19.99,
+        : 16,
     privatePdfKey: pub.privatePdfKey || '',
     amazonKdpUrl:
       pub.amazonKdpUrl ||
@@ -460,7 +460,7 @@ export const AdminPage: React.FC = () => {
     buyerName: '',
     copies: 1,
     currency: 'USD' as 'USD' | 'NGN',
-    amount: 24.99,
+    amount: 35,
     date: new Date().toISOString().slice(0, 10),
   });
 
@@ -2934,56 +2934,93 @@ export const AdminPage: React.FC = () => {
                   </div>
 
                   {editorDraft.isPaid && (
-                    <div className="grid grid-cols-2 gap-3 pt-1">
-                      <div>
-                        <label
-                          htmlFor="cms-price-ngn"
-                          className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5C5852] mb-1"
-                        >
-                          Price (NGN ₦)
-                        </label>
-                        <input
-                          id="cms-price-ngn"
-                          type="number"
-                          min={0}
-                          step={100}
-                          value={editorDraft.priceNgn}
-                          onChange={(e) =>
-                            setEditorDraft((prev) =>
-                              prev ? { ...prev, priceNgn: Number(e.target.value) || 0 } : prev
-                            )
-                          }
-                          className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs font-semibold text-[#17332A] tabular-nums"
-                        />
-                        <p className="mt-1 text-[10px] text-[#5C5852] tabular-nums">
-                          {formatCurrencyPrice(editorDraft.priceNgn, 'NGN')}
-                        </p>
+                    <div className="space-y-3 pt-1">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label
+                            htmlFor="cms-price-ngn"
+                            className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5C5852] mb-1"
+                          >
+                            Price (NGN ₦)
+                          </label>
+                          <input
+                            id="cms-price-ngn"
+                            type="number"
+                            min={0}
+                            step={100}
+                            value={editorDraft.priceNgn}
+                            onChange={(e) =>
+                              setEditorDraft((prev) =>
+                                prev ? { ...prev, priceNgn: Number(e.target.value) || 0 } : prev
+                              )
+                            }
+                            className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs font-semibold text-[#17332A] tabular-nums"
+                          />
+                          <p className="mt-1 text-[10px] text-[#5C5852] tabular-nums">
+                            {formatCurrencyPrice(editorDraft.priceNgn, 'NGN')}
+                          </p>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="cms-price-usd"
+                            className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5C5852] mb-1"
+                          >
+                            Price (USD $)
+                          </label>
+                          <input
+                            id="cms-price-usd"
+                            type="number"
+                            min={0}
+                            step={0.01}
+                            value={editorDraft.priceUsd}
+                            onChange={(e) =>
+                              setEditorDraft((prev) =>
+                                prev ? { ...prev, priceUsd: Number(e.target.value) || 0 } : prev
+                              )
+                            }
+                            className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs font-semibold text-[#17332A] tabular-nums"
+                          />
+                          <p className="mt-1 text-[10px] text-[#5C5852] tabular-nums">
+                            {formatCurrencyPrice(editorDraft.priceUsd, 'USD')}
+                          </p>
+                        </div>
                       </div>
 
-                      <div>
-                        <label
-                          htmlFor="cms-price-usd"
-                          className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#5C5852] mb-1"
-                        >
-                          Price (USD $)
-                        </label>
-                        <input
-                          id="cms-price-usd"
-                          type="number"
-                          min={0}
-                          step={0.01}
-                          value={editorDraft.priceUsd}
-                          onChange={(e) =>
-                            setEditorDraft((prev) =>
-                              prev ? { ...prev, priceUsd: Number(e.target.value) || 0 } : prev
-                            )
-                          }
-                          className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs font-semibold text-[#17332A] tabular-nums"
-                        />
-                        <p className="mt-1 text-[10px] text-[#5C5852] tabular-nums">
-                          {formatCurrencyPrice(editorDraft.priceUsd, 'USD')}
-                        </p>
-                      </div>
+                      {isBuiltWithThemEntry({ id: editorDraft.id, slug: editorDraft.slug }) && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditorDraft((prev) =>
+                                prev ? { ...prev, priceNgn: 16000, priceUsd: 16 } : prev
+                              )
+                            }
+                            className={`px-2.5 py-1 rounded text-[11px] font-semibold border transition-colors cursor-pointer ${
+                              editorDraft.priceNgn === 16000 && editorDraft.priceUsd === 16
+                                ? 'bg-[#B55D35]/12 border-[#B55D35] text-[#B55D35]'
+                                : 'bg-[#F7F4EE] border-[#17332A]/15 text-[#5C5852] hover:border-[#B55D35]/60'
+                            }`}
+                          >
+                            Early Access · ₦16,000 / $16
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditorDraft((prev) =>
+                                prev ? { ...prev, priceNgn: 20000, priceUsd: 20 } : prev
+                              )
+                            }
+                            className={`px-2.5 py-1 rounded text-[11px] font-semibold border transition-colors cursor-pointer ${
+                              editorDraft.priceNgn === 20000 && editorDraft.priceUsd === 20
+                                ? 'bg-[#17332A]/10 border-[#17332A] text-[#17332A]'
+                                : 'bg-[#F7F4EE] border-[#17332A]/15 text-[#5C5852] hover:border-[#17332A]/50'
+                            }`}
+                          >
+                            Standard Retail · ₦20,000 / $20
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
 

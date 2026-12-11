@@ -182,13 +182,13 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
       typeof resourceRow?.price_ngn === 'number' && resourceRow.price_ngn > 0
         ? resourceRow.price_ngn
         : isBookFallback
-        ? 10000
+        ? 16000
         : 0;
     const priceUsd =
       typeof resourceRow?.price_usd === 'number' && resourceRow.price_usd > 0
         ? resourceRow.price_usd
         : isBookFallback
-        ? 14.99
+        ? 16
         : 0;
 
     const itemTitle =

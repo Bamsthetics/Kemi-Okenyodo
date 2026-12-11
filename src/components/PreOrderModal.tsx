@@ -21,6 +21,7 @@ import {
   getLiveAmazonKdpUrl,
   getLiveBookPricing,
   getSiteSettings,
+  isLiveAmazonProductUrl,
   sanitizeExternalUrl,
 } from '../utils/cmsStore';
 import {
@@ -153,10 +154,14 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
     : activePricing.digital;
 
   const displayPrice = formatCurrencyPrice(numericAmount, currency);
+  const standardRetailFormatted =
+    activePricing.digitalStandardFormatted ??
+    formatCurrencyPrice(currency === 'NGN' ? 20000 : 20, currency);
   const resolvedKdpUrl = sanitizeExternalUrl(
     amazonKdpUrl || liveKdpUrl,
     DEFAULT_AMAZON_KDP_URL
   );
+  const hasLiveAmazonUrl = isLiveAmazonProductUrl(resolvedKdpUrl);
 
   const handleSubmitDigitalOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -299,11 +304,15 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                         <Check className="w-3.5 h-3.5 text-terracotta shrink-0" />
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-warm">
-                      {currency === 'NGN'
-                        ? 'Paystack (₦) · Instant PDF'
-                        : 'Paystack ($) · Instant PDF'}
-                    </p>
+                    <div className="flex items-baseline gap-1.5 text-[11px] text-slate-warm flex-wrap">
+                      <span className="line-through text-slate-warm/70 tabular-nums">
+                        {standardRetailFormatted}
+                      </span>
+                      <span className="font-semibold text-terracotta tabular-nums">
+                        {displayPrice}
+                      </span>
+                      <span>· 20% Off</span>
+                    </div>
                   </button>
 
                   <button
@@ -318,14 +327,14 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                     <div className="flex items-center justify-between mb-1">
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-charcoal">
                         <BookOpen className="w-3.5 h-3.5 text-forest" />
-                        <span>Paperback Experience</span>
+                        <span>Paperback Edition</span>
                       </span>
                       {selectedFormat === 'paperback' && (
                         <Check className="w-3.5 h-3.5 text-forest shrink-0" />
                       )}
                     </div>
                     <p className="text-[11px] text-slate-warm">
-                      Fulfilled via Amazon KDP
+                      {hasLiveAmazonUrl ? 'Fulfilled via Amazon' : 'Coming soon on Amazon'}
                     </p>
                   </button>
                 </div>
@@ -373,6 +382,27 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                       <Download className="w-3.5 h-3.5" />
                       <span>Download PDF</span>
                     </a>
+                  </div>
+                )}
+
+                {!isResourceCheckout && (
+                  <div className="p-3.5 rounded-lg bg-sand/85 border border-ochre/40 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-sans font-semibold uppercase tracking-[0.11em] text-terracotta">
+                        Early Access Offer • 20% Off Until Dec 16
+                      </div>
+                      <p className="text-[11px] text-slate-warm mt-0.5">
+                        Instant PDF download via Paystack
+                      </p>
+                    </div>
+                    <div className="flex items-baseline gap-2 shrink-0">
+                      <span className="font-serif text-sm sm:text-base text-slate-warm/70 line-through decoration-slate-warm/60 tabular-nums">
+                        {standardRetailFormatted}
+                      </span>
+                      <span className="font-serif text-xl sm:text-2xl font-semibold text-charcoal tabular-nums">
+                        {displayPrice}
+                      </span>
+                    </div>
                   </div>
                 )}
 
@@ -455,33 +485,51 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
               </form>
               </div>
             ) : (
-              /* Paperback Fulfillment — Exclusively via Amazon KDP */
+              /* Paperback Fulfillment — Amazon Paperback */
               <div className="space-y-4">
                 <div className="p-4 sm:p-5 bg-sand rounded-lg border border-ochre/35 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-forest uppercase tracking-[0.08em]">
-                      Paperback Experience via Amazon KDP
+                      {hasLiveAmazonUrl
+                        ? 'Amazon Paperback Edition'
+                        : 'Print Edition — Coming Soon on Amazon'}
                     </span>
                     <span className="font-serif text-lg font-semibold text-charcoal tabular-nums">
                       {activePricing.paperbackFormatted}
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-warm leading-relaxed">
-                    Fulfilled globally in print via Amazon KDP with tracked doorstep delivery worldwide.
+                    {hasLiveAmazonUrl
+                      ? 'Fulfilled globally in print via Amazon ($35 / ₦50,000 local equivalent) with tracked doorstep delivery worldwide.'
+                      : 'The print edition ($35 / ₦50,000 local equivalent) is launching soon on Amazon. Start reading immediately with Early Digital Access at 20% off until Dec 16.'}
                   </p>
-                  <Button
-                    tone="forest"
-                    variant="primary"
-                    size="md"
-                    href={resolvedKdpUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={handleKdpClick}
-                    rightIcon={<ExternalLink className="w-4 h-4" />}
-                    className="w-full"
-                  >
-                    Order Paperback Experience on Amazon KDP
-                  </Button>
+                  {hasLiveAmazonUrl ? (
+                    <Button
+                      tone="forest"
+                      variant="primary"
+                      size="md"
+                      href={resolvedKdpUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={handleKdpClick}
+                      rightIcon={<ExternalLink className="w-4 h-4" />}
+                      className="w-full"
+                    >
+                      Order Paperback Edition on Amazon
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      tone="terracotta"
+                      variant="primary"
+                      size="md"
+                      rightIcon={<ArrowRight className="w-4 h-4" />}
+                      onClick={() => setSelectedFormat('digital')}
+                      className="w-full"
+                    >
+                      Get Early Digital Access ({displayPrice})
+                    </Button>
+                  )}
                 </div>
               </div>
             )}

@@ -14,10 +14,10 @@ interface DashboardSettings {
 }
 
 const DEFAULT_SETTINGS: DashboardSettings = {
-  digital_ngn: 10000,
-  paperback_ngn: 20000,
-  digital_usd: 14.99,
-  paperback_usd: 24.99,
+  digital_ngn: 16000,
+  paperback_ngn: 50000,
+  digital_usd: 16,
+  paperback_usd: 35,
   amazon_kdp_url: 'https://www.amazon.com/s?k=Built+With+Them+Kemi+Okenyodo',
 };
 

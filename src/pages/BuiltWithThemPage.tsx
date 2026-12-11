@@ -116,6 +116,7 @@ export const BuiltWithThemPage: React.FC = () => {
           onOpenPreOrder={handleOpenPreOrder}
           onOpenExcerpt={handleOpenExcerpt}
           price={price}
+          amazonKdpUrl={amazonKdpUrl}
         />
 
         {/* 2. Inside "Built With Them" (directly beneath Hero) */}

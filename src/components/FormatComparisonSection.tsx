@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
+  Bell,
   BookOpen,
   Check,
+  CheckCircle2,
   ExternalLink,
   Mail,
   Phone,
@@ -11,7 +13,11 @@ import {
 import { FORMAT_OPTIONS } from '../data/bookContent';
 import { BookFormat } from '../types/book';
 import { BOOK_PRICING, BookPriceTier, CurrencyCode } from '../config/pricing';
-import { DEFAULT_AMAZON_KDP_URL, sanitizeExternalUrl } from '../utils/cmsStore';
+import {
+  DEFAULT_AMAZON_KDP_URL,
+  isLiveAmazonProductUrl,
+  sanitizeExternalUrl,
+} from '../utils/cmsStore';
 import { trackKdpClick } from '../utils/apiClient';
 import { Button } from './ui/Button';
 import { Reveal, StaggerGroup, StaggerItem } from './MotionPrimitives';
@@ -23,6 +29,8 @@ interface FormatComparisonSectionProps {
   amazonKdpUrl?: string;
 }
 
+const PAPERBACK_WAITLIST_STORAGE_KEY = 'kemi_paperback_waitlist_email_v1';
+
 export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = ({
   onOpenPreOrder,
   currency = 'NGN',
@@ -30,6 +38,59 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
   amazonKdpUrl,
 }) => {
   const resolvedKdpUrl = sanitizeExternalUrl(amazonKdpUrl, DEFAULT_AMAZON_KDP_URL);
+  const hasLiveAmazonUrl = isLiveAmazonProductUrl(resolvedKdpUrl);
+
+  const [showWaitlistForm, setShowWaitlistForm] = useState(false);
+  const [waitlistEmail, setWaitlistEmail] = useState('');
+  const [waitlistError, setWaitlistError] = useState<string | null>(null);
+  const [isSubmittingWaitlist, setIsSubmittingWaitlist] = useState(false);
+  const [waitlistSavedEmail, setWaitlistSavedEmail] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem(PAPERBACK_WAITLIST_STORAGE_KEY);
+    } catch {
+      return null;
+    }
+  });
+
+  // Standard retail price (₦20,000 / $20) before 20% Early Reader Access discount
+  const standardRetailFormatted =
+    price.digitalStandardFormatted ?? BOOK_PRICING[currency].digitalStandardFormatted;
+
+  const handleWaitlistSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = waitlistEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setWaitlistError('Please enter a valid email address.');
+      return;
+    }
+
+    setWaitlistError(null);
+    setIsSubmittingWaitlist(true);
+
+    try {
+      await fetch('/api/resource-download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: trimmed,
+          slug: 'built-with-them-paperback-waitlist',
+        }),
+      }).catch(() => {
+        // Fallback smoothly in local preview without D1 backend
+      });
+
+      try {
+        window.localStorage.setItem(PAPERBACK_WAITLIST_STORAGE_KEY, trimmed);
+      } catch {
+        // Ignore storage restrictions
+      }
+      setWaitlistSavedEmail(trimmed);
+      setWaitlistEmail('');
+    } finally {
+      setIsSubmittingWaitlist(false);
+    }
+  };
+
   return (
     <section id="formats" className="py-14 sm:py-18 md:py-24 bg-paper border-b border-ochre/25">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -42,7 +103,7 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
             Choose Your Reading Experience
           </h2>
           <p className="text-slate-warm text-sm sm:text-lg leading-relaxed">
-            Instant digital PDF experience via Paystack, or print paperback fulfilled exclusively via Amazon KDP.
+            Instant digital PDF access at the early reader rate via Paystack, or reserve updates for the Amazon print edition.
           </p>
         </Reveal>
 
@@ -61,27 +122,28 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                   }`}
                 >
                   <div>
-                    {/* Quiet editorial edition kicker */}
-                    <div className="text-xs font-sans font-semibold mb-4 flex items-center justify-between gap-2">
-                      <span
-                        className={`uppercase tracking-[0.08em] ${
-                          isDigital ? 'text-terracotta' : 'text-forest'
-                        }`}
-                      >
-                        {format.badge ?? 'Edition'}
-                      </span>
-                      <span className="text-forest tabular-nums">
-                        {isDigital
-                          ? currency === 'NGN'
-                            ? 'Paystack · NGN (₦)'
-                            : 'Paystack · USD ($)'
-                          : 'Amazon KDP'}
-                      </span>
-                    </div>
+                    {/* Top Edition Badge / Kicker */}
+                    {isDigital ? (
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-terracotta/12 border border-ochre/55 text-[10px] sm:text-[11px] font-sans font-semibold uppercase tracking-[0.1em] text-terracotta">
+                          EARLY ACCESS OFFER • 20% OFF UNTIL DEC 16
+                        </span>
+                        <span className="text-xs font-sans font-semibold text-forest tabular-nums">
+                          {currency === 'NGN' ? 'Paystack · NGN (₦)' : 'Paystack · USD ($)'}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="text-xs font-sans font-semibold mb-4 flex items-center justify-between gap-2">
+                        <span className="uppercase tracking-[0.08em] text-forest">
+                          {hasLiveAmazonUrl ? format.badge ?? 'Edition' : 'Coming Soon'}
+                        </span>
+                        <span className="text-forest tabular-nums">Amazon Paperback</span>
+                      </div>
+                    )}
 
                     {/* Format icon & pricing */}
-                    <div className="flex items-center justify-between gap-4 mb-4">
-                      <div className="p-2.5 rounded-lg bg-sand border border-ochre/30 text-terracotta">
+                    <div className="flex items-start justify-between gap-4 mb-4">
+                      <div className="p-2.5 rounded-lg bg-sand border border-ochre/30 text-terracotta shrink-0">
                         {isDigital ? (
                           <Smartphone className="w-5 h-5" />
                         ) : (
@@ -89,18 +151,37 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                         )}
                       </div>
                       <div className="text-right">
-                        <div className="flex items-baseline gap-2 justify-end">
-                          <span className="font-serif text-3xl font-semibold text-charcoal tabular-nums">
-                            {isDigital ? price.digitalFormatted : price.paperbackFormatted}
-                          </span>
-                        </div>
-                        <span className="text-[11px] font-sans text-slate-warm">
-                          {isDigital
-                            ? currency === 'NGN'
-                              ? 'Nigerian Naira (₦) via Paystack'
-                              : 'US Dollars ($) via Paystack'
-                            : 'Fulfilled globally in print via Amazon KDP'}
-                        </span>
+                        {isDigital ? (
+                          <>
+                            <div className="flex items-baseline gap-2.5 justify-end flex-wrap">
+                              <span className="font-serif text-lg sm:text-xl font-medium text-slate-warm/70 line-through decoration-slate-warm/60 tabular-nums">
+                                {standardRetailFormatted}
+                              </span>
+                              <span className="font-serif text-3xl sm:text-[2rem] font-semibold text-charcoal tabular-nums">
+                                {price.digitalFormatted}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-[11px] font-sans font-medium text-terracotta leading-snug">
+                              Save 20% before standard retail pricing ({standardRetailFormatted}) takes effect on Dec 16.
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <div className="flex items-baseline gap-2 justify-end">
+                              <span className="font-serif text-3xl font-semibold text-charcoal tabular-nums">
+                                {price.paperbackFormatted}
+                              </span>
+                            </div>
+                            <span className="text-[11px] font-sans text-slate-warm">
+                              {currency === 'NGN'
+                                ? '$35 USD · ₦50,000 local equivalent'
+                                : '$35 USD · ₦50,000 local equivalent'}
+                              {hasLiveAmazonUrl
+                                ? ' via Amazon'
+                                : ' · Coming soon on Amazon'}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -160,9 +241,9 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                         onClick={() => onOpenPreOrder('digital')}
                         className="w-full"
                       >
-                        Order Digital Experience
+                        Get Early Digital Access
                       </Button>
-                    ) : (
+                    ) : hasLiveAmazonUrl ? (
                       <Button
                         tone="forest"
                         variant="primary"
@@ -174,8 +255,72 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                         rightIcon={<ExternalLink className="w-4 h-4" />}
                         className="w-full"
                       >
-                        Order Paperback Experience on Amazon KDP
+                        Order Paperback Experience on Amazon
                       </Button>
+                    ) : (
+                      <div className="space-y-3">
+                        <Button
+                          type="button"
+                          tone="forest"
+                          variant="outline"
+                          size="md"
+                          leftIcon={<Bell className="w-4 h-4" />}
+                          onClick={() => setShowWaitlistForm((prev) => !prev)}
+                          aria-expanded={showWaitlistForm}
+                          className="w-full"
+                        >
+                          Print Edition — Coming Soon on Amazon
+                        </Button>
+
+                        {waitlistSavedEmail ? (
+                          <div className="flex items-start gap-2 rounded-lg bg-paper border border-forest/25 px-3.5 py-2.5 text-xs text-forest">
+                            <CheckCircle2 className="w-4 h-4 text-forest shrink-0 mt-0.5" />
+                            <p className="leading-relaxed">
+                              You’re on the print waitlist ({waitlistSavedEmail}). We’ll notify you as soon as the Amazon paperback goes live.
+                            </p>
+                          </div>
+                        ) : (
+                          showWaitlistForm && (
+                            <form
+                              onSubmit={handleWaitlistSubmit}
+                              className="rounded-lg bg-paper border border-ochre/35 p-3.5 space-y-2.5"
+                            >
+                              <p className="text-xs font-sans text-slate-warm leading-relaxed">
+                                Leave your email to receive a one-time notification when the Amazon print edition becomes available.
+                              </p>
+                              <div className="flex flex-col sm:flex-row gap-2">
+                                <input
+                                  type="email"
+                                  required
+                                  value={waitlistEmail}
+                                  onChange={(e) => {
+                                    setWaitlistEmail(e.target.value);
+                                    if (waitlistError) setWaitlistError(null);
+                                  }}
+                                  placeholder="you@example.com"
+                                  aria-label="Email address for Amazon print edition notification"
+                                  className="flex-1 min-w-0 px-3 py-2 text-xs sm:text-sm rounded-md bg-sand/50 border border-ochre/35 text-charcoal placeholder:text-slate-warm/60 focus:outline-none focus:border-forest"
+                                />
+                                <Button
+                                  type="submit"
+                                  tone="forest"
+                                  variant="primary"
+                                  size="sm"
+                                  disabled={isSubmittingWaitlist}
+                                  className="w-full sm:w-auto"
+                                >
+                                  {isSubmittingWaitlist ? 'Saving…' : 'Notify Me'}
+                                </Button>
+                              </div>
+                              {waitlistError && (
+                                <p className="text-[11px] font-medium text-terracotta">
+                                  {waitlistError}
+                                </p>
+                              )}
+                            </form>
+                          )
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>

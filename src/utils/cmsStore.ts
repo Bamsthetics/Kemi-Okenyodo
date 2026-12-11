@@ -63,6 +63,20 @@ export function sanitizeExternalUrl(url: string | undefined | null, fallback = D
   return fallback;
 }
 
+export function isLiveAmazonProductUrl(url: string | undefined | null): boolean {
+  const trimmed = (url || '').trim();
+  if (!trimmed || trimmed === DEFAULT_AMAZON_KDP_URL) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    // Generic Amazon search URLs are placeholders, not live product pages
+    if (parsed.pathname === '/s' || parsed.search.includes('k=')) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function notifyCmsUpdated(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(CMS_UPDATE_EVENT));
@@ -124,12 +138,12 @@ export function hydratePublication(pub: Publication): Publication {
     slug: normalizedSlug,
     isPaid: isBuiltWithThem ? pub.isPaid ?? true : pub.isPaid,
     priceNgn: isBuiltWithThem
-      ? typeof pub.priceNgn === 'number' && pub.priceNgn >= 0
+      ? typeof pub.priceNgn === 'number' && pub.priceNgn >= 0 && pub.priceNgn !== 10000
         ? pub.priceNgn
         : BOOK_PRICING.NGN.digital
       : pub.priceNgn,
     priceUsd: isBuiltWithThem
-      ? typeof pub.priceUsd === 'number' && pub.priceUsd >= 0
+      ? typeof pub.priceUsd === 'number' && pub.priceUsd >= 0 && pub.priceUsd !== 14.99
         ? pub.priceUsd
         : BOOK_PRICING.USD.digital
       : pub.priceUsd,
@@ -213,21 +227,25 @@ export function getSiteSettings(): SiteSettings {
       pricing: {
         NGN: {
           digital:
-            typeof parsed.pricing?.NGN?.digital === 'number'
+            typeof parsed.pricing?.NGN?.digital === 'number' &&
+            parsed.pricing.NGN.digital !== 10000
               ? parsed.pricing.NGN.digital
               : DEFAULT_SITE_SETTINGS.pricing.NGN.digital,
           paperback:
-            typeof parsed.pricing?.NGN?.paperback === 'number'
+            typeof parsed.pricing?.NGN?.paperback === 'number' &&
+            parsed.pricing.NGN.paperback !== 20000
               ? parsed.pricing.NGN.paperback
               : DEFAULT_SITE_SETTINGS.pricing.NGN.paperback,
         },
         USD: {
           digital:
-            typeof parsed.pricing?.USD?.digital === 'number'
+            typeof parsed.pricing?.USD?.digital === 'number' &&
+            parsed.pricing.USD.digital !== 14.99
               ? parsed.pricing.USD.digital
               : DEFAULT_SITE_SETTINGS.pricing.USD.digital,
           paperback:
-            typeof parsed.pricing?.USD?.paperback === 'number'
+            typeof parsed.pricing?.USD?.paperback === 'number' &&
+            parsed.pricing.USD.paperback !== 24.99
               ? parsed.pricing.USD.paperback
               : DEFAULT_SITE_SETTINGS.pricing.USD.paperback,
         },
@@ -259,8 +277,9 @@ export function formatCurrencyPrice(amount: number, currency: CurrencyCode): str
   if (currency === 'NGN') {
     return `₦${Math.round(amount).toLocaleString('en-NG')}`;
   }
+  const isWholeDollar = Math.abs(amount - Math.round(amount)) < 0.001;
   return `$${amount.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: isWholeDollar ? 0 : 2,
     maximumFractionDigits: 2,
   })}`;
 }
@@ -303,11 +322,16 @@ export function getLiveBookPricing(
   const paperbackNgn = settings.pricing.NGN.paperback ?? BOOK_PRICING.NGN.paperback;
   const paperbackUsd = settings.pricing.USD.paperback ?? BOOK_PRICING.USD.paperback;
 
+  const digitalStandardNgn = BOOK_PRICING.NGN.digitalStandard;
+  const digitalStandardUsd = BOOK_PRICING.USD.digitalStandard;
+
   return {
     NGN: {
       symbol: '₦',
       digital: digitalNgn,
       digitalFormatted: formatCurrencyPrice(digitalNgn, 'NGN'),
+      digitalStandard: digitalStandardNgn,
+      digitalStandardFormatted: formatCurrencyPrice(digitalStandardNgn, 'NGN'),
       paperback: paperbackNgn,
       paperbackFormatted: formatCurrencyPrice(paperbackNgn, 'NGN'),
     },
@@ -315,6 +339,8 @@ export function getLiveBookPricing(
       symbol: '$',
       digital: digitalUsd,
       digitalFormatted: formatCurrencyPrice(digitalUsd, 'USD'),
+      digitalStandard: digitalStandardUsd,
+      digitalStandardFormatted: formatCurrencyPrice(digitalStandardUsd, 'USD'),
       paperback: paperbackUsd,
       paperbackFormatted: formatCurrencyPrice(paperbackUsd, 'USD'),
     },

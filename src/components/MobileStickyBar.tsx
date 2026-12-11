@@ -37,7 +37,8 @@ export const MobileStickyBar: React.FC<MobileStickyBarProps> = ({
             Built With Them
           </span>
           <span className="text-[11px] text-slate-warm font-sans truncate">
-            From <strong className="text-terracotta font-semibold">{price.digitalFormatted}</strong> (Digital &amp; Paperback)
+            Early Digital Access:{' '}
+            <strong className="text-terracotta font-semibold">{price.digitalFormatted}</strong>
           </span>
         </div>
 
@@ -47,7 +48,7 @@ export const MobileStickyBar: React.FC<MobileStickyBarProps> = ({
           size="sm"
           onClick={() => onOpenPreOrder('digital')}
         >
-          Order
+          Early Access
         </Button>
       </div>
     </div>

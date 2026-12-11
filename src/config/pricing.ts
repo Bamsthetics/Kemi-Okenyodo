@@ -1,28 +1,52 @@
 export type CurrencyCode = "NGN" | "USD";
 
+export const EARLY_ACCESS_OFFER = {
+  discountPercent: 20,
+  endDateLabel: "Dec 16",
+  endIso: "2026-12-16T23:59:59+01:00",
+  standardRetail: {
+    NGN: 20000,
+    USD: 20,
+  },
+  earlyAccess: {
+    NGN: 16000,
+    USD: 16,
+  },
+  paperback: {
+    NGN: 50000,
+    USD: 35,
+  },
+} as const;
+
 export const BOOK_PRICING: Record<
   CurrencyCode,
   {
     symbol: string;
     digital: number;
     digitalFormatted: string;
+    digitalStandard: number;
+    digitalStandardFormatted: string;
     paperback: number;
     paperbackFormatted: string;
   }
 > = {
   NGN: {
     symbol: "₦",
-    digital: 10000, // Placeholder — update once Madam Kemi confirms
-    digitalFormatted: "₦10,000",
-    paperback: 20000, // Placeholder — update once Madam Kemi confirms
-    paperbackFormatted: "₦20,000",
+    digital: 16000,
+    digitalFormatted: "₦16,000",
+    digitalStandard: 20000,
+    digitalStandardFormatted: "₦20,000",
+    paperback: 50000,
+    paperbackFormatted: "₦50,000",
   },
   USD: {
     symbol: "$",
-    digital: 14.99, // Placeholder — update once Madam Kemi confirms
-    digitalFormatted: "$14.99",
-    paperback: 24.99, // Placeholder — update once Madam Kemi confirms
-    paperbackFormatted: "$24.99",
+    digital: 16,
+    digitalFormatted: "$16",
+    digitalStandard: 20,
+    digitalStandardFormatted: "$20",
+    paperback: 35,
+    paperbackFormatted: "$35",
   },
 };
 

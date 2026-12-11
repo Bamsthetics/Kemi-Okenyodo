@@ -568,8 +568,8 @@ const RAW_PUBLICATIONS: Publication[] = [
     institution: 'Official Autobiography',
     pages: '320 pages · Digital & Paperback',
     isPaid: true,
-    priceNgn: 10000,
-    priceUsd: 14.99,
+    priceNgn: 16000,
+    priceUsd: 16,
     amazonKdpUrl: 'https://www.amazon.com/s?k=Built+With+Them+Kemi+Okenyodo',
     summary:
       'Kemi Okenyodo’s landmark book chronicling 22+ years of frontline governance reform, participatory public safety, and the transformative power of women’s leadership in justice institutions.',
