@@ -338,13 +338,20 @@ export const ResourcesPage: React.FC = () => {
                       </div>
 
                       <div className="pt-3.5 border-t border-ochre/25 space-y-3">
-                        <div className="flex items-center gap-2 text-xs text-slate-warm">
-                          {isPaidBook ? (
-                            <BookOpen className="w-3.5 h-3.5 text-[#B55D35] shrink-0" />
-                          ) : (
-                            <FileText className="w-3.5 h-3.5 text-ochre shrink-0" />
+                        <div className="space-y-1">
+                          {pub.author && (
+                            <p className="text-xs font-medium text-charcoal/85 truncate">
+                              By {pub.author}
+                            </p>
                           )}
-                          <span className="truncate">{pub.institution}</span>
+                          <div className="flex items-center gap-2 text-xs text-slate-warm">
+                            {isPaidBook ? (
+                              <BookOpen className="w-3.5 h-3.5 text-[#B55D35] shrink-0" />
+                            ) : (
+                              <FileText className="w-3.5 h-3.5 text-ochre shrink-0" />
+                            )}
+                            <span className="truncate">{pub.institution}</span>
+                          </div>
                         </div>
 
                         {/* Actions Row */}

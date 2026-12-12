@@ -15,6 +15,7 @@ interface ResourceUpsertBody {
   publication_year?: number | string | null;
   publication_month?: string | number | null;
   publication_day?: number | string | null;
+  author?: string | null;
   publisher?: string | null;
   read_time?: string | null;
   cover_image_url?: string | null;
@@ -48,6 +49,14 @@ function toNullableText(value: unknown): string | null {
   if (value === undefined || value === null) return null;
   const trimmed = String(value).trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+async function ensureAuthorColumn(db: D1Database): Promise<void> {
+  try {
+    await db.prepare(`ALTER TABLE resources ADD COLUMN author TEXT`).run();
+  } catch {
+    // Ignore when column already exists
+  }
 }
 
 function toPositiveIntegerOrNull(value: unknown): number | null {
@@ -141,12 +150,12 @@ export const onRequestGet: PagesFunction<CloudflareEnv> = async (context) => {
     if (slug) {
       const query = isAdmin
         ? `SELECT id, slug, title, subtitle, category, publication_year, publication_month, publication_day,
-                  publisher, read_time, cover_image_url, pdf_url, pull_quote, excerpt, body_content,
+                  author, publisher, read_time, cover_image_url, pdf_url, pull_quote, excerpt, body_content,
                   featured, status, is_paid, price_ngn, price_usd, private_pdf_key, key_takeaways,
                   amazon_kdp_url, created_at
            FROM resources WHERE slug = ? LIMIT 1`
         : `SELECT id, slug, title, subtitle, category, publication_year, publication_month, publication_day,
-                  publisher, read_time, cover_image_url, pdf_url, pull_quote, excerpt, body_content,
+                  author, publisher, read_time, cover_image_url, pdf_url, pull_quote, excerpt, body_content,
                   featured, status, is_paid, price_ngn, price_usd, private_pdf_key, key_takeaways,
                   amazon_kdp_url, created_at
            FROM resources WHERE slug = ? AND LOWER(status) = 'published' LIMIT 1`;
@@ -240,10 +249,14 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
       } | null;
     }
 
+    // Ensure the optional author column exists before writing
+    await ensureAuthorColumn(context.env.DB);
+
     // Explicit type coercion matching D1 schema:
     // TEXT columns -> String(...) or null
     const subtitle: string | null = toNullableText(body?.subtitle);
     const category: string = toNullableText(body?.category) || 'Research Papers';
+    const author: string | null = toNullableText(body?.author);
     const publisher: string | null = toNullableText(body?.publisher);
     const readTime: string | null = toNullableText(body?.read_time);
     const coverImageUrl: string | null = toNullableText(body?.cover_image_url);
@@ -384,6 +397,7 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
            subtitle = ?,
            category = ?,
            publication_year = ?,
+           author = ?,
            publisher = ?,
            read_time = ?,
            cover_image_url = ?,
@@ -409,6 +423,7 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
           subtitle,
           category,
           publicationYear,
+          author,
           publisher,
           readTime,
           coverImageUrl,
@@ -433,12 +448,12 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
       // INSERT new row omitting `id` so SQLite auto-generates INTEGER PRIMARY KEY
       await context.env.DB.prepare(
         `INSERT INTO resources (
-           slug, title, subtitle, category, publication_year, publisher, read_time,
+           slug, title, subtitle, category, publication_year, author, publisher, read_time,
            cover_image_url, pdf_url, pull_quote, excerpt, body_content, featured,
            status, is_paid, price_ngn, price_usd, private_pdf_key, key_takeaways,
            amazon_kdp_url, publication_month, publication_day
          )
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
         .bind(
           slug,
@@ -446,6 +461,7 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
           subtitle,
           category,
           publicationYear,
+          author,
           publisher,
           readTime,
           coverImageUrl,

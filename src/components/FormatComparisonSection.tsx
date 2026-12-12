@@ -253,9 +253,9 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                         rel="noopener noreferrer"
                         onClick={() => trackKdpClick('built-with-them')}
                         rightIcon={<ExternalLink className="w-4 h-4" />}
-                        className="w-full"
+                        className="w-full !whitespace-normal text-center leading-snug !px-4 !py-2.5"
                       >
-                        Order Paperback Experience on Amazon
+                        Order Paperback Edition on Amazon
                       </Button>
                     ) : (
                       <div className="space-y-3">
@@ -267,7 +267,7 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                           leftIcon={<Bell className="w-4 h-4" />}
                           onClick={() => setShowWaitlistForm((prev) => !prev)}
                           aria-expanded={showWaitlistForm}
-                          className="w-full"
+                          className="w-full !whitespace-normal text-center leading-snug !px-4 !py-2.5 text-xs sm:text-sm"
                         >
                           Print Edition — Coming Soon on Amazon
                         </Button>

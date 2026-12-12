@@ -33,7 +33,11 @@ import { Button } from '../components/ui/Button';
 import { PublicationCoverThumbnail } from '../components/PublicationCoverThumbnail';
 import { RichTextEditor } from '../components/RichTextEditor';
 import { isHtmlContent } from '../utils/contentFormat';
-import { AdminTransaction, BookExperienceType } from '../data/adminData';
+import {
+  AdminTransaction,
+  BookExperienceType,
+  isCompletedTransaction,
+} from '../data/adminData';
 import {
   PUBLICATION_MONTHS,
   Publication,
@@ -106,6 +110,7 @@ interface EditorDraft {
   year: string;
   publicationMonth: string;
   publicationDay: string;
+  author: string;
   publisher: string;
   readTime: string;
   excerpt: string;
@@ -142,6 +147,7 @@ function createBlankDraft(): EditorDraft {
     year: String(new Date().getFullYear()),
     publicationMonth: '',
     publicationDay: '',
+    author: "Oluwakemi ('Kemi) Okenyodo",
     publisher: 'Partners West Africa Nigeria (PWAN)',
     readTime: '12 min read',
     excerpt: '',
@@ -181,6 +187,7 @@ function publicationToDraft(pub: Publication): EditorDraft {
     year: pub.year,
     publicationMonth: normalizePublicationMonth(pub.publicationMonth),
     publicationDay: normalizePublicationDay(pub.publicationDay),
+    author: pub.author || "Oluwakemi ('Kemi) Okenyodo",
     publisher: pub.institution,
     readTime: pub.readTime || '10 min read',
     excerpt: pub.abstract.length > 0 ? pub.abstract.join('\n\n') : pub.summary,
@@ -274,7 +281,7 @@ function draftToPublication(draft: EditorDraft, overrideStatus?: PublicationStat
     year: draft.year.trim() || String(new Date().getFullYear()),
     publicationMonth: normalizePublicationMonth(draft.publicationMonth) || undefined,
     publicationDay: normalizePublicationDay(draft.publicationDay) || undefined,
-    author: "Oluwakemi ('Kemi) Okenyodo",
+    author: draft.author.trim() || "Oluwakemi ('Kemi) Okenyodo",
     institution: draft.publisher.trim() || 'Partners West Africa Nigeria (PWAN)',
     pages: draft.readTime.trim() || 'Full Text',
     readTime: draft.readTime.trim() || '10 min read',
@@ -835,18 +842,22 @@ export const AdminPage: React.FC = () => {
   // Tab 1: Sales & Orders Computations & Actions
   // =========================================================================
   const salesMetrics = useMemo(() => {
-    const ngnTotal = transactions
+    const completedOrders = transactions.filter(isCompletedTransaction);
+    const incompleteCount = transactions.length - completedOrders.length;
+    const ngnTotal = completedOrders
       .filter((t) => t.currency === 'NGN')
       .reduce((acc, t) => acc + t.amount, 0);
-    const usdTotal = transactions
+    const usdTotal = completedOrders
       .filter((t) => t.currency === 'USD')
       .reduce((acc, t) => acc + t.amount, 0);
-    const digitalOrders = transactions.filter((t) => t.experience === 'Digital Experience');
-    const paperbackOrders = transactions.filter((t) => t.experience === 'Paperback Experience');
+    const digitalOrders = completedOrders.filter((t) => t.experience === 'Digital Experience');
+    const paperbackOrders = completedOrders.filter((t) => t.experience === 'Paperback Experience');
 
     return {
       ngnTotal,
       usdTotal,
+      completedCount: completedOrders.length,
+      incompleteCount,
       digitalCount: digitalOrders.length,
       digitalCopies: digitalOrders.reduce((acc, t) => acc + t.copies, 0),
       paperbackCount: paperbackOrders.length,
@@ -866,6 +877,7 @@ export const AdminPage: React.FC = () => {
         tx.buyerEmail.toLowerCase().includes(q) ||
         tx.paystackRef.toLowerCase().includes(q) ||
         tx.experience.toLowerCase().includes(q) ||
+        tx.status.toLowerCase().includes(q) ||
         (tx.shippingAddress || '').toLowerCase().includes(q)
       );
     });
@@ -897,7 +909,7 @@ export const AdminPage: React.FC = () => {
       downloadLimit: 0,
       shippingAddress: 'Fulfilled globally in print via Amazon KDP',
       date: kdpSaleForm.date,
-      status: 'Verified',
+      status: 'Paid',
     });
 
     const finalizeSale = (newTx: AdminTransaction, isLocal: boolean) => {
@@ -975,7 +987,7 @@ export const AdminPage: React.FC = () => {
 
     const applyLocalReset = (isLocal: boolean) => {
       const updated = transactions.map((item) =>
-        item.id === tx.id ? { ...item, downloadsUsed: 0, status: 'Verified' as const } : item
+        item.id === tx.id ? { ...item, downloadsUsed: 0, status: 'Paid' as const } : item
       );
       setTransactions(updated);
       saveStoredOrders(updated);
@@ -1046,6 +1058,7 @@ export const AdminPage: React.FC = () => {
       if (!q) return true;
       return (
         pub.title.toLowerCase().includes(q) ||
+        (pub.author || '').toLowerCase().includes(q) ||
         pub.institution.toLowerCase().includes(q) ||
         pub.year.includes(q) ||
         (pub.slug || '').toLowerCase().includes(q)
@@ -1724,7 +1737,7 @@ export const AdminPage: React.FC = () => {
     {
       id: 'sales',
       label: 'Sales & Orders',
-      count: transactions.length,
+      count: salesMetrics.completedCount,
       icon: <ShoppingBag className="w-4 h-4 shrink-0" />,
     },
     {
@@ -2104,7 +2117,7 @@ export const AdminPage: React.FC = () => {
                     type="text"
                     value={orderSearch}
                     onChange={(e) => setOrderSearch(e.target.value)}
-                    placeholder="Search item, ref, buyer..."
+                    placeholder="Search item, ref, buyer, status..."
                     className="w-full pl-9 pr-3 py-2 bg-[#F7F4EE] border border-[#17332A]/15 rounded-lg text-xs text-[#17332A] placeholder:text-[#5C5852]/70 focus:outline-none focus:border-[#17332A]"
                   />
                 </div>
@@ -2114,13 +2127,14 @@ export const AdminPage: React.FC = () => {
             {/* Orders Table */}
             <div className="bg-paper border border-[#17332A]/12 rounded-xl overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[740px]">
+                <table className="w-full text-left border-collapse min-w-[820px]">
                   <thead>
                     <tr className="bg-[#EFECE6] border-b border-[#17332A]/12 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C5852]">
                       <th className="py-3.5 px-3.5">Buyer Info</th>
                       <th className="py-3.5 px-3.5">Reference</th>
                       <th className="py-3.5 px-3.5">Item</th>
                       <th className="py-3.5 px-3.5">Experience</th>
+                      <th className="py-3.5 px-3.5">Status</th>
                       <th className="py-3.5 px-3.5">Amount</th>
                       <th className="py-3.5 px-3.5">Downloads</th>
                       <th className="py-3.5 px-3.5 text-right">Date</th>
@@ -2129,14 +2143,15 @@ export const AdminPage: React.FC = () => {
                   <tbody className="divide-y divide-[#17332A]/10 text-sm">
                     {filteredOrders.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-12 text-center text-[#5C5852] text-sm">
+                        <td colSpan={8} className="py-12 text-center text-[#5C5852] text-sm">
                           No orders found matching this filter.
                         </td>
                       </tr>
                     ) : (
                       filteredOrders.map((tx) => {
                         const isDigital = tx.experience === 'Digital Experience';
-                        const atLimit = isDigital && tx.downloadsUsed >= 5;
+                        const isCompleted = isCompletedTransaction(tx);
+                        const atLimit = isCompleted && isDigital && tx.downloadsUsed >= 5;
                         const isResetting = resettingOrderId === tx.id;
                         const rawChannel = (tx.channel || '').toLowerCase();
                         const channelLabel =
@@ -2147,6 +2162,17 @@ export const AdminPage: React.FC = () => {
                               !isDigital
                             ? 'Amazon KDP'
                             : 'Paystack';
+
+                        const statusLabel =
+                          tx.status === 'Verified' ? 'Paid' : tx.status;
+                        const statusStyle =
+                          tx.status === 'Paid' || tx.status === 'Verified'
+                            ? 'bg-[#17332A]/10 text-[#17332A] border-[#17332A]/20'
+                            : tx.status === 'Limit Reached'
+                            ? 'bg-[#B55D35]/12 text-[#B55D35] border-[#B55D35]/25'
+                            : tx.status === 'Failed'
+                            ? 'bg-[#B55D35]/8 text-[#9C4C28] border-[#B55D35]/30'
+                            : 'bg-[#C58B64]/15 text-[#7A5233] border-[#C58B64]/35';
 
                         return (
                           <tr
@@ -2198,12 +2224,26 @@ export const AdminPage: React.FC = () => {
                               </p>
                             </td>
 
-                            <td className="py-4 px-3.5 font-semibold text-[#17332A] tabular-nums whitespace-nowrap">
+                            <td className="py-4 px-3.5 whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold ${statusStyle}`}
+                              >
+                                {statusLabel}
+                              </span>
+                            </td>
+
+                            <td
+                              className={`py-4 px-3.5 font-semibold tabular-nums whitespace-nowrap ${
+                                isCompleted ? 'text-[#17332A]' : 'text-[#5C5852]/75'
+                              }`}
+                            >
                               {formatCurrencyPrice(tx.amount, tx.currency)}
                             </td>
 
                             <td className="py-4 px-3.5 whitespace-nowrap">
-                              {isDigital ? (
+                              {!isCompleted ? (
+                                <span className="text-xs text-[#5C5852]/80">Unpaid</span>
+                              ) : isDigital ? (
                                 <div className="space-y-1.5">
                                   <div className="flex items-center gap-2">
                                     <span
@@ -2321,6 +2361,11 @@ export const AdminPage: React.FC = () => {
                                   >
                                     {pub.title}
                                   </button>
+                                  {pub.author && (
+                                    <p className="text-[11px] text-[#5C5852] mt-0.5 truncate">
+                                      {pub.author}
+                                    </p>
+                                  )}
                                 </div>
                               </div>
                             </td>
@@ -2763,6 +2808,26 @@ export const AdminPage: React.FC = () => {
                         className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs text-[#17332A]"
                       />
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C5852] mb-1">
+                      Author(s)
+                    </label>
+                    <input
+                      type="text"
+                      value={editorDraft.author}
+                      onChange={(e) =>
+                        setEditorDraft((prev) =>
+                          prev ? { ...prev, author: e.target.value } : prev
+                        )
+                      }
+                      placeholder="e.g. Oluwakemi ('Kemi) Okenyodo, Co-Author"
+                      className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#17332A]/18 rounded-lg text-xs text-[#17332A]"
+                    />
+                    <p className="mt-1 text-[11px] text-[#5C5852]">
+                      Separate multiple authors with commas.
+                    </p>
                   </div>
 
                   <div>

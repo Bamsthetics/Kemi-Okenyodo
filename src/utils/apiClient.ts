@@ -26,6 +26,7 @@ export interface D1ResourceRow {
   publication_year?: number | string | null;
   publication_month?: string | number | null;
   publication_day?: number | string | null;
+  author?: string | null;
   publisher?: string | null;
   read_time?: string | null;
   cover_image_url?: string | null;
@@ -141,7 +142,9 @@ export function mapD1RowToPublication(row: D1ResourceRow): Publication {
     year: String(row.publication_year || new Date().getFullYear()),
     publicationMonth: normalizePublicationMonth(row.publication_month) || undefined,
     publicationDay: normalizePublicationDay(row.publication_day) || undefined,
-    author: "Oluwakemi ('Kemi) Okenyodo",
+    author:
+      (typeof row.author === 'string' && row.author.trim()) ||
+      "Oluwakemi ('Kemi) Okenyodo",
     institution:
       row.publisher ||
       (isBuiltWithThem ? 'Official Autobiography' : 'Partners West Africa Nigeria (PWAN)'),
@@ -201,6 +204,7 @@ export function mapPublicationToD1Payload(pub: Publication) {
     publication_year: Number.isFinite(parsedYear) ? parsedYear : new Date().getFullYear(),
     publication_month: normalizePublicationMonth(pub.publicationMonth) || null,
     publication_day: parsedDay !== null && Number.isFinite(parsedDay) ? parsedDay : null,
+    author: pub.author?.trim() || null,
     publisher: pub.institution?.trim() || null,
     read_time: pub.readTime?.trim() || pub.pages?.trim() || null,
     cover_image_url: pub.coverImageUrl?.trim() || null,
@@ -245,6 +249,22 @@ export function mapD1OrderToTransaction(row: Record<string, unknown>): AdminTran
           .join(' ')
     : 'Built With Them';
 
+  const rawStatus = String(row.status ?? '').trim().toLowerCase();
+  const status: AdminTransaction['status'] =
+    rawStatus === 'pending' ||
+    rawStatus === 'initialized' ||
+    rawStatus === 'abandoned' ||
+    rawStatus === 'unpaid'
+      ? 'Pending'
+      : rawStatus === 'failed' ||
+        rawStatus === 'cancelled' ||
+        rawStatus === 'canceled' ||
+        rawStatus === 'reversed'
+      ? 'Failed'
+      : experience === 'Digital Experience' && downloadsUsed >= downloadLimit
+      ? 'Limit Reached'
+      : 'Paid';
+
   return {
     id: String(row.id ?? row.reference ?? `ord-${Date.now()}`),
     itemTitle: String(row.item_title ?? row.itemTitle ?? formattedSlugTitle),
@@ -267,10 +287,7 @@ export function mapD1OrderToTransaction(row: Record<string, unknown>): AdminTran
       ? String(row.shippingAddress)
       : undefined,
     date: String(row.created_at ?? row.date ?? '').slice(0, 10) || new Date().toISOString().slice(0, 10),
-    status:
-      experience === 'Digital Experience' && downloadsUsed >= downloadLimit
-        ? 'Limit Reached'
-        : 'Verified',
+    status,
   };
 }
 

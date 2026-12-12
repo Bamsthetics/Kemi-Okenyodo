@@ -43,8 +43,8 @@ export const Hero: React.FC<HeroProps> = ({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-8 items-center">
-          {/* Left Column: Editorial Headline & Actions (7 cols) */}
-          <HeroStagger className="lg:col-span-7 space-y-5 sm:space-y-6">
+          {/* Left Column on Desktop (Below Book Image on Mobile/Tablet): Editorial Headline & Actions */}
+          <HeroStagger className="order-2 lg:order-1 lg:col-span-7 space-y-5 sm:space-y-6">
             <HeroItem>
               <div className="inline-flex items-center px-3 py-1 rounded-full bg-terracotta/12 border border-terracotta/30 text-[11px] font-sans font-semibold uppercase tracking-[0.12em] text-terracotta">
                 EARLY READER ACCESS • 20% OFF UNTIL DEC 16
@@ -58,14 +58,14 @@ export const Hero: React.FC<HeroProps> = ({
             </HeroItem>
 
             <HeroItem>
-              <p className="text-sm sm:text-base text-slate-warm leading-relaxed font-sans max-w-xl text-balance">
-                In this groundbreaking work, ‘Kemi Okenyodo draws on over two decades in public safety, policing accountability, and governance across Nigeria and West Africa to show how lasting institutional change is only possible when built from the ground up.
+              <p className="text-sm sm:text-base text-slate-warm leading-relaxed font-sans w-full max-w-xl">
+                Drawing on over two decades in public safety, policing accountability, and governance across Nigeria and West Africa, ‘Kemi Okenyodo shows how lasting institutional change is only possible when built from the ground up.
               </p>
             </HeroItem>
 
             {/* Key Quote / Verbatim Thesis */}
             <HeroItem>
-              <blockquote className="py-4 px-5 rounded-lg bg-sand border border-ochre/35 max-w-xl">
+              <blockquote className="py-4 px-5 rounded-lg bg-sand border border-ochre/35 w-full max-w-xl">
                 <p className="font-serif italic text-base sm:text-lg text-charcoal leading-snug">
                   “Security cannot be sustainably delivered to people. It has to be built with them.”
                 </p>
@@ -138,12 +138,12 @@ export const Hero: React.FC<HeroProps> = ({
             </HeroItem>
           </HeroStagger>
 
-          {/* Right Column: Hero Mockup / Video Slideshow (right-aligned to match Navbar CTA rail) */}
+          {/* Right Column on Desktop (First on Mobile/Tablet): Hero Mockup Slideshow */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.14, ease: EDITORIAL_EASE }}
-            className="lg:col-span-5 flex flex-col items-center lg:items-end"
+            className="order-1 lg:order-2 lg:col-span-5 flex flex-col items-center lg:items-end"
           >
             <div className="w-full max-w-md flex flex-col items-center">
               <div className="relative w-full aspect-[4/5] flex items-center justify-center">

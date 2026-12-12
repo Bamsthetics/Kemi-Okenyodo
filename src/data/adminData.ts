@@ -4,6 +4,13 @@ export type { CurrencyCode };
 
 export type BookExperienceType = 'Digital Experience' | 'Paperback Experience';
 
+export type TransactionStatus =
+  | 'Paid'
+  | 'Pending'
+  | 'Failed'
+  | 'Limit Reached'
+  | 'Verified';
+
 export interface AdminTransaction {
   id: string;
   itemTitle: string;
@@ -19,7 +26,17 @@ export interface AdminTransaction {
   downloadLimit: number;
   shippingAddress?: string;
   date: string;
-  status: 'Verified' | 'Limit Reached';
+  status: TransactionStatus;
+}
+
+export function isCompletedTransaction(
+  tx: Pick<AdminTransaction, 'status'>
+): boolean {
+  return (
+    tx.status === 'Paid' ||
+    tx.status === 'Verified' ||
+    tx.status === 'Limit Reached'
+  );
 }
 
 export const INITIAL_TRANSACTIONS: AdminTransaction[] = [

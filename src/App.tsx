@@ -7,7 +7,6 @@ import { ResourceReaderPage } from './pages/ResourceReaderPage';
 import { ConsultPage } from './pages/ConsultPage';
 import { AdminPage } from './pages/AdminPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
-import { ScrollProgressBar } from './components/MotionPrimitives';
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -23,7 +22,6 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <ScrollProgressBar />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/biography" element={<Navigate to="/" replace />} />
