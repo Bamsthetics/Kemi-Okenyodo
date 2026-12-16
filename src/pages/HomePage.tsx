@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BookOpen,
   ChevronDown,
+  ExternalLink,
   GraduationCap,
   Landmark,
   Library,
@@ -39,6 +40,13 @@ import {
   EDUCATION_CREDENTIALS,
   SENIOR_ADVISORY_TIMELINE,
 } from '../data/biographyData';
+import {
+  AMAZON_PAPERBACK_CTA_LABEL,
+  AMAZON_PAPERBACK_SUBTEXT,
+  AMAZON_PAPERBACK_URL,
+  trackAmazonClick,
+  useBookLaunched,
+} from '../utils/bookLaunch';
 
 const BIOGRAPHY_QUOTE_PARAGRAPHS: WordWriteParagraph[] = [
   {
@@ -158,6 +166,7 @@ const FOCUS_AREAS = [
 
 export const HomePage: React.FC = () => {
   const [showFullBioCv, setShowFullBioCv] = useState(false);
+  const bookLaunched = useBookLaunched();
 
   return (
     <div className="min-h-screen bg-paper text-charcoal flex flex-col font-sans overflow-x-clip">
@@ -617,7 +626,7 @@ export const HomePage: React.FC = () => {
                 </blockquote>
 
                 {/* Action */}
-                <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-start gap-3.5 pt-2">
                   <Button
                     tone="terracotta"
                     variant="primary"
@@ -628,6 +637,27 @@ export const HomePage: React.FC = () => {
                   >
                     Order the Book
                   </Button>
+
+                  {bookLaunched && (
+                    <div className="flex flex-col items-stretch sm:items-start w-full sm:w-auto">
+                      <Button
+                        tone="forest"
+                        variant="outline"
+                        size="lg"
+                        href={AMAZON_PAPERBACK_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackAmazonClick('built-with-them')}
+                        rightIcon={<ExternalLink className="w-4 h-4" />}
+                        className="w-full sm:w-auto !text-paper !border-ochre/75 hover:!bg-ochre/18 hover:!border-ochre"
+                      >
+                        {AMAZON_PAPERBACK_CTA_LABEL}
+                      </Button>
+                      <span className="mt-1.5 text-[11px] font-sans text-paper/75 text-center sm:text-left">
+                        {AMAZON_PAPERBACK_SUBTEXT}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </Reveal>
 

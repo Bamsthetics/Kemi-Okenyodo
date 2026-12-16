@@ -1,10 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ExternalLink, ShieldCheck } from 'lucide-react';
 import { BOOK_ASSETS } from '../data/bookContent';
 import { BookFormat } from '../types/book';
 import { BOOK_PRICING, BookPriceTier } from '../config/pricing';
-import { isLiveAmazonProductUrl } from '../utils/cmsStore';
+import {
+  AMAZON_PAPERBACK_CTA_LABEL,
+  AMAZON_PAPERBACK_SUBTEXT,
+  AMAZON_PAPERBACK_URL,
+  trackAmazonClick,
+  useBookLaunched,
+} from '../utils/bookLaunch';
 import { Button } from './ui/Button';
 import { EDITORIAL_EASE, HeroItem, HeroStagger } from './MotionPrimitives';
 
@@ -22,9 +28,8 @@ const HERO_MOCKUPS = BOOK_ASSETS.mockups.filter(
 export const Hero: React.FC<HeroProps> = ({
   onOpenPreOrder,
   price = BOOK_PRICING.NGN,
-  amazonKdpUrl,
 }) => {
-  const hasLiveAmazonUrl = isLiveAmazonProductUrl(amazonKdpUrl);
+  const launched = useBookLaunched();
   const [activeMockupIdx, setActiveMockupIdx] = useState(0);
 
   useEffect(() => {
@@ -47,7 +52,9 @@ export const Hero: React.FC<HeroProps> = ({
           <HeroStagger className="order-2 lg:order-1 lg:col-span-7 space-y-5 sm:space-y-6">
             <HeroItem>
               <div className="inline-flex items-center px-3 py-1 rounded-full bg-terracotta/12 border border-terracotta/30 text-[11px] font-sans font-semibold uppercase tracking-[0.12em] text-terracotta">
-                EARLY READER ACCESS • 20% OFF UNTIL DEC 16
+                {launched
+                  ? 'OFFICIAL RELEASE • DIGITAL & PAPERBACK AVAILABLE'
+                  : 'EARLY READER ACCESS • 20% OFF UNTIL DEC 16'}
               </div>
             </HeroItem>
 
@@ -75,7 +82,7 @@ export const Hero: React.FC<HeroProps> = ({
             {/* Book Conversion Buttons (Terracotta Accent) */}
             <HeroItem>
               <div className="space-y-3.5 pt-2">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3.5">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-3 sm:gap-3.5">
                   <Button
                     tone="terracotta"
                     variant="primary"
@@ -84,19 +91,30 @@ export const Hero: React.FC<HeroProps> = ({
                     onClick={() => onOpenPreOrder('digital')}
                     className="w-full sm:w-auto"
                   >
-                    Get Early Digital Access
+                    {launched
+                      ? `Order Digital Edition — ${price.digitalFormatted}`
+                      : 'Get Early Digital Access'}
                   </Button>
 
-                  {hasLiveAmazonUrl ? (
-                    <Button
-                      tone="terracotta"
-                      variant="secondary"
-                      size="lg"
-                      onClick={() => onOpenPreOrder('paperback')}
-                      className="w-full sm:w-auto"
-                    >
-                      Order Paperback — {price.paperbackFormatted}
-                    </Button>
+                  {launched ? (
+                    <div className="flex flex-col items-stretch sm:items-start w-full sm:w-auto">
+                      <Button
+                        tone="forest"
+                        variant="secondary"
+                        size="lg"
+                        href={AMAZON_PAPERBACK_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackAmazonClick('built-with-them')}
+                        rightIcon={<ExternalLink className="w-4 h-4" />}
+                        className="w-full sm:w-auto"
+                      >
+                        {AMAZON_PAPERBACK_CTA_LABEL}
+                      </Button>
+                      <span className="mt-1.5 text-[11px] font-sans text-slate-warm text-center sm:text-left">
+                        {AMAZON_PAPERBACK_SUBTEXT}
+                      </span>
+                    </div>
                   ) : (
                     <Button
                       tone="forest"
@@ -110,10 +128,12 @@ export const Hero: React.FC<HeroProps> = ({
                   )}
                 </div>
 
-                {/* Subtle pre-launch sub-caption */}
-                <p className="text-xs sm:text-[13px] font-sans text-slate-warm leading-relaxed">
-                  Instant PDF download available now at 20% off (offer ends Dec 16).
-                </p>
+                {/* Subtle sub-caption */}
+                {!launched && (
+                  <p className="text-xs sm:text-[13px] font-sans text-slate-warm leading-relaxed">
+                    Instant PDF download available now at 20% off (offer ends Dec 16).
+                  </p>
+                )}
 
                 {/* Trust signals */}
                 <div className="flex flex-wrap items-center gap-y-2 gap-x-5 text-xs text-slate-warm pt-1">
@@ -128,8 +148,8 @@ export const Hero: React.FC<HeroProps> = ({
                   <div className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-forest shrink-0" />
                     <span>
-                      {hasLiveAmazonUrl
-                        ? 'Paperback via Amazon'
+                      {launched
+                        ? 'Paperback via Amazon · International shipping'
                         : 'Print Edition coming soon on Amazon'}
                     </span>
                   </div>
@@ -231,14 +251,16 @@ export const Hero: React.FC<HeroProps> = ({
                 Digital PDF (Paystack)
               </button>
               <span aria-hidden="true" className="text-ochre">·</span>
-              {hasLiveAmazonUrl ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenPreOrder('paperback')}
-                  className="text-charcoal hover:text-terracotta underline underline-offset-2 transition-colors cursor-pointer"
+              {launched ? (
+                <a
+                  href={AMAZON_PAPERBACK_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackAmazonClick('built-with-them')}
+                  className="text-charcoal hover:text-terracotta underline underline-offset-2 transition-colors"
                 >
-                  Paperback (Amazon)
-                </button>
+                  Paperback (Amazon — $35)
+                </a>
               ) : (
                 <a
                   href="#formats"

@@ -81,12 +81,54 @@ import {
   normalizeConsultationRow,
   saveStoredConsultations,
 } from '../data/consultationsData';
+import {
+  AMAZON_ESTIMATED_ROYALTY_USD,
+  AMAZON_LIST_PRICE_USD,
+  AMAZON_PAPERBACK_URL,
+} from '../utils/bookLaunch';
 
 const ADMIN_USER_SESSION_KEY = 'kemi_admin_username';
 const ADMIN_TOKEN_SESSION_KEY = 'kemi_admin_password';
 const ADMIN_PREVIEW_SESSION_KEY = 'kemi_admin_preview_mode';
 const ADMIN_TAB_SESSION_KEY = 'kemi_admin_active_tab';
 const ADMIN_DRAFT_SESSION_KEY = 'kemi_admin_editor_draft';
+const ADMIN_AMAZON_METRICS_STORAGE_KEY = 'kemi_admin_amazon_metrics_v1';
+
+interface AmazonMetricsState {
+  amazonClicks: number;
+  unitsSold: number;
+  updatedAt: string | null;
+}
+
+function readStoredAmazonMetrics(): AmazonMetricsState {
+  try {
+    const raw = window.localStorage.getItem(ADMIN_AMAZON_METRICS_STORAGE_KEY);
+    if (!raw) return { amazonClicks: 0, unitsSold: 0, updatedAt: null };
+    const parsed = JSON.parse(raw) as Partial<AmazonMetricsState>;
+    return {
+      amazonClicks: Math.max(0, Math.floor(Number(parsed.amazonClicks) || 0)),
+      unitsSold: Math.max(0, Math.floor(Number(parsed.unitsSold) || 0)),
+      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : null,
+    };
+  } catch {
+    return { amazonClicks: 0, unitsSold: 0, updatedAt: null };
+  }
+}
+
+function saveStoredAmazonMetrics(metrics: AmazonMetricsState): void {
+  try {
+    window.localStorage.setItem(ADMIN_AMAZON_METRICS_STORAGE_KEY, JSON.stringify(metrics));
+  } catch {
+    // Ignore storage quota restrictions
+  }
+}
+
+function formatUsdPrecise(amount: number): string {
+  return `$${amount.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 type AdminTab = 'sales' | 'resources' | 'leads' | 'consultations';
 
@@ -456,6 +498,15 @@ export const AdminPage: React.FC = () => {
   // Tab 1: Sales & Orders
   const [transactions, setTransactions] = useState<AdminTransaction[]>(() => getStoredOrders());
   const [kdpClickCount, setKdpClickCount] = useState<number>(0);
+  const [amazonMetrics, setAmazonMetrics] = useState<AmazonMetricsState>(() =>
+    readStoredAmazonMetrics()
+  );
+  const [isEditingAmazonMetrics, setIsEditingAmazonMetrics] = useState<boolean>(false);
+  const [amazonUnitsInput, setAmazonUnitsInput] = useState<string>(() =>
+    String(readStoredAmazonMetrics().unitsSold)
+  );
+  const [isSavingAmazonMetrics, setIsSavingAmazonMetrics] = useState<boolean>(false);
+  const [amazonMetricsError, setAmazonMetricsError] = useState<string | null>(null);
   const [orderSearch, setOrderSearch] = useState('');
   const [experienceFilter, setExperienceFilter] = useState<'ALL' | BookExperienceType>('ALL');
   const [copiedRef, setCopiedRef] = useState<string | null>(null);
@@ -695,6 +746,33 @@ export const AdminPage: React.FC = () => {
           }
         }
 
+        // Also fetch Amazon Paperback outbound clicks & confirmed KDP unit sales from D1
+        try {
+          const amazonRes = await fetch('/api/admin/amazon-metrics', {
+            headers: authHeaders(username, token),
+          });
+          if (amazonRes.ok && (await isJsonResponse(amazonRes))) {
+            const amazonData = (await amazonRes.json()) as {
+              ok?: boolean;
+              amazon_clicks?: number;
+              units_sold?: number;
+              updated_at?: string | null;
+            };
+            if (amazonData.ok) {
+              const nextAmazon: AmazonMetricsState = {
+                amazonClicks: Math.max(0, Math.floor(Number(amazonData.amazon_clicks ?? 0) || 0)),
+                unitsSold: Math.max(0, Math.floor(Number(amazonData.units_sold ?? 0) || 0)),
+                updatedAt: typeof amazonData.updated_at === 'string' ? amazonData.updated_at : null,
+              };
+              setAmazonMetrics(nextAmazon);
+              setAmazonUnitsInput(String(nextAmazon.unitsSold));
+              saveStoredAmazonMetrics(nextAmazon);
+            }
+          }
+        } catch {
+          // Keep current Amazon metrics if optional fetch fails
+        }
+
         // Also fetch executive consultation inquiries from D1
         try {
           const consultResponse = await fetch('/api/admin/consultations', {
@@ -864,6 +942,102 @@ export const AdminPage: React.FC = () => {
       paperbackCopies: paperbackOrders.reduce((acc, t) => acc + t.copies, 0),
     };
   }, [transactions]);
+
+  const handleOpenAmazonMetricsEditor = () => {
+    setAmazonUnitsInput(String(amazonMetrics.unitsSold));
+    setAmazonMetricsError(null);
+    setIsEditingAmazonMetrics(true);
+  };
+
+  const handleSaveAmazonMetrics = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = amazonUnitsInput.trim();
+    const parsed = Number(trimmed);
+    if (!trimmed || !Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < 0 || parsed > 1_000_000) {
+      setAmazonMetricsError('Please enter a valid whole number of confirmed units sold (0 – 1,000,000).');
+      return;
+    }
+
+    setAmazonMetricsError(null);
+    setIsSavingAmazonMetrics(true);
+
+    const applyLocalSave = (clicks = amazonMetrics.amazonClicks, updatedAt = new Date().toISOString()) => {
+      const next: AmazonMetricsState = {
+        amazonClicks: clicks,
+        unitsSold: parsed,
+        updatedAt,
+      };
+      setAmazonMetrics(next);
+      setAmazonUnitsInput(String(parsed));
+      saveStoredAmazonMetrics(next);
+      setIsEditingAmazonMetrics(false);
+    };
+
+    try {
+      if (previewSandboxMode) {
+        applyLocalSave();
+        showFeedback(`Updated confirmed Amazon Paperback sales to ${parsed} units (local preview).`);
+        return;
+      }
+
+      const res = await fetch('/api/admin/amazon-metrics', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders(adminUsername, adminToken),
+        },
+        body: JSON.stringify({ units_sold: parsed }),
+      });
+
+      const isJson = await isJsonResponse(res);
+      if (res.status === 404 || !isJson) {
+        applyLocalSave();
+        showFeedback(`Updated confirmed Amazon Paperback sales to ${parsed} units (local preview).`);
+        return;
+      }
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        amazon_clicks?: number;
+        units_sold?: number;
+        updated_at?: string | null;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        setAmazonMetricsError(data.error || 'Could not save Amazon Paperback sales to D1.');
+        return;
+      }
+
+      const next: AmazonMetricsState = {
+        amazonClicks: Math.max(0, Math.floor(Number(data.amazon_clicks ?? amazonMetrics.amazonClicks) || 0)),
+        unitsSold: Math.max(0, Math.floor(Number(data.units_sold ?? parsed) || 0)),
+        updatedAt: typeof data.updated_at === 'string' ? data.updated_at : new Date().toISOString(),
+      };
+      setAmazonMetrics(next);
+      setAmazonUnitsInput(String(next.unitsSold));
+      saveStoredAmazonMetrics(next);
+      setIsEditingAmazonMetrics(false);
+      showFeedback(
+        `Saved ${next.unitsSold} confirmed Amazon Paperback ${next.unitsSold === 1 ? 'unit' : 'units'} to Cloudflare D1.`
+      );
+    } catch {
+      setAmazonMetricsError('Network error saving Amazon Paperback metrics. Please try again.');
+    } finally {
+      setIsSavingAmazonMetrics(false);
+    }
+  };
+
+  const amazonGrossRevenueUsd = amazonMetrics.unitsSold * AMAZON_LIST_PRICE_USD;
+  const amazonEstimatedRoyaltyUsd = amazonMetrics.unitsSold * AMAZON_ESTIMATED_ROYALTY_USD;
+  const displayAmazonClicks = Math.max(amazonMetrics.amazonClicks, kdpClickCount);
+  const parsedAmazonDraftUnits = Number(amazonUnitsInput.trim());
+  const hasValidAmazonDraft =
+    amazonUnitsInput.trim().length > 0 &&
+    Number.isFinite(parsedAmazonDraftUnits) &&
+    Number.isInteger(parsedAmazonDraftUnits) &&
+    parsedAmazonDraftUnits >= 0 &&
+    parsedAmazonDraftUnits <= 1_000_000;
 
   const filteredOrders = useMemo(() => {
     const q = orderSearch.trim().toLowerCase();
@@ -2075,17 +2249,193 @@ export const AdminPage: React.FC = () => {
                     Amazon Paperback
                   </p>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#B55D35]/12 border border-[#B55D35]/30 text-[10px] font-semibold text-[#B55D35] tabular-nums shrink-0">
-                    {kdpClickCount} Outbound Clicks
+                    {displayAmazonClicks} Clicks
                   </span>
                 </div>
                 <p className="mt-2 font-serif text-3xl font-semibold text-[#B55D35] tabular-nums">
-                  {salesMetrics.paperbackCopies}
+                  {amazonMetrics.unitsSold}
                 </p>
                 <p className="mt-1 text-xs text-[#5C5852] tabular-nums">
-                  {salesMetrics.paperbackCopies} logged paperback copies ({salesMetrics.paperbackCount}{' '}
-                  {salesMetrics.paperbackCount === 1 ? 'batch' : 'batches'})
+                  {formatUsdPrecise(amazonGrossRevenueUsd)} list · {formatUsdPrecise(amazonEstimatedRoyaltyUsd)} royalty
                 </p>
               </div>
+            </div>
+
+            {/* Amazon Paperback — Auto Clicks & Manual KDP Sales Analytics Card */}
+            <div className="bg-[#EFECE6] border border-[#17332A]/14 rounded-xl p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-serif text-lg sm:text-xl font-semibold text-[#17332A]">
+                      Amazon Paperback Analytics
+                    </h2>
+                    <a
+                      href={AMAZON_PAPERBACK_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F7F4EE] border border-[#17332A]/15 text-[11px] font-medium text-[#17332A] hover:border-[#B55D35] hover:text-[#B55D35] transition-colors"
+                    >
+                      <span>ASIN B0HW5S7J7B</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                  <p className="text-xs text-[#5C5852]">
+                    Outbound referral clicks are tracked automatically; enter confirmed units sold from your Amazon KDP Reports.
+                  </p>
+                </div>
+
+                {!isEditingAmazonMetrics && (
+                  <Button
+                    type="button"
+                    tone="forest"
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<Pencil className="w-3.5 h-3.5" />}
+                    onClick={handleOpenAmazonMetricsEditor}
+                    className="w-full sm:w-auto"
+                  >
+                    Update KDP Sales
+                  </Button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="rounded-lg bg-[#F7F4EE] border border-[#17332A]/10 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5C5852]">
+                    Outbound Amazon Clicks
+                  </p>
+                  <p className="mt-1.5 font-serif text-2xl font-semibold text-[#17332A] tabular-nums">
+                    {displayAmazonClicks}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#5C5852]">
+                    Auto-tracked via D1 beacon
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-[#F7F4EE] border border-[#17332A]/10 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5C5852]">
+                    Confirmed Units Sold
+                  </p>
+                  <p className="mt-1.5 font-serif text-2xl font-semibold text-[#B55D35] tabular-nums">
+                    {amazonMetrics.unitsSold}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#5C5852]">
+                    Manual KDP Reports entry
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-[#F7F4EE] border border-[#17332A]/10 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5C5852]">
+                    Amazon Revenue (List)
+                  </p>
+                  <p className="mt-1.5 font-serif text-2xl font-semibold text-[#17332A] tabular-nums">
+                    {formatUsdPrecise(amazonGrossRevenueUsd)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#5C5852] tabular-nums">
+                    ${AMAZON_LIST_PRICE_USD.toFixed(2)} list price / unit
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-[#F7F4EE] border border-[#17332A]/10 p-3.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5C5852]">
+                    Est. KDP Royalty
+                  </p>
+                  <p className="mt-1.5 font-serif text-2xl font-semibold text-[#17332A] tabular-nums">
+                    {formatUsdPrecise(amazonEstimatedRoyaltyUsd)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#5C5852] tabular-nums">
+                    ${AMAZON_ESTIMATED_ROYALTY_USD.toFixed(2)} est. royalty / unit
+                  </p>
+                </div>
+              </div>
+
+              {isEditingAmazonMetrics && (
+                <form
+                  onSubmit={handleSaveAmazonMetrics}
+                  className="rounded-lg bg-[#F7F4EE] border border-[#17332A]/20 p-4 space-y-3"
+                >
+                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                    <div className="flex-1 max-w-xs">
+                      <label
+                        htmlFor="amazon-units-sold-input"
+                        className="block text-xs font-semibold text-[#17332A] mb-1"
+                      >
+                        Confirmed Amazon Units Sold (from KDP Reports)
+                      </label>
+                      <input
+                        id="amazon-units-sold-input"
+                        type="number"
+                        min={0}
+                        max={1000000}
+                        step={1}
+                        required
+                        value={amazonUnitsInput}
+                        onChange={(e) => {
+                          setAmazonUnitsInput(e.target.value);
+                          if (amazonMetricsError) setAmazonMetricsError(null);
+                        }}
+                        className="w-full px-3 py-2 bg-paper border border-[#17332A]/25 rounded-md text-sm font-medium text-[#17332A] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#17332A] focus:border-[#17332A]"
+                      />
+                    </div>
+
+                    {hasValidAmazonDraft && (
+                      <div className="text-xs text-[#5C5852] tabular-nums md:pb-2">
+                        Preview:{' '}
+                        <span className="font-semibold text-[#17332A]">
+                          {formatUsdPrecise(parsedAmazonDraftUnits * AMAZON_LIST_PRICE_USD)}
+                        </span>{' '}
+                        list revenue ·{' '}
+                        <span className="font-semibold text-[#B55D35]">
+                          {formatUsdPrecise(parsedAmazonDraftUnits * AMAZON_ESTIMATED_ROYALTY_USD)}
+                        </span>{' '}
+                        est. royalty
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        tone="forest"
+                        variant="secondary"
+                        size="sm"
+                        disabled={isSavingAmazonMetrics}
+                        onClick={() => {
+                          setIsEditingAmazonMetrics(false);
+                          setAmazonMetricsError(null);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        tone="terracotta"
+                        variant="primary"
+                        size="sm"
+                        disabled={isSavingAmazonMetrics}
+                        leftIcon={
+                          isSavingAmazonMetrics ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Check className="w-3.5 h-3.5" />
+                          )
+                        }
+                      >
+                        {isSavingAmazonMetrics ? 'Saving…' : 'Save Sales'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {amazonMetricsError && (
+                    <p className="text-xs font-medium text-[#B55D35]">{amazonMetricsError}</p>
+                  )}
+                </form>
+              )}
+
+              {amazonMetrics.updatedAt && (
+                <p className="text-[11px] text-[#5C5852]">
+                  Last synced/updated: {amazonMetrics.updatedAt}
+                </p>
+              )}
             </div>
 
             {/* Filter, Search & Log KDP Sale Bar */}

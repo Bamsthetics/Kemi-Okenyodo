@@ -14,11 +14,12 @@ import { FORMAT_OPTIONS } from '../data/bookContent';
 import { BookFormat } from '../types/book';
 import { BOOK_PRICING, BookPriceTier, CurrencyCode } from '../config/pricing';
 import {
-  DEFAULT_AMAZON_KDP_URL,
-  isLiveAmazonProductUrl,
-  sanitizeExternalUrl,
-} from '../utils/cmsStore';
-import { trackKdpClick } from '../utils/apiClient';
+  AMAZON_PAPERBACK_CTA_LABEL,
+  AMAZON_PAPERBACK_SUBTEXT,
+  AMAZON_PAPERBACK_URL,
+  trackAmazonClick,
+  useBookLaunched,
+} from '../utils/bookLaunch';
 import { Button } from './ui/Button';
 import { Reveal, StaggerGroup, StaggerItem } from './MotionPrimitives';
 
@@ -35,10 +36,8 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
   onOpenPreOrder,
   currency = 'NGN',
   price = BOOK_PRICING[currency],
-  amazonKdpUrl,
 }) => {
-  const resolvedKdpUrl = sanitizeExternalUrl(amazonKdpUrl, DEFAULT_AMAZON_KDP_URL);
-  const hasLiveAmazonUrl = isLiveAmazonProductUrl(resolvedKdpUrl);
+  const launched = useBookLaunched();
 
   const [showWaitlistForm, setShowWaitlistForm] = useState(false);
   const [waitlistEmail, setWaitlistEmail] = useState('');
@@ -103,7 +102,9 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
             Choose Your Reading Experience
           </h2>
           <p className="text-slate-warm text-sm sm:text-lg leading-relaxed">
-            Instant digital PDF access at the early reader rate via Paystack, or reserve updates for the Amazon print edition.
+            {launched
+              ? 'Instant digital PDF access via Paystack, or order the trade paperback edition worldwide on Amazon.'
+              : 'Instant digital PDF access at the early reader rate via Paystack, or reserve updates for the Amazon print edition.'}
           </p>
         </Reveal>
 
@@ -135,7 +136,7 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                     ) : (
                       <div className="text-xs font-sans font-semibold mb-4 flex items-center justify-between gap-2">
                         <span className="uppercase tracking-[0.08em] text-forest">
-                          {hasLiveAmazonUrl ? format.badge ?? 'Edition' : 'Coming Soon'}
+                          {launched ? format.badge ?? 'Print Edition' : 'Coming Soon'}
                         </span>
                         <span className="text-forest tabular-nums">Amazon Paperback</span>
                       </div>
@@ -173,11 +174,9 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                               </span>
                             </div>
                             <span className="text-[11px] font-sans text-slate-warm">
-                              {currency === 'NGN'
-                                ? '$35 USD · ₦50,000 local equivalent'
-                                : '$35 USD · ₦50,000 local equivalent'}
-                              {hasLiveAmazonUrl
-                                ? ' via Amazon'
+                              $35 USD · ₦50,000 local equivalent
+                              {launched
+                                ? ` · ${AMAZON_PAPERBACK_SUBTEXT}`
                                 : ' · Coming soon on Amazon'}
                             </span>
                           </>
@@ -243,20 +242,25 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                       >
                         Get Early Digital Access
                       </Button>
-                    ) : hasLiveAmazonUrl ? (
-                      <Button
-                        tone="forest"
-                        variant="primary"
-                        size="md"
-                        href={resolvedKdpUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => trackKdpClick('built-with-them')}
-                        rightIcon={<ExternalLink className="w-4 h-4" />}
-                        className="w-full !whitespace-normal text-center leading-snug !px-4 !py-2.5"
-                      >
-                        Order Paperback Edition on Amazon
-                      </Button>
+                    ) : launched ? (
+                      <div className="space-y-2 text-center">
+                        <Button
+                          tone="forest"
+                          variant="primary"
+                          size="md"
+                          href={AMAZON_PAPERBACK_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => trackAmazonClick('built-with-them')}
+                          rightIcon={<ExternalLink className="w-4 h-4" />}
+                          className="w-full !whitespace-normal text-center leading-snug !px-4 !py-2.5"
+                        >
+                          {AMAZON_PAPERBACK_CTA_LABEL}
+                        </Button>
+                        <p className="text-[11px] font-sans text-slate-warm">
+                          {AMAZON_PAPERBACK_SUBTEXT}
+                        </p>
+                      </div>
                     ) : (
                       <div className="space-y-3">
                         <Button

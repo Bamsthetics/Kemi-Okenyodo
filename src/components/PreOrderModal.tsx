@@ -15,21 +15,23 @@ import { BookFormat, OrderConfirmation } from '../types/book';
 import { BookPriceTier, CurrencyCode } from '../config/pricing';
 import {
   CMS_UPDATE_EVENT,
-  DEFAULT_AMAZON_KDP_URL,
   formatCurrencyPrice,
   getBuiltWithThemPublication,
-  getLiveAmazonKdpUrl,
   getLiveBookPricing,
   getSiteSettings,
-  isLiveAmazonProductUrl,
-  sanitizeExternalUrl,
 } from '../utils/cmsStore';
 import {
   fetchLiveSiteSettings,
   fetchPublicResourceBySlug,
   isJsonResponse,
-  trackKdpClick,
 } from '../utils/apiClient';
+import {
+  AMAZON_PAPERBACK_CTA_LABEL,
+  AMAZON_PAPERBACK_SUBTEXT,
+  AMAZON_PAPERBACK_URL,
+  trackAmazonClick,
+  useBookLaunched,
+} from '../utils/bookLaunch';
 import {
   PURCHASED_ORDERS_UPDATE_EVENT,
   PurchasedOrderRecord,
@@ -80,11 +82,9 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
   const [ownedOrder, setOwnedOrder] = useState<PurchasedOrderRecord | null>(() =>
     getPurchasedOrderForSlug(targetSlug)
   );
+  const launched = useBookLaunched();
   const [livePricing, setLivePricing] = useState(() =>
     getLiveBookPricing(getSiteSettings(), getBuiltWithThemPublication())
-  );
-  const [liveKdpUrl, setLiveKdpUrl] = useState(() =>
-    getLiveAmazonKdpUrl(getBuiltWithThemPublication(), getSiteSettings())
   );
 
   React.useEffect(() => {
@@ -94,7 +94,6 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
       const settings = getSiteSettings();
       const bookPub = getBuiltWithThemPublication();
       setLivePricing(getLiveBookPricing(settings, bookPub));
-      setLiveKdpUrl(getLiveAmazonKdpUrl(bookPub, settings));
     };
     window.addEventListener(CMS_UPDATE_EVENT, sync);
     window.addEventListener('storage', sync);
@@ -107,7 +106,6 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
       const resolvedSettings = s ?? getSiteSettings();
       const resolvedBook = bookPub ?? getBuiltWithThemPublication();
       setLivePricing(getLiveBookPricing(resolvedSettings, resolvedBook));
-      setLiveKdpUrl(getLiveAmazonKdpUrl(resolvedBook, resolvedSettings));
     });
 
     return () => {
@@ -138,7 +136,6 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
       const settings = getSiteSettings();
       const bookPub = getBuiltWithThemPublication();
       setLivePricing(getLiveBookPricing(settings, bookPub));
-      setLiveKdpUrl(getLiveAmazonKdpUrl(bookPub, settings));
     }
   }, [initialFormat, isOpen, resource, targetSlug]);
 
@@ -157,11 +154,6 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
   const standardRetailFormatted =
     activePricing.digitalStandardFormatted ??
     formatCurrencyPrice(currency === 'NGN' ? 20000 : 20, currency);
-  const resolvedKdpUrl = sanitizeExternalUrl(
-    amazonKdpUrl || liveKdpUrl,
-    DEFAULT_AMAZON_KDP_URL
-  );
-  const hasLiveAmazonUrl = isLiveAmazonProductUrl(resolvedKdpUrl);
 
   const handleSubmitDigitalOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,8 +225,8 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
     }
   };
 
-  const handleKdpClick = () => {
-    trackKdpClick('built-with-them');
+  const handleAmazonPaperbackClick = () => {
+    trackAmazonClick('built-with-them');
   };
 
   return (
@@ -334,7 +326,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                       )}
                     </div>
                     <p className="text-[11px] text-slate-warm">
-                      {hasLiveAmazonUrl ? 'Fulfilled via Amazon' : 'Coming soon on Amazon'}
+                      {launched ? 'Amazon · $35 (International shipping)' : 'Coming soon on Amazon'}
                     </p>
                   </button>
                 </div>
@@ -490,33 +482,38 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                 <div className="p-4 sm:p-5 bg-sand rounded-lg border border-ochre/35 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-forest uppercase tracking-[0.08em]">
-                      {hasLiveAmazonUrl
+                      {launched
                         ? 'Amazon Paperback Edition'
                         : 'Print Edition — Coming Soon on Amazon'}
                     </span>
                     <span className="font-serif text-lg font-semibold text-charcoal tabular-nums">
-                      {activePricing.paperbackFormatted}
+                      {launched ? '$35' : activePricing.paperbackFormatted}
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-warm leading-relaxed">
-                    {hasLiveAmazonUrl
-                      ? 'Fulfilled globally in print via Amazon ($35 / ₦50,000 local equivalent) with tracked doorstep delivery worldwide.'
+                    {launched
+                      ? 'Fulfilled globally in print via Amazon ($35 / ₦50,000 local equivalent) with tracked international shipping.'
                       : 'The print edition ($35 / ₦50,000 local equivalent) is launching soon on Amazon. Start reading immediately with Early Digital Access at 20% off until Dec 16.'}
                   </p>
-                  {hasLiveAmazonUrl ? (
-                    <Button
-                      tone="forest"
-                      variant="primary"
-                      size="md"
-                      href={resolvedKdpUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={handleKdpClick}
-                      rightIcon={<ExternalLink className="w-4 h-4" />}
-                      className="w-full"
-                    >
-                      Order Paperback Edition on Amazon
-                    </Button>
+                  {launched ? (
+                    <div className="space-y-2 text-center">
+                      <Button
+                        tone="forest"
+                        variant="primary"
+                        size="md"
+                        href={AMAZON_PAPERBACK_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={handleAmazonPaperbackClick}
+                        rightIcon={<ExternalLink className="w-4 h-4" />}
+                        className="w-full !whitespace-normal text-center leading-snug"
+                      >
+                        {AMAZON_PAPERBACK_CTA_LABEL}
+                      </Button>
+                      <p className="text-[11px] font-sans text-slate-warm">
+                        {AMAZON_PAPERBACK_SUBTEXT}
+                      </p>
+                    </div>
                   ) : (
                     <Button
                       type="button"

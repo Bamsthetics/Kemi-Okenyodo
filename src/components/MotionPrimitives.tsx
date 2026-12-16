@@ -290,27 +290,40 @@ interface ParallaxFloatProps {
 /**
  * Gentle scroll-linked vertical parallax for book mockups and editorial imagery.
  */
-export const ParallaxFloat: React.FC<ParallaxFloatProps> = ({
+const ParallaxFloatInner: React.FC<ParallaxFloatProps> = ({
   children,
   className = '',
   offset = 18,
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
-  const prefersReducedMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start end', 'end start'],
   });
   const y = useTransform(scrollYProgress, [0, 1], [offset, -offset]);
 
+  return (
+    <div ref={ref} className={className}>
+      <motion.div style={{ y }}>{children}</motion.div>
+    </div>
+  );
+};
+
+export const ParallaxFloat: React.FC<ParallaxFloatProps> = ({
+  children,
+  className = '',
+  offset = 18,
+}) => {
+  const prefersReducedMotion = useReducedMotion();
+
   if (prefersReducedMotion) {
     return <div className={className}>{children}</div>;
   }
 
   return (
-    <div ref={ref} className={className}>
-      <motion.div style={{ y }}>{children}</motion.div>
-    </div>
+    <ParallaxFloatInner className={className} offset={offset}>
+      {children}
+    </ParallaxFloatInner>
   );
 };
 

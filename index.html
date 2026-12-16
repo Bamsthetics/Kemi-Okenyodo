@@ -6,6 +6,13 @@
     <script>
       (function () {
         try {
+          var currentUrl = new URL(window.location.href);
+          if (currentUrl.searchParams.has('_v')) {
+            currentUrl.searchParams.delete('_v');
+            window.history.replaceState(null, '', currentUrl.pathname + currentUrl.search + currentUrl.hash);
+          }
+        } catch (e) {}
+        try {
           var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
           if (desc && desc.get && !desc.set && desc.configurable) {
             Object.defineProperty(window, 'fetch', {
@@ -26,6 +33,24 @@
             ) {
               event.preventDefault();
               event.stopImmediatePropagation();
+              return;
+            }
+            var target = event && event.target;
+            if (
+              target &&
+              target.tagName === 'SCRIPT' &&
+              typeof target.src === 'string' &&
+              target.src.indexOf('/assets/') !== -1
+            ) {
+              try {
+                var reloadKey = 'ko_asset_reload_' + target.src;
+                if (!sessionStorage.getItem(reloadKey)) {
+                  sessionStorage.setItem(reloadKey, '1');
+                  var nextUrl = new URL(window.location.href);
+                  nextUrl.searchParams.set('_v', String(Date.now()));
+                  window.location.replace(nextUrl.toString());
+                }
+              } catch (e) {}
             }
           },
           true
