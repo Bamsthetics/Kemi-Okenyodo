@@ -15,10 +15,10 @@ import { BookFormat } from '../types/book';
 import { BOOK_PRICING, BookPriceTier, CurrencyCode } from '../config/pricing';
 import {
   AMAZON_PAPERBACK_CTA_LABEL,
-  AMAZON_PAPERBACK_SUBTEXT,
   AMAZON_PAPERBACK_URL,
   trackAmazonClick,
   useBookLaunched,
+  useEarlyAccessDiscountActive,
 } from '../utils/bookLaunch';
 import { Button } from './ui/Button';
 import { Reveal, StaggerGroup, StaggerItem } from './MotionPrimitives';
@@ -38,6 +38,7 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
   price = BOOK_PRICING[currency],
 }) => {
   const launched = useBookLaunched();
+  const discountActive = useEarlyAccessDiscountActive();
 
   const [showWaitlistForm, setShowWaitlistForm] = useState(false);
   const [waitlistEmail, setWaitlistEmail] = useState('');
@@ -126,9 +127,15 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                     {/* Top Edition Badge / Kicker */}
                     {isDigital ? (
                       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-terracotta/12 border border-ochre/55 text-[10px] sm:text-[11px] font-sans font-semibold uppercase tracking-[0.1em] text-terracotta">
-                          EARLY ACCESS OFFER • 20% OFF UNTIL DEC 16
-                        </span>
+                        {discountActive ? (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-terracotta/12 border border-ochre/55 text-[10px] sm:text-[11px] font-sans font-semibold uppercase tracking-[0.1em] text-terracotta">
+                            EARLY ACCESS OFFER • ENDS DEC 17 (6AM WAT)
+                          </span>
+                        ) : (
+                          <span className="text-xs font-sans font-semibold uppercase tracking-[0.08em] text-terracotta">
+                            Digital Edition
+                          </span>
+                        )}
                         <span className="text-xs font-sans font-semibold text-forest tabular-nums">
                           {currency === 'NGN' ? 'Paystack · NGN (₦)' : 'Paystack · USD ($)'}
                         </span>
@@ -155,29 +162,34 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                         {isDigital ? (
                           <>
                             <div className="flex items-baseline gap-2.5 justify-end flex-wrap">
-                              <span className="font-serif text-lg sm:text-xl font-medium text-slate-warm/70 line-through decoration-slate-warm/60 tabular-nums">
-                                {standardRetailFormatted}
-                              </span>
+                              {discountActive && price.digital < (price.digitalStandard ?? BOOK_PRICING[currency].digitalStandard) && (
+                                <span className="font-serif text-lg sm:text-xl font-medium text-slate-warm/70 line-through decoration-slate-warm/60 tabular-nums">
+                                  {standardRetailFormatted}
+                                </span>
+                              )}
                               <span className="font-serif text-3xl sm:text-[2rem] font-semibold text-charcoal tabular-nums">
                                 {price.digitalFormatted}
                               </span>
                             </div>
-                            <p className="mt-1 text-[11px] font-sans font-medium text-terracotta leading-snug">
-                              Save 20% before standard retail pricing ({standardRetailFormatted}) takes effect on Dec 16.
-                            </p>
+                            {discountActive ? (
+                              <p className="mt-1 text-[11px] font-sans font-medium text-terracotta leading-snug">
+                                Early access rate — standard retail pricing ({standardRetailFormatted}) takes effect Dec 17 at 6:00 AM WAT.
+                              </p>
+                            ) : (
+                              <p className="mt-1 text-[11px] font-sans text-slate-warm leading-snug">
+                                Instant digital PDF download via Paystack
+                              </p>
+                            )}
                           </>
                         ) : (
                           <>
                             <div className="flex items-baseline gap-2 justify-end">
                               <span className="font-serif text-3xl font-semibold text-charcoal tabular-nums">
-                                {price.paperbackFormatted}
+                                $35
                               </span>
                             </div>
                             <span className="text-[11px] font-sans text-slate-warm">
-                              $35 USD · ₦50,000 local equivalent
-                              {launched
-                                ? ` · ${AMAZON_PAPERBACK_SUBTEXT}`
-                                : ' · Coming soon on Amazon'}
+                              {launched ? 'Amazon Print Edition' : 'Coming soon on Amazon'}
                             </span>
                           </>
                         )}
@@ -240,27 +252,24 @@ export const FormatComparisonSection: React.FC<FormatComparisonSectionProps> = (
                         onClick={() => onOpenPreOrder('digital')}
                         className="w-full"
                       >
-                        Get Early Digital Access
+                        {discountActive
+                          ? 'Get Early Digital Access'
+                          : `Order Digital Edition — ${price.digitalFormatted}`}
                       </Button>
                     ) : launched ? (
-                      <div className="space-y-2 text-center">
-                        <Button
-                          tone="forest"
-                          variant="primary"
-                          size="md"
-                          href={AMAZON_PAPERBACK_URL}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => trackAmazonClick('built-with-them')}
-                          rightIcon={<ExternalLink className="w-4 h-4" />}
-                          className="w-full !whitespace-normal text-center leading-snug !px-4 !py-2.5"
-                        >
-                          {AMAZON_PAPERBACK_CTA_LABEL}
-                        </Button>
-                        <p className="text-[11px] font-sans text-slate-warm">
-                          {AMAZON_PAPERBACK_SUBTEXT}
-                        </p>
-                      </div>
+                      <Button
+                        tone="forest"
+                        variant="primary"
+                        size="md"
+                        href={AMAZON_PAPERBACK_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackAmazonClick('built-with-them')}
+                        rightIcon={<ExternalLink className="w-4 h-4" />}
+                        className="w-full !whitespace-normal text-center leading-snug !px-4 !py-2.5"
+                      >
+                        {AMAZON_PAPERBACK_CTA_LABEL}
+                      </Button>
                     ) : (
                       <div className="space-y-3">
                         <Button

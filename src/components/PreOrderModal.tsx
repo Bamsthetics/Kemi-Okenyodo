@@ -27,10 +27,10 @@ import {
 } from '../utils/apiClient';
 import {
   AMAZON_PAPERBACK_CTA_LABEL,
-  AMAZON_PAPERBACK_SUBTEXT,
   AMAZON_PAPERBACK_URL,
   trackAmazonClick,
   useBookLaunched,
+  useEarlyAccessDiscountActive,
 } from '../utils/bookLaunch';
 import {
   PURCHASED_ORDERS_UPDATE_EVENT,
@@ -83,6 +83,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
     getPurchasedOrderForSlug(targetSlug)
   );
   const launched = useBookLaunched();
+  const discountActive = useEarlyAccessDiscountActive();
   const [livePricing, setLivePricing] = useState(() =>
     getLiveBookPricing(getSiteSettings(), getBuiltWithThemPublication())
   );
@@ -95,6 +96,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
       const bookPub = getBuiltWithThemPublication();
       setLivePricing(getLiveBookPricing(settings, bookPub));
     };
+    sync();
     window.addEventListener(CMS_UPDATE_EVENT, sync);
     window.addEventListener('storage', sync);
 
@@ -113,7 +115,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
       window.removeEventListener(CMS_UPDATE_EVENT, sync);
       window.removeEventListener('storage', sync);
     };
-  }, []);
+  }, [discountActive]);
 
   React.useEffect(() => {
     const syncOwned = () => setOwnedOrder(getPurchasedOrderForSlug(targetSlug));
@@ -137,7 +139,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
       const bookPub = getBuiltWithThemPublication();
       setLivePricing(getLiveBookPricing(settings, bookPub));
     }
-  }, [initialFormat, isOpen, resource, targetSlug]);
+  }, [initialFormat, isOpen, resource, targetSlug, discountActive]);
 
   if (!isOpen) return null;
 
@@ -297,13 +299,21 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                       )}
                     </div>
                     <div className="flex items-baseline gap-1.5 text-[11px] text-slate-warm flex-wrap">
-                      <span className="line-through text-slate-warm/70 tabular-nums">
-                        {standardRetailFormatted}
-                      </span>
-                      <span className="font-semibold text-terracotta tabular-nums">
-                        {displayPrice}
-                      </span>
-                      <span>· 20% Off</span>
+                      {discountActive && numericAmount < (activePricing.digitalStandard ?? (currency === 'NGN' ? 20000 : 20)) ? (
+                        <>
+                          <span className="line-through text-slate-warm/70 tabular-nums">
+                            {standardRetailFormatted}
+                          </span>
+                          <span className="font-semibold text-terracotta tabular-nums">
+                            {displayPrice}
+                          </span>
+                          <span>· Launch Offer</span>
+                        </>
+                      ) : (
+                        <span className="font-semibold text-terracotta tabular-nums">
+                          Paystack ({displayPrice})
+                        </span>
+                      )}
                     </div>
                   </button>
 
@@ -326,7 +336,7 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                       )}
                     </div>
                     <p className="text-[11px] text-slate-warm">
-                      {launched ? 'Amazon · $35 (International shipping)' : 'Coming soon on Amazon'}
+                      {launched ? 'Amazon · $35' : 'Coming soon on Amazon'}
                     </p>
                   </button>
                 </div>
@@ -377,20 +387,22 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                   </div>
                 )}
 
-                {!isResourceCheckout && (
+                {!isResourceCheckout && discountActive && (
                   <div className="p-3.5 rounded-lg bg-sand/85 border border-ochre/40 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-[10px] font-sans font-semibold uppercase tracking-[0.11em] text-terracotta">
-                        Early Access Offer • 20% Off Until Dec 16
+                        Early Access Offer • Ends Dec 17 (6AM WAT)
                       </div>
                       <p className="text-[11px] text-slate-warm mt-0.5">
                         Instant PDF download via Paystack
                       </p>
                     </div>
                     <div className="flex items-baseline gap-2 shrink-0">
-                      <span className="font-serif text-sm sm:text-base text-slate-warm/70 line-through decoration-slate-warm/60 tabular-nums">
-                        {standardRetailFormatted}
-                      </span>
+                      {numericAmount < (activePricing.digitalStandard ?? (currency === 'NGN' ? 20000 : 20)) && (
+                        <span className="font-serif text-sm sm:text-base text-slate-warm/70 line-through decoration-slate-warm/60 tabular-nums">
+                          {standardRetailFormatted}
+                        </span>
+                      )}
                       <span className="font-serif text-xl sm:text-2xl font-semibold text-charcoal tabular-nums">
                         {displayPrice}
                       </span>
@@ -487,33 +499,28 @@ export const PreOrderModal: React.FC<PreOrderModalProps> = ({
                         : 'Print Edition — Coming Soon on Amazon'}
                     </span>
                     <span className="font-serif text-lg font-semibold text-charcoal tabular-nums">
-                      {launched ? '$35' : activePricing.paperbackFormatted}
+                      $35
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-warm leading-relaxed">
                     {launched
-                      ? 'Fulfilled globally in print via Amazon ($35 / ₦50,000 local equivalent) with tracked international shipping.'
-                      : 'The print edition ($35 / ₦50,000 local equivalent) is launching soon on Amazon. Start reading immediately with Early Digital Access at 20% off until Dec 16.'}
+                      ? 'Fulfilled in print via Amazon ($35) for readers in Nigeria and worldwide.'
+                      : 'The print edition ($35) is launching soon on Amazon. Start reading immediately with the Digital Edition.'}
                   </p>
                   {launched ? (
-                    <div className="space-y-2 text-center">
-                      <Button
-                        tone="forest"
-                        variant="primary"
-                        size="md"
-                        href={AMAZON_PAPERBACK_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={handleAmazonPaperbackClick}
-                        rightIcon={<ExternalLink className="w-4 h-4" />}
-                        className="w-full !whitespace-normal text-center leading-snug"
-                      >
-                        {AMAZON_PAPERBACK_CTA_LABEL}
-                      </Button>
-                      <p className="text-[11px] font-sans text-slate-warm">
-                        {AMAZON_PAPERBACK_SUBTEXT}
-                      </p>
-                    </div>
+                    <Button
+                      tone="forest"
+                      variant="primary"
+                      size="md"
+                      href={AMAZON_PAPERBACK_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={handleAmazonPaperbackClick}
+                      rightIcon={<ExternalLink className="w-4 h-4" />}
+                      className="w-full !whitespace-normal text-center leading-snug"
+                    >
+                      {AMAZON_PAPERBACK_CTA_LABEL}
+                    </Button>
                   ) : (
                     <Button
                       type="button"

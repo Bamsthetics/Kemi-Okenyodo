@@ -11,6 +11,7 @@ import {
   fetchLiveSiteSettings,
   fetchPublicResourceBySlug,
 } from "../utils/apiClient";
+import { useEarlyAccessDiscountActive } from "../utils/bookLaunch";
 
 function detectFallbackCurrency(): CurrencyCode {
   try {
@@ -23,6 +24,7 @@ function detectFallbackCurrency(): CurrencyCode {
 
 export function useGeoPricing() {
   const [currency, setCurrency] = useState<CurrencyCode>(() => detectFallbackCurrency());
+  const discountActive = useEarlyAccessDiscountActive();
   const [pricingMap, setPricingMap] = useState(() =>
     getLiveBookPricing(getSiteSettings(), getBuiltWithThemPublication())
   );
@@ -42,6 +44,7 @@ export function useGeoPricing() {
       setAmazonKdpUrl(getLiveAmazonKdpUrl(bookPub, settings));
     };
 
+    syncFromStore();
     window.addEventListener(CMS_UPDATE_EVENT, syncFromStore);
     window.addEventListener("storage", syncFromStore);
 
@@ -61,7 +64,7 @@ export function useGeoPricing() {
       window.removeEventListener(CMS_UPDATE_EVENT, syncFromStore);
       window.removeEventListener("storage", syncFromStore);
     };
-  }, []);
+  }, [discountActive]);
 
   useEffect(() => {
     fetch("/api/geo")

@@ -6,10 +6,10 @@ import { BookFormat } from '../types/book';
 import { BOOK_PRICING, BookPriceTier } from '../config/pricing';
 import {
   AMAZON_PAPERBACK_CTA_LABEL,
-  AMAZON_PAPERBACK_SUBTEXT,
   AMAZON_PAPERBACK_URL,
   trackAmazonClick,
   useBookLaunched,
+  useEarlyAccessDiscountActive,
 } from '../utils/bookLaunch';
 import { Button } from './ui/Button';
 import { EDITORIAL_EASE, HeroItem, HeroStagger } from './MotionPrimitives';
@@ -30,6 +30,7 @@ export const Hero: React.FC<HeroProps> = ({
   price = BOOK_PRICING.NGN,
 }) => {
   const launched = useBookLaunched();
+  const discountActive = useEarlyAccessDiscountActive();
   const [activeMockupIdx, setActiveMockupIdx] = useState(0);
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export const Hero: React.FC<HeroProps> = ({
               <div className="inline-flex items-center px-3 py-1 rounded-full bg-terracotta/12 border border-terracotta/30 text-[11px] font-sans font-semibold uppercase tracking-[0.12em] text-terracotta">
                 {launched
                   ? 'OFFICIAL RELEASE • DIGITAL & PAPERBACK AVAILABLE'
-                  : 'EARLY READER ACCESS • 20% OFF UNTIL DEC 16'}
+                  : 'EARLY READER ACCESS • ENDS DEC 17 (6AM WAT)'}
               </div>
             </HeroItem>
 
@@ -82,7 +83,7 @@ export const Hero: React.FC<HeroProps> = ({
             {/* Book Conversion Buttons (Terracotta Accent) */}
             <HeroItem>
               <div className="space-y-3.5 pt-2">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-3 sm:gap-3.5">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3.5">
                   <Button
                     tone="terracotta"
                     variant="primary"
@@ -97,24 +98,19 @@ export const Hero: React.FC<HeroProps> = ({
                   </Button>
 
                   {launched ? (
-                    <div className="flex flex-col items-stretch sm:items-start w-full sm:w-auto">
-                      <Button
-                        tone="forest"
-                        variant="secondary"
-                        size="lg"
-                        href={AMAZON_PAPERBACK_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => trackAmazonClick('built-with-them')}
-                        rightIcon={<ExternalLink className="w-4 h-4" />}
-                        className="w-full sm:w-auto"
-                      >
-                        {AMAZON_PAPERBACK_CTA_LABEL}
-                      </Button>
-                      <span className="mt-1.5 text-[11px] font-sans text-slate-warm text-center sm:text-left">
-                        {AMAZON_PAPERBACK_SUBTEXT}
-                      </span>
-                    </div>
+                    <Button
+                      tone="forest"
+                      variant="secondary"
+                      size="lg"
+                      href={AMAZON_PAPERBACK_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackAmazonClick('built-with-them')}
+                      rightIcon={<ExternalLink className="w-4 h-4" />}
+                      className="w-full sm:w-auto"
+                    >
+                      {AMAZON_PAPERBACK_CTA_LABEL}
+                    </Button>
                   ) : (
                     <Button
                       tone="forest"
@@ -128,10 +124,10 @@ export const Hero: React.FC<HeroProps> = ({
                   )}
                 </div>
 
-                {/* Subtle sub-caption */}
-                {!launched && (
+                {/* Subtle sub-caption while Early Access discount is active */}
+                {discountActive && (
                   <p className="text-xs sm:text-[13px] font-sans text-slate-warm leading-relaxed">
-                    Instant PDF download available now at 20% off (offer ends Dec 16).
+                    Instant PDF download available now at the launch rate — standard pricing ({price.digitalStandardFormatted}) takes effect Dec 17 at 6:00 AM WAT.
                   </p>
                 )}
 
@@ -149,7 +145,7 @@ export const Hero: React.FC<HeroProps> = ({
                     <CheckCircle2 className="w-3.5 h-3.5 text-forest shrink-0" />
                     <span>
                       {launched
-                        ? 'Paperback via Amazon · International shipping'
+                        ? 'Paperback via Amazon ($35)'
                         : 'Print Edition coming soon on Amazon'}
                     </span>
                   </div>

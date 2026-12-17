@@ -5,6 +5,10 @@ import {
   getPublicationSlug,
 } from '../data/publicationsData';
 import { AdminTransaction, INITIAL_TRANSACTIONS } from '../data/adminData';
+import {
+  AMAZON_LIST_PRICE_USD,
+  isEarlyAccessDiscountActive,
+} from './bookLaunch';
 
 const RESOURCES_STORAGE_KEY = 'kemi_cms_resources_v1';
 const ORDERS_STORAGE_KEY = 'kemi_cms_orders_v1';
@@ -308,22 +312,34 @@ export function getLiveAmazonKdpUrl(
 
 export function getLiveBookPricing(
   settings: SiteSettings = getSiteSettings(),
-  builtWithThemPub?: Publication | null
+  builtWithThemPub?: Publication | null,
+  now: number = Date.now()
 ): Record<CurrencyCode, BookPriceTier> {
   const pub = builtWithThemPub ?? getBuiltWithThemPublication();
-  const digitalNgn =
+  const rawDigitalNgn =
     typeof pub?.priceNgn === 'number' && Number.isFinite(pub.priceNgn) && pub.priceNgn >= 0
       ? pub.priceNgn
       : settings.pricing.NGN.digital ?? BOOK_PRICING.NGN.digital;
-  const digitalUsd =
+  const rawDigitalUsd =
     typeof pub?.priceUsd === 'number' && Number.isFinite(pub.priceUsd) && pub.priceUsd >= 0
       ? pub.priceUsd
       : settings.pricing.USD.digital ?? BOOK_PRICING.USD.digital;
-  const paperbackNgn = settings.pricing.NGN.paperback ?? BOOK_PRICING.NGN.paperback;
-  const paperbackUsd = settings.pricing.USD.paperback ?? BOOK_PRICING.USD.paperback;
 
   const digitalStandardNgn = BOOK_PRICING.NGN.digitalStandard;
   const digitalStandardUsd = BOOK_PRICING.USD.digitalStandard;
+  const discountActive = isEarlyAccessDiscountActive(now);
+
+  // Starting 6:00 AM WAT on Dec 17, 2026, automatically transition to standard retail pricing (₦20,000 / $20)
+  const digitalNgn = discountActive
+    ? rawDigitalNgn
+    : Math.max(rawDigitalNgn, digitalStandardNgn);
+  const digitalUsd = discountActive
+    ? rawDigitalUsd
+    : Math.max(rawDigitalUsd, digitalStandardUsd);
+
+  // Amazon print edition is displayed as $35 for both Nigeria and international visitors
+  const paperbackUsd = AMAZON_LIST_PRICE_USD;
+  const paperbackFormatted = formatCurrencyPrice(paperbackUsd, 'USD');
 
   return {
     NGN: {
@@ -332,8 +348,8 @@ export function getLiveBookPricing(
       digitalFormatted: formatCurrencyPrice(digitalNgn, 'NGN'),
       digitalStandard: digitalStandardNgn,
       digitalStandardFormatted: formatCurrencyPrice(digitalStandardNgn, 'NGN'),
-      paperback: paperbackNgn,
-      paperbackFormatted: formatCurrencyPrice(paperbackNgn, 'NGN'),
+      paperback: paperbackUsd,
+      paperbackFormatted,
     },
     USD: {
       symbol: '$',
@@ -342,7 +358,7 @@ export function getLiveBookPricing(
       digitalStandard: digitalStandardUsd,
       digitalStandardFormatted: formatCurrencyPrice(digitalStandardUsd, 'USD'),
       paperback: paperbackUsd,
-      paperbackFormatted: formatCurrencyPrice(paperbackUsd, 'USD'),
+      paperbackFormatted,
     },
   };
 }

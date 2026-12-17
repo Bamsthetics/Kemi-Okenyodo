@@ -178,18 +178,31 @@ export const onRequestPost: PagesFunction<CloudflareEnv> = async (context) => {
       .catch(() => null);
 
     const isBookFallback = itemSlug === 'built-with-them';
-    const priceNgn =
+    const DISCOUNT_END_TIMESTAMP = new Date('2026-12-17T06:00:00+01:00').getTime();
+    const isDiscountActive = Date.now() < DISCOUNT_END_TIMESTAMP;
+
+    const rawPriceNgn =
       typeof resourceRow?.price_ngn === 'number' && resourceRow.price_ngn > 0
         ? resourceRow.price_ngn
         : isBookFallback
-        ? 16000
+        ? isDiscountActive
+          ? 16000
+          : 20000
         : 0;
-    const priceUsd =
+    const rawPriceUsd =
       typeof resourceRow?.price_usd === 'number' && resourceRow.price_usd > 0
         ? resourceRow.price_usd
         : isBookFallback
-        ? 16
+        ? isDiscountActive
+          ? 16
+          : 20
         : 0;
+
+    // Starting 6:00 AM WAT on Dec 17, 2026, enforce standard retail digital pricing (₦20,000 / $20)
+    const priceNgn =
+      isBookFallback && !isDiscountActive ? Math.max(rawPriceNgn, 20000) : rawPriceNgn;
+    const priceUsd =
+      isBookFallback && !isDiscountActive ? Math.max(rawPriceUsd, 20) : rawPriceUsd;
 
     const itemTitle =
       (resourceRow?.title && resourceRow.title.trim()) || getDefaultTitleForSlug(itemSlug);
