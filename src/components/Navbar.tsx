@@ -85,7 +85,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
             onClick={() => setMobileMenuOpen(false)}
             className="font-serif text-lg sm:text-2xl font-semibold tracking-tight text-forest hover:text-forest-hover transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest rounded-xs"
           >
-            Kemi Okenyodo
+            'Kemi Okenyodo
           </Link>
 
           {/* Zone 2: Public Navigation Links */}
@@ -137,7 +137,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
                 className="inline-flex !px-2.5 !py-1 !min-h-[32px] !text-[12px] md:!px-4 md:!py-2 md:!min-h-[38px] md:!text-[14px]"
               >
                 <span className="inline-flex items-center md:gap-2">
-                  <span>Consult Kemi</span>
+                  <span>Consult 'Kemi</span>
                   <ArrowRight className="hidden md:inline-block w-4 h-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
                 </span>
               </Button>
@@ -177,7 +177,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
                 onClick={() => setMobileMenuOpen(false)}
                 className="font-serif text-lg sm:text-2xl font-semibold tracking-tight text-forest"
               >
-                Kemi Okenyodo
+                'Kemi Okenyodo
               </Link>
 
               <button
@@ -250,7 +250,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
                       onClick={() => setMobileMenuOpen(false)}
                       className="w-full !py-2.5 !min-h-[42px] !text-sm"
                     >
-                      Consult Kemi
+                      Consult 'Kemi
                     </Button>
                   )}
                 </motion.div>
@@ -272,7 +272,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPreOrder }) => {
                       href={social.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`Follow Kemi Okenyodo on ${social.name}`}
+                      aria-label={`Follow 'Kemi Okenyodo on ${social.name}`}
                       title={social.name}
                       className="w-9 h-9 rounded-full border border-forest/25 bg-paper text-forest hover:bg-forest hover:border-forest hover:text-paper flex items-center justify-center transition-colors"
                     >

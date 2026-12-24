@@ -55,7 +55,7 @@ const EditorialImageSlot: React.FC<EditorialImageSlotProps> = ({
           <p className="font-serif text-xl font-semibold text-paper leading-snug">
             {outlet}
           </p>
-          <p className="text-xs text-paper/70">Kemi Okenyodo · Press &amp; Speaking Archive</p>
+          <p className="text-xs text-paper/70">'Kemi Okenyodo · Press &amp; Speaking Archive</p>
         </div>
       </div>
     );

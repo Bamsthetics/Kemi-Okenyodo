@@ -209,7 +209,7 @@ export async function sendBrevoReceiptEmail(
       },
       body: JSON.stringify({
         sender: {
-          name: 'Kemi Okenyodo',
+          name: "'Kemi Okenyodo",
           email: 'contact@kemiokenyodo.com',
         },
         to: [

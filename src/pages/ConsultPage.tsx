@@ -176,7 +176,7 @@ export const ConsultPage: React.FC = () => {
               </HeroItem>
               <HeroItem>
                 <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-forest leading-[1.08] tracking-tight text-balance">
-                  Consult with Kemi Okenyodo
+                  Consult with 'Kemi Okenyodo
                 </h1>
               </HeroItem>
               <HeroItem>
@@ -294,7 +294,7 @@ export const ConsultPage: React.FC = () => {
                           <span className="font-semibold text-forest">
                             {submittedRecord.organization}
                           </span>{' '}
-                          has been received by Kemi Okenyodo&apos;s advisory desk.
+                          has been received by 'Kemi Okenyodo&apos;s advisory desk.
                           {receiptSent
                             ? ` A confirmation receipt has been sent to ${submittedRecord.work_email}.`
                             : savedInPreview

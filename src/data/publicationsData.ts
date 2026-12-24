@@ -572,7 +572,7 @@ const RAW_PUBLICATIONS: Publication[] = [
     priceUsd: 16,
     amazonKdpUrl: 'https://www.amazon.com/s?k=Built+With+Them+Kemi+Okenyodo',
     summary:
-      'Kemi Okenyodo’s landmark book chronicling 22+ years of frontline governance reform, participatory public safety, and the transformative power of women’s leadership in justice institutions.',
+      "'Kemi Okenyodo’s landmark book chronicling 22+ years of frontline governance reform, participatory public safety, and the transformative power of women’s leadership in justice institutions.",
     abstract: [
       'Built With Them synthesizes over 22 years of frontline experience navigating the intersection of citizen security, rule of law, human rights, and democratic institution building across Nigeria and West Africa.',
       'Rejecting top-down reform decrees that crumble upon contact with local reality, Okenyodo presents a deeply human narrative and practical playbook showing how lasting policy transformation emerges when communities, reformers, and women leaders co-author the architecture of safety.',

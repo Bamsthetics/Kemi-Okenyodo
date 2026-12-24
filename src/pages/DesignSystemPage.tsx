@@ -136,7 +136,7 @@ export const DesignSystemPage: React.FC = () => {
                 Design System
               </h1>
               <p className="font-sans text-base text-slate-warm leading-relaxed max-w-2xl">
-                A unified visual language uniting Kemi Okenyodo’s institutional governance work in{' '}
+                A unified visual language uniting 'Kemi Okenyodo’s institutional governance work in{' '}
                 <span className="text-forest font-semibold">Deep Forest Green</span> with the tactile literary identity of{' '}
                 <em className="font-serif text-lg text-charcoal">Built With Them</em> in{' '}
                 <span className="text-terracotta font-semibold">Terracotta Brown</span> and{' '}
@@ -470,7 +470,7 @@ export const DesignSystemPage: React.FC = () => {
                       “When we build <span className="text-terracotta not-italic font-semibold">for</span> people, we generate compliance at best and hostility at worst. When we build <span className="text-terracotta not-italic font-semibold">with</span> them, policy becomes enduring reality.”
                     </p>
                     <footer className="text-xs font-sans text-slate-warm">
-                      — Kemi Okenyodo, <em className="font-serif text-sm text-charcoal">Built With Them</em>, Chapter 1: The Solitary Reformer Fallacy
+                      — 'Kemi Okenyodo, <em className="font-serif text-sm text-charcoal">Built With Them</em>, Chapter 1: The Solitary Reformer Fallacy
                     </footer>
                   </blockquote>
                 </div>

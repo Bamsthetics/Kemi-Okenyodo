@@ -136,7 +136,7 @@ export function downloadPublicationPdf(pub: Publication): void {
   objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n');
 
   for (let i = 0; i < pages.length; i++) {
-    const footer = `BT /F1 8 Tf 54 30 Td (Kemi Okenyodo Archive - Page ${i + 1} of ${pages.length}) Tj ET`;
+    const footer = `BT /F1 8 Tf 54 30 Td ('Kemi Okenyodo Archive - Page ${i + 1} of ${pages.length}) Tj ET`;
     const stream = `${pages[i].join('\n')}\n${footer}`;
     const pageId = pageObjIds[i];
     const contentId = contentObjIds[i];

@@ -4,7 +4,7 @@ import { BOOK_PRICING } from '../config/pricing';
 export const BOOK_ASSETS = {
   title: 'Built with them: A life in public safety, justice, and the leadership of women',
   subtitle: 'A practical playbook for participatory governance, community-led reform, and institutional transformation.',
-  author: 'Kemi Okenyodo',
+  author: "'Kemi Okenyodo",
   authorRole: 'Governance Reformer, Rule of Law Strategist & Executive Director',
   releaseDate: 'Official Orders Active',
   preOrderBadge: 'Order Open Now',
@@ -183,7 +183,7 @@ export const CHAPTERS: Chapter[] = [
 export const TESTIMONIALS: Testimonial[] = [
   {
     id: 'rev-1',
-    quote: 'Kemi Okenyodo delivers the definitive antidote to empty top-down governance rhetoric. Built With Them is rigorous, empathetic, and ruthlessly pragmatic.',
+    quote: "'Kemi Okenyodo delivers the definitive antidote to empty top-down governance rhetoric. Built With Them is rigorous, empathetic, and ruthlessly pragmatic.",
     author: 'Dr. Amina Bello',
     role: 'Senior Fellow in Public Policy & Rule of Law',
     organization: 'Institute for Governance & Security Studies',

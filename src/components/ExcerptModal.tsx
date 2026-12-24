@@ -146,7 +146,7 @@ export const ExcerptModal: React.FC<ExcerptModalProps> = ({
               {SAMPLE_CHAPTER_TEXT.chapterTitle}
             </h1>
             <p className={`text-xs font-sans ${isDarkTheme ? 'text-paper/70' : 'text-slate-warm'}`}>
-              Author: Kemi Okenyodo · Unabridged Opening Excerpt
+              Author: 'Kemi Okenyodo · Unabridged Opening Excerpt
             </p>
           </div>
 

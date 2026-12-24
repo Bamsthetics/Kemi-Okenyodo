@@ -31,7 +31,7 @@ export const Footer: React.FC<FooterProps> = ({
               to="/"
               className="inline-block font-serif text-2xl sm:text-[1.75rem] font-semibold text-paper tracking-tight hover:text-ochre transition-colors"
             >
-              Kemi Okenyodo
+              'Kemi Okenyodo
             </Link>
             <p className="text-paper/75 text-sm leading-relaxed max-w-md font-sans">
               Governance reformer, rule of law strategist, and author of{' '}
@@ -63,7 +63,7 @@ export const Footer: React.FC<FooterProps> = ({
                   href={social.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Follow Kemi Okenyodo on ${social.name}`}
+                  aria-label={`Follow 'Kemi Okenyodo on ${social.name}`}
                   title={social.name}
                   className="w-9 h-9 rounded-full border border-ochre/45 bg-paper/5 text-ochre hover:bg-ochre hover:border-ochre hover:text-forest flex items-center justify-center transition-[transform,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ochre"
                 >
@@ -182,7 +182,7 @@ export const Footer: React.FC<FooterProps> = ({
 
         {/* Bottom line */}
         <div className="pt-6 sm:pt-8 flex flex-col-reverse sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 text-xs text-paper/65">
-          <p>© 2026 Kemi Okenyodo. All rights reserved.</p>
+          <p>© 2026 'Kemi Okenyodo. All rights reserved.</p>
 
           <button
             type="button"

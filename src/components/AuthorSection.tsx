@@ -67,10 +67,10 @@ export const AuthorSection: React.FC<AuthorSectionProps> = ({ onOpenPreOrder }) 
                 <strong className="font-semibold text-charcoal">Oluwakemi (‘Kemi) Okenyodo</strong> is a distinguished rule of law, justice sector reform, and security governance strategist. As Founder and Executive Director of the Rule of Law and Empowerment Initiative (also known as <em>Partners West Africa – Nigeria, PWAN</em>), she has stood at the crossroads of complex institutional reform, citizen mobilization, and community justice.
               </p>
               <p>
-                For over two decades, Kemi has worked tirelessly to dismantle the adversarial barriers separating state institutions from the citizens they are sworn to serve. Her pioneering work across CLEEN Foundation, the Justice 4 All (J4A) Programme, and PWAN has shaped policing accountability, judicial oversight, and women’s leadership across Nigeria and West Africa.
+                For over two decades, 'Kemi has worked tirelessly to dismantle the adversarial barriers separating state institutions from the citizens they are sworn to serve. Her pioneering work across CLEEN Foundation, the Justice 4 All (J4A) Programme, and PWAN has shaped policing accountability, judicial oversight, and women’s leadership across Nigeria and West Africa.
               </p>
               <p>
-                In <em className="font-serif text-lg">Built With Them</em>, Kemi synthesizes these hard-won frontline lessons into a candid, practical roadmap—demonstrating how durable institutional transformation emerges when reform is built alongside the people it is meant to serve.
+                In <em className="font-serif text-lg">Built With Them</em>, 'Kemi synthesizes these hard-won frontline lessons into a candid, practical roadmap—demonstrating how durable institutional transformation emerges when reform is built alongside the people it is meant to serve.
               </p>
             </div>
 

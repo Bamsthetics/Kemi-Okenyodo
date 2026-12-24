@@ -1954,7 +1954,7 @@ export const AdminPage: React.FC = () => {
       <div className="px-5 pt-6 pb-5 border-b border-[#F7F4EE]/10 flex items-start justify-between gap-2">
         <div>
           <div className="font-serif text-xl font-medium tracking-tight text-[#F7F4EE] leading-tight">
-            Kemi Okenyodo
+            'Kemi Okenyodo
           </div>
           <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C58B64]">
             CMS &amp; SALES

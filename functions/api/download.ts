@@ -26,7 +26,7 @@ function htmlErrorResponse(
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(title)} — Kemi Okenyodo</title>
+    <title>${escapeHtml(title)} — 'Kemi Okenyodo</title>
   </head>
   <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#F7F4EE;color:#22211F;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
     <main style="max-width:520px;width:100%;background:#FDFBF7;border:1px solid #D9CFC1;border-radius:12px;overflow:hidden;box-shadow:0 12px 30px rgba(23,51,42,0.08);">
@@ -52,7 +52,7 @@ function htmlErrorResponse(
           <a href="mailto:contact@kemiokenyodo.com" style="color:#B55D35;font-weight:600;">contact@kemiokenyodo.com</a>.
         </p>
         <a href="https://kemiokenyodo.com" style="display:inline-block;padding:10px 18px;background:#17332A;color:#F7F4EE;text-decoration:none;border-radius:6px;font-size:13px;font-weight:600;">
-          Return to Kemi Okenyodo
+          Return to 'Kemi Okenyodo
         </a>
       </div>
     </main>

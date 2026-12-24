@@ -192,7 +192,7 @@ export const HomePage: React.FC = () => {
                       href={social.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`Follow Kemi Okenyodo on ${social.name}`}
+                      aria-label={`Follow 'Kemi Okenyodo on ${social.name}`}
                       title={social.name}
                       className="w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-forest/25 bg-paper text-forest hover:bg-forest hover:border-forest hover:text-paper flex items-center justify-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:shadow-[0_6px_14px_-4px_rgba(26,58,42,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
                     >
@@ -212,7 +212,7 @@ export const HomePage: React.FC = () => {
 
                   <HeroItem>
                     <h1 className="font-serif text-[2.25rem] sm:text-5xl lg:text-[4.25rem] font-semibold text-forest leading-[1.06] tracking-tight text-balance">
-                      Kemi Okenyodo
+                      'Kemi Okenyodo
                     </h1>
                   </HeroItem>
 
@@ -233,7 +233,7 @@ export const HomePage: React.FC = () => {
                         rightIcon={<ArrowRight className="w-4 h-4" />}
                         className="w-full sm:w-auto"
                       >
-                        Book a Consultation With Kemi
+                        Book a Consultation With 'Kemi
                       </Button>
                       <Button
                         tone="terracotta"
@@ -562,7 +562,7 @@ export const HomePage: React.FC = () => {
                 Core Focus Areas
               </h2>
               <p className="font-sans text-sm sm:text-base text-slate-warm leading-relaxed">
-                Three interconnected pillars anchor Kemi Okenyodo’s institutional advisory work, research publications, and civic coalition building.
+                Three interconnected pillars anchor 'Kemi Okenyodo’s institutional advisory work, research publications, and civic coalition building.
               </p>
             </Reveal>
 
@@ -668,7 +668,7 @@ export const HomePage: React.FC = () => {
                   >
                     <img
                       src={BOOK_ASSETS.mockups[0].url}
-                      alt="Built With Them by Kemi Okenyodo — Isometric Book Edition"
+                      alt="Built With Them by 'Kemi Okenyodo — Isometric Book Edition"
                       referrerPolicy="no-referrer"
                       className="w-full h-auto object-contain rounded-lg select-none drop-shadow-[0_28px_40px_rgba(0,0,0,0.42)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5 group-hover:scale-[1.02]"
                     />

@@ -286,7 +286,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
                 </p>
 
                 <p style="margin:20px 0 0 0;font-size:12px;line-height:1.6;color:#5C5852;border-top:1px solid #E5DDD0;padding-top:16px;">
-                  Office of Kemi Okenyodo · <a href="mailto:contact@kemiokenyodo.com" style="color:#1A3A2A;">contact@kemiokenyodo.com</a> · <a href="https://kemiokenyodo.com" style="color:#1A3A2A;">kemiokenyodo.com</a>
+                  Office of 'Kemi Okenyodo · <a href="mailto:contact@kemiokenyodo.com" style="color:#1A3A2A;">contact@kemiokenyodo.com</a> · <a href="https://kemiokenyodo.com" style="color:#1A3A2A;">kemiokenyodo.com</a>
                 </p>
               </td>
             </tr>
@@ -308,20 +308,20 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         '',
         'We typically respond within 2–3 business days regarding availability and next steps.',
         '',
-        'Office of Kemi Okenyodo',
+        "Office of 'Kemi Okenyodo",
         'contact@kemiokenyodo.com | https://kemiokenyodo.com',
       ].join('\n');
 
       const [notifyOk, receiptOk] = await Promise.all([
         sendBrevoEmail(brevoKey, {
           sender: {
-            name: 'Kemi Okenyodo',
+            name: "'Kemi Okenyodo",
             email: 'contact@kemiokenyodo.com',
           },
           to: [
             {
               email: 'contact@kemiokenyodo.com',
-              name: 'Kemi Okenyodo Advisory Desk',
+              name: "'Kemi Okenyodo Advisory Desk",
             },
           ],
           replyTo: {
@@ -334,7 +334,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         }),
         sendBrevoEmail(brevoKey, {
           sender: {
-            name: 'Kemi Okenyodo',
+            name: "'Kemi Okenyodo",
             email: 'contact@kemiokenyodo.com',
           },
           to: [
@@ -343,7 +343,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
               name: fullName,
             },
           ],
-          subject: `Consultation Inquiry Received — Office of Kemi Okenyodo`,
+          subject: `Consultation Inquiry Received — Office of 'Kemi Okenyodo`,
           htmlContent: requesterHtml,
           textContent: requesterText,
         }),

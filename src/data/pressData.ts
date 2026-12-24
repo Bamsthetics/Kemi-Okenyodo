@@ -97,7 +97,7 @@ export const FEATURED_PRESS_RECOGNITION: FeaturedPressRecognition = {
   imageUrl: 'https://assets.kemiokenyodo.com/images/1-1-1-2048x1379.webp',
   fallbackImage: '/images/media-women-keynote.jpg',
   imageAlt:
-    "Business Minds Media editorial feature recognizing Kemi Okenyodo among Africa's 10 Most Influential Executive Leaders",
+    "Business Minds Media editorial feature recognizing 'Kemi Okenyodo among Africa's 10 Most Influential Executive Leaders",
 };
 
 export const FEATURED_BROADCAST_VIDEO: BroadcastVideoFeature = {
@@ -197,7 +197,7 @@ export const FEATURED_BOOK_SPOTLIGHT = {
   to: '/builtwiththem',
   image:
     'https://assets.kemiokenyodo.com/images/woman%20reading%20built%20with%20them%20full%20width.jpg',
-  imageAlt: 'Reader holding and reading Built With Them by Kemi Okenyodo',
+  imageAlt: "Reader holding and reading Built With Them by 'Kemi Okenyodo",
 };
 
 export const PRESS_ARTICLES: PressArticle[] = [
@@ -212,7 +212,7 @@ export const PRESS_ARTICLES: PressArticle[] = [
     title:
       'UK Envoy: Communities Become Safer When Women Participate in Peace Processes',
     summary:
-      "Kemi Okenyodo joins the British High Commissioner and faith leaders in Northwest Nigeria to reflect on community-led conflict resolution and women's inclusion in peacebuilding.",
+      "'Kemi Okenyodo joins the British High Commissioner and faith leaders in Northwest Nigeria to reflect on community-led conflict resolution and women's inclusion in peacebuilding.",
     image: '/images/media-women-keynote.jpg',
     imageAlt:
       'West African women leaders seated in a sunlit peace and governance forum auditorium',
@@ -230,7 +230,7 @@ export const PRESS_ARTICLES: PressArticle[] = [
       {
         heading: 'Community-Led Conflict Resolution in Northwest Nigeria',
         paragraphs: [
-          'Convening alongside the British High Commissioner to Nigeria, traditional rulers, and interfaith leaders in Northwest Nigeria, Kemi Okenyodo underscored that durable public safety cannot be achieved by kinetic security operations alone. Communities experiencing protracted insecurity rely first on trusted local dialogue structures capable of resolving disputes before they escalate.',
+          "Convening alongside the British High Commissioner to Nigeria, traditional rulers, and interfaith leaders in Northwest Nigeria, 'Kemi Okenyodo underscored that durable public safety cannot be achieved by kinetic security operations alone. Communities experiencing protracted insecurity rely first on trusted local dialogue structures capable of resolving disputes before they escalate.",
           'Through Partners West Africa Nigeria (PWAN) and regional coalitions, multi-stakeholder dialogues have consistently demonstrated that local ownership transforms fragile truces into verifiable social compacts.',
         ],
       },
@@ -316,7 +316,7 @@ export const PRESS_ARTICLES: PressArticle[] = [
         heading: 'Accountability Across Political Transition Cycles',
         paragraphs: [
           'Hosted in partnership with the Rosa Luxemburg Foundation and covered by Intervention Nigeria, the policy forum convened legal scholars, governance practitioners, and civil society leaders to evaluate Nigeria’s democratic trajectory and the state of security sector accountability.',
-          'Contributing from over 22 years of direct reform leadership, Kemi Okenyodo examined why reform momentum often fragments during political transitions unless anchored in independent statutory oversight and organized citizen constituencies.',
+          "Contributing from over 22 years of direct reform leadership, 'Kemi Okenyodo examined why reform momentum often fragments during political transitions unless anchored in independent statutory oversight and organized citizen constituencies.",
         ],
       },
       {
@@ -328,7 +328,7 @@ export const PRESS_ARTICLES: PressArticle[] = [
       },
     ],
     citation:
-      'Intervention Nigeria / Rosa Luxemburg Foundation (November 2026). "Reflections on Democratic Transitions and Security Sector Accountability." Policy Panel Featuring Kemi Okenyodo.',
+      'Intervention Nigeria / Rosa Luxemburg Foundation (November 2026). "Reflections on Democratic Transitions and Security Sector Accountability." Policy Panel Featuring \'Kemi Okenyodo.',
   },
   {
     slug: 'security-armed-extremism-nigeria-new-agenda',
@@ -348,7 +348,7 @@ export const PRESS_ARTICLES: PressArticle[] = [
       'Empirical citizen data reveals a clear mandate: public safety strategies succeed when institutional capability is paired with responsive governance and community trust.',
     keyTakeaways: [
       'Analyzes nationally representative Afrobarometer survey findings on citizen perceptions of insecurity, armed extremism, and state response in Nigeria.',
-      'Co-authored by Kemi Okenyodo, Nengak Daniel Gondyi, and Peter Lewis (Afrobarometer Dispatch No. 18), bridging rigorous survey data with actionable security policy.',
+      "Co-authored by 'Kemi Okenyodo, Nengak Daniel Gondyi, and Peter Lewis (Afrobarometer Dispatch No. 18), bridging rigorous survey data with actionable security policy.",
       'Connects empirical public safety research with edited multi-state volumes on election security threat assessments and democratic policing governance.',
     ],
     sections: [
@@ -356,7 +356,7 @@ export const PRESS_ARTICLES: PressArticle[] = [
         heading: 'Empirical Evidence on Citizen Security Perceptions',
         paragraphs: [
           'Published as Afrobarometer Dispatch No. 18 in collaboration with the CLEEN Foundation, “Security & Armed Extremism in Nigeria: Setting a New Agenda” synthesizes nationally representative public opinion data examining how Nigerian citizens experience crime, armed extremism, and institutional responsiveness.',
-          'Co-authored by Kemi Okenyodo, Nengak Daniel Gondyi, and Peter Lewis, the dispatch translates complex survey trends into clear benchmarks for policymakers, security commanders, and regional development partners.',
+          "Co-authored by 'Kemi Okenyodo, Nengak Daniel Gondyi, and Peter Lewis, the dispatch translates complex survey trends into clear benchmarks for policymakers, security commanders, and regional development partners.",
         ],
       },
       {
